@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- The pictures drawn from the site's own flag, type, and mark: opened by brand.py, never served. -->
+<style>
+@font-face { font-family: P; src: url(../public/assets/fonts/public-sans.woff2); font-weight: 100 900; }
+body { margin: 0; overflow: hidden; font-family: P; color: #fff; background: #061a35; }
+header { position: relative; isolation: isolate; width: 100vw; height: 100vh; box-sizing: border-box; padding: 60px 68px; display: flex; flex-direction: column; }
+canvas { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+body.still .words, body:not(.still) canvas { display: none; }
+body:not(.still) header { background: url(../public/assets/brand/flag-wide.webp) center/cover; }
+.brand { display: flex; align-items: center; gap: 20px; font: 850 46px/1 P; letter-spacing: -.045em; }
+.brand img { width: 96px; }
+.brand span { display: block; margin-top: 8px; font: 500 24px/1 P; letter-spacing: 0; }
+h1 { margin: auto 0 0; font: 850 112px/.96 P; letter-spacing: -.05em; white-space: pre-line; }
+p { margin: 26px 0 0; font: 600 36px/1.3 P; }
+</style>
+<header data-flag="hero"><div class="words brand"><img src="../public/assets/brand/mark-light.svg"><div>Brechas<span>Puerto Rico</span></div></div><h1 class="words"></h1><p class="words"></p></header>
+<script>
+const asked = new URLSearchParams(location.search);
+document.querySelector("h1").textContent = asked.get("title") || "";
+document.querySelector("p").textContent = asked.get("line") || "";
+document.body.classList.toggle("still", !asked.get("title"));
+window.requestIdleCallback = (run) => run();
+</script>
+<script src="../public/assets/js/site.js"></script>

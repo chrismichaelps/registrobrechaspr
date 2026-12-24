@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Buzón</title>
+<!-- Opens sealed reports on this computer. Never served, and its policy lets it reach no address. -->
+<style>
+body { max-width: 760px; margin: 40px auto; padding: 0 20px; font: 17px/1.55 system-ui; color: #0b2545; }
+label { display: block; margin: 20px 0 6px; font-weight: 600; }
+textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 monospace; }
+button { margin-top: 16px; padding: 12px 20px; border: 0; border-radius: 4px; background: #0b2545; color: #fff; font: 600 16px system-ui; }
+article { margin-top: 28px; padding-top: 16px; border-top: 2px solid; }
+dt { font-weight: 600; } dd { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<h1>Buzón</h1>
+<p>Los mensajes se abren en este equipo. No se envía nada.</p>
+<label for="key">1. Clave privada (secrets/buzon.pem)</label>
+<input id="key" type="file">
+<label for="text">2. Columna «sealed» de app.tips, un mensaje por línea</label>
+<textarea id="text" rows="8"></textarea>
+<button id="open">Abrir</button>
+<div id="out" aria-live="polite"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const bytes = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const add = (parent, name, text) => { const node = document.createElement(name); node.textContent = text; parent.append(node); return node; };
+$("open").addEventListener("click", async () => {
+  $("out").replaceChildren();
+  let key;
+  try {
+    const pem = await $("key").files[0].text();
+    key = await crypto.subtle.importKey("pkcs8", bytes(pem.replace(/-----[^-]+-----|\s/g, "")), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
+  } catch { add($("out"), "p", "Elija el archivo de la clave privada."); return; }
+  for (const line of $("text").value.match(/[\w-]{100,}\.[\w-]+\.[\w-]+/g) || []) {
+    const item = add($("out"), "article", "");
+    try {
+      const [wrapped, start, closed] = line.split(".").map(bytes);
+      const own = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({ name: "RSA-OAEP" }, key, wrapped), "AES-GCM", false, ["decrypt"]);
+      const list = add(item, "dl", "");
+      Object.entries(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: start }, own, closed)))).forEach(([name, text]) => { add(list, "dt", name); add(list, "dd", text || "(vacío)"); });
+    } catch { item.textContent = "Este mensaje no se pudo abrir con esta clave."; }
+  }
+});
+</script>
+</html>
