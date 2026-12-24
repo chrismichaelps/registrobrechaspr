@@ -1,0 +1,44 @@
+/** @Constants.Http.Policies — cache, security, and media-type values */
+module Constants.Http
+
+export const HTML: Str = "text/html; charset=utf-8"
+export const JSON: Str = "application/json; charset=utf-8"
+export const XML: Str = "application/xml; charset=utf-8"
+export const RSS: Str = "application/rss+xml; charset=utf-8"
+export const CSV: Str = "text/csv; charset=utf-8"
+export const MANIFEST: Str = "application/manifest+json; charset=utf-8"
+export const TEXT: Str = "text/plain; charset=utf-8"
+
+/// Answers that depend on the request: never stored.
+export const CACHE_NONE: Str = "private, no-store"
+/// Pages: the same for everyone, so a CDN answers repeated visits and refreshes behind them.
+export const CACHE_PAGE: Str = "public, max-age=60, s-maxage=300, stale-while-revalidate=86400"
+/// Documents read by machines.
+export const CACHE_REFERENCE: Str = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
+
+/// Files of the public folder: for good when the address names a version, for an hour otherwise.
+export const CACHE_IMMUTABLE: Str = "public, max-age=31536000, immutable"
+export const CACHE_ASSET: Str = "public, max-age=3600"
+
+/// The header a failure's reason travels in to the access log, which removes it.
+export const REASON_HEADER: Str = "x-registro-failure"
+
+/// Where scripts, styles, images, and connections may come from. No inline script or style runs.
+export const CONTENT_SECURITY_POLICY: Str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+/// The same for a chart that other sites may show inside theirs.
+export const EMBED_POLICY: Str = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-ancestors *; base-uri 'none'; form-action 'none'"
+
+/// The two headers that say who may frame a page.
+export const POLICY_HEADER: Str = "content-security-policy"
+export const FRAME_HEADER: Str = "x-frame-options"
+
+/// Headers every response carries.
+export const SECURITY_HEADERS: Array[(Str, Str)] = [
+  (POLICY_HEADER, CONTENT_SECURITY_POLICY),
+  ("x-content-type-options", "nosniff"),
+  ("referrer-policy", "strict-origin-when-cross-origin"),
+  ("permissions-policy", "geolocation=(), camera=(), microphone=(), payment=()"),
+  ("strict-transport-security", "max-age=63072000; includeSubDomains"),
+  ("cross-origin-opener-policy", "same-origin"),
+  (FRAME_HEADER, "DENY")
+]

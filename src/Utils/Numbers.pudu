@@ -1,0 +1,44 @@
+/** @Utils.Numbers.Written — numbers as a person reads them */
+module Utils.Numbers
+
+/// Digits with a comma between each group of three.
+export fn grouped(value: Int) -> Str {
+  if value < 0 { return "-" + grouped(0 - value) }
+  let digits = show(value)
+  if digits.length() <= 3 { digits } else { grouped(value / 1000) + "," + digits.drop(digits.length() - 3) }
+}
+
+/// A large number in few characters: `4.9 M`, `762 mil`, `980`.
+export fn short(value: Int) -> Str {
+  if value >= 1000000 {
+    let tenths = (value + 50000) / 100000
+    let rest = tenths % 10
+    show(tenths / 10) + (if rest == 0 { "" } else { "." + show(rest) }) + " M"
+  } else if value >= 10000 { show((value + 500) / 1000) + " mil" } else { grouped(value) }
+}
+
+/// Dollars: `$3.5 millones`, `$250,000`.
+export fn dollars(value: Int) -> Str {
+  if value >= 1000000 && value % 10000 == 0 {
+    let hundredths = value / 10000
+    let decimals = hundredths % 100
+    let fraction = if decimals == 0 { "" } else if decimals % 10 == 0 { "." + show(decimals / 10) } else if decimals < 10 { ".0" + show(decimals) } else { "." + show(decimals) }
+    "$" + show(hundredths / 100) + fraction + (if value == 1000000 { " millón" } else { " millones" })
+  } else { "$" + grouped(value) }
+}
+
+/// A count with its noun in the right number.
+export fn counted(value: Int, one: Str, many: Str) -> Str { grouped(value) + " " + (if value == 1 { one } else { many }) }
+
+/// Tenths as a number with one decimal: `24` is `2.4`.
+export fn decimal(value: Int) -> Str { grouped(value / 10) + "." + show(value % 10) }
+
+/// A share of a whole as 0 to 100.
+export fn percent(part: Int, whole: Int) -> Int { if whole <= 0 { 0 } else { (part * 100 + whole / 2) / whole } }
+
+/// The sum of some whole numbers.
+export fn sum(values: &Array[Int]) -> Int {
+  var total = 0
+  for value in *values { total = total + value }
+  total
+}

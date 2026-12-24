@@ -1,0 +1,35 @@
+/** @Constants.App.Identity — names, versions, and fixed facts */
+module Constants.App
+
+/// The product name shown in titles, feeds, and structured data.
+export const SITE_NAME: Str = "Brechas Puerto Rico"
+
+/// The one-line promise under the name.
+export const TAGLINE: Str = "Consulte si su banco, su hospital o una agencia figura en el registro y qué medidas puede tomar."
+
+/// What the site says about itself to search engines.
+export const DESCRIPTION: Str = "Registro público de brechas de seguridad con datos personales expuestos en Puerto Rico: organizaciones, datos afectados, fuentes y medidas de protección."
+
+/// The browser theme colour.
+export const THEME_COLOR: Str = "#0b2545"
+
+/// Query suffix of every file address, so a deployment replaces cached copies; the style sheet repeats it for its pictures.
+export const ASSET_VERSION: Str = "36"
+
+/// People living in Puerto Rico on July 1, 2025, by the estimate the sources page cites as `censo-poblacion`.
+export const POPULATION: Int = 3184835
+
+/// The file the training in `model/` writes and the server reads when it starts.
+export const QUESTION_MODEL: Str = "model/preguntas.json"
+
+/// The folder with the messages of each language, and the one there is.
+export const MESSAGES: Str = "locale/"
+export const ENGLISH: Str = "en"
+
+/// The telephone of the consumer affairs department, which takes complaints about breaches.
+export const CONSUMER_PHONE: Str = "787-722-7555"
+
+/// Who made the site, and where to find them.
+export const AUTHOR: Str = "Chris M. Pérez"
+export const AUTHOR_CODE: Str = "https://github.com/chrismichaelps"
+export const AUTHOR_PROFILE: Str = "https://www.linkedin.com/in/chrisperezsantiago/"

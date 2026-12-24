@@ -1,0 +1,130 @@
+/** @Constants.Routes.Paths — every address the site answers */
+module Constants.Routes
+
+/** @Constants.Routes.Alias — an address people guess, and the page that answers it */
+export type Alias = { guess: Str, page: Str }
+
+/** @Constants.Routes.Link — an address and the words it is shown with */
+export type Link = { path: Str, label: Str }
+
+export const HOME: Str = "/"
+export const BREACHES: Str = "/brechas"
+export const BREACH: Str = "/brecha/:slug"
+export const BREACH_PREFIX: Str = "/brecha/"
+export const INCIDENTS: Str = "/incidentes"
+export const INCIDENT: Str = "/incidente/:slug"
+export const INCIDENT_PREFIX: Str = "/incidente/"
+export const ORGANIZATIONS: Str = "/organizaciones"
+export const ORGANIZATION: Str = "/organizacion/:slug"
+export const ORGANIZATION_PREFIX: Str = "/organizacion/"
+export const ORGANIZATION_FEED: Str = "/organizacion/:slug/rss.xml"
+export const PROVIDERS: Str = "/proveedores"
+export const SANCTIONS: Str = "/sanciones"
+export const THREATS: Str = "/amenazas"
+export const STATISTICS: Str = "/estadisticas"
+/// The federal reports of the whole country, apart from the registry.
+export const COUNTRY: Str = "/estados-unidos"
+export const STATE: Str = "/estados-unidos/:slug"
+export const STATE_PREFIX: Str = "/estados-unidos/"
+export const STATE_CSV: Str = "/estados-unidos/:slug/informes.csv"
+/// The reports signed with one name, whatever the state.
+export const SIGNER: Str = "/estados-unidos/organizacion/:slug"
+export const SIGNER_PREFIX: Str = "/estados-unidos/organizacion/"
+export const DEADLINES: Str = "/plazos"
+export const GUIDES: Str = "/guias"
+export const PLAN: Str = "/plan"
+export const READER: Str = "/carta"
+export const ABROAD: Str = "/diaspora"
+/// Shown by the worker of a phone that has no connection.
+export const OFFLINE: Str = "/sin-conexion"
+export const GUIDE: Str = "/guias/:slug"
+export const FOLLOWING: Str = "/mis-organizaciones"
+export const FOLLOWED: Str = "/mis-organizaciones/lista"
+export const SUGGEST: Str = "/sugerencias"
+export const TIP: Str = "/avisar"
+export const MANIFESTO: Str = "/manifiesto"
+/// The part of the purpose page that explains the assistant.
+export const ASSISTANT: Str = "/manifiesto#asistente"
+export const CRITERIA: Str = "/criterios"
+/// The part of the criteria that says who is behind the site.
+export const AUTHOR: Str = "/criterios#responsable"
+export const SOURCES: Str = "/fuentes"
+export const RESEARCH: Str = "/investigar"
+export const GLOSSARY: Str = "/palabras"
+export const ACCESSIBILITY: Str = "/accesibilidad"
+export const ASK: Str = "/preguntar"
+export const LEGAL: Str = "/aviso-legal"
+export const DATA: Str = "/datos"
+export const DATA_JSON: Str = "/datos/brechas.json"
+export const DATA_CSV: Str = "/datos/brechas.csv"
+export const COUNTRY_CSV: Str = "/datos/estados-unidos.csv"
+/// Charts other sites may show.
+export const EMBEDS: Str = "/insertar"
+export const EMBED: Str = "/insertar/:slug"
+export const EMBED_PREFIX: Str = "/insertar/"
+export const FEED: Str = "/rss.xml"
+export const SITEMAP: Str = "/sitemap.xml"
+export const ROBOTS: Str = "/robots.txt"
+export const MANIFEST: Str = "/site.webmanifest"
+export const HEALTH: Str = "/salud"
+
+/// The part of the site written in English.
+export const ENGLISH: Str = "/en"
+/// Where a question in English is answered.
+export const ENGLISH_ASK: Str = "/en/ask"
+
+/// Addresses people guess.
+export const GUESSED: Array[Alias] = [
+  Alias{guess: "/prensa", page: RESEARCH},
+  Alias{guess: "/periodistas", page: RESEARCH},
+  Alias{guess: "/investigacion", page: RESEARCH},
+  Alias{guess: "/noticias", page: SOURCES + "#prensa"},
+  Alias{guess: "/noticia", page: SOURCES + "#prensa"},
+  Alias{guess: "/ayuda", page: GUIDES},
+  Alias{guess: "/florida", page: ABROAD},
+  Alias{guess: "/eeuu", page: COUNTRY},
+  Alias{guess: "/usa", page: COUNTRY},
+  Alias{guess: "/mapa", page: COUNTRY},
+  Alias{guess: "/preguntas", page: ASK},
+  Alias{guess: "/pregunta", page: ASK},
+  Alias{guess: "/chat", page: ASK},
+  Alias{guess: "/asistente", page: ASK},
+  Alias{guess: "/glosario", page: GLOSSARY},
+  Alias{guess: "/contacto", page: TIP},
+  Alias{guess: "/buscar", page: BREACHES},
+  Alias{guess: "/privacidad", page: LEGAL},
+  Alias{guess: "/legal", page: LEGAL},
+  Alias{guess: "/faq", page: ASK},
+  Alias{guess: "/quienes-somos", page: AUTHOR},
+  Alias{guess: "/acerca", page: MANIFESTO},
+  Alias{guess: "/acerca-de", page: MANIFESTO},
+  Alias{guess: "/autor", page: AUTHOR},
+  Alias{guess: "/multas", page: SANCTIONS},
+  Alias{guess: "/alertas", page: FOLLOWING},
+  Alias{guess: "/seguir", page: FOLLOWING},
+  Alias{guess: "/denunciar", page: TIP},
+  Alias{guess: "/reportar", page: TIP},
+  Alias{guess: "/informar", page: TIP},
+  Alias{guess: "/ley", page: DEADLINES},
+  Alias{guess: "/leyes", page: DEADLINES},
+  Alias{guess: "/robo-de-identidad", page: GUIDES},
+  Alias{guess: "/cifras", page: STATISTICS},
+  Alias{guess: "/estadistica", page: STATISTICS},
+  Alias{guess: "/descargar", page: DATA},
+  Alias{guess: "/brecha", page: BREACHES},
+  Alias{guess: "/incidente", page: INCIDENTS},
+  Alias{guess: "/organizacion", page: ORGANIZATIONS},
+  Alias{guess: "/hospitales", page: ORGANIZATIONS + "?sector=salud"},
+  Alias{guess: "/bancos", page: ORGANIZATIONS + "?sector=banca"},
+  Alias{guess: "/estados", page: COUNTRY},
+  Alias{guess: "/english", page: ENGLISH},
+  Alias{guess: "/ingles", page: ENGLISH},
+  Alias{guess: "/graficas", page: EMBEDS},
+  Alias{guess: "/embed", page: EMBEDS}
+]
+
+/// Files served from the public folder.
+export const ASSETS_PREFIX: Str = "/assets/"
+export const FAVICON: Str = "/favicon.ico"
+/// It must be at the root to watch over every page.
+export const WORKER: Str = "/trabajador.js"

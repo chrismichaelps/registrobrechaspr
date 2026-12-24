@@ -1,0 +1,40 @@
+/** @Constants.Limits.Bounds — sizes, counts, and windows */
+module Constants.Limits
+
+/// Cases on a page of a listing.
+export const PAGE_SIZE: Int = 25
+/// Organizations on a page of the directory.
+export const ORGANIZATION_PAGE_SIZE: Int = 48
+/// Characters of a search.
+export const QUERY_MAX: Int = 120
+/// Characters of a question to the assistant.
+export const QUESTION_MAX: Int = 300
+/// Characters of a slug.
+export const SLUG_MAX: Int = 120
+/// Cases read per page of an export, and pages read at most.
+export const EXPORT_PAGE: Int = 500
+export const EXPORT_PAGES: Int = 40
+/// Entries of the news feed.
+export const FEED_SIZE: Int = 50
+/// Bytes of a request body.
+export const BODY_BYTES_MAX: Int = 65536
+/// Characters of a sealed tip, matching the database checks.
+export const TIP_SEALED_MIN: Int = 600
+export const TIP_SEALED_MAX: Int = 20000
+/// Tip field lengths, held by the form.
+export const TIP_ORGANIZATION_MIN: Int = 2
+export const TIP_ORGANIZATION_MAX: Int = 160
+export const TIP_URL_MAX: Int = 500
+export const TIP_DETAIL_MIN: Int = 20
+export const TIP_DETAIL_MAX: Int = 2000
+export const TIP_CONTACT_MAX: Int = 254
+/// Days a tip is kept, matching the database task that deletes them.
+export const TIP_DAYS: Int = 30
+/// Milliseconds an answer of the database is reused.
+export const FRESH_MILLIS: Int = 60000
+/// Milliseconds an answer may still be shown when the database cannot be reached.
+export const STALE_MILLIS: Int = 86400000
+/// Answers kept in memory at most.
+export const REMEMBERED_MAX: Int = 400
+/// Pages of the reports of a state at most.
+export const REPORT_PAGES: Int = 1000

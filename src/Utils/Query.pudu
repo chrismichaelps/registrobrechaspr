@@ -1,0 +1,19 @@
+/** @Utils.Query.String — the state of a page as the query string of its address */
+module Utils.Query
+
+import Std.Url as Url
+
+/** @Utils.Query.Param — one named value of an address; an empty value is left out */
+export type Param = { name: Str, value: Str }
+
+/// The parameters that hold something.
+export fn present(params: &Array[Param]) -> Array[Param] { params.filter(|param: Param| !param.value.isEmpty()) }
+
+/// The parameters without the ones of a name.
+export fn without(params: &Array[Param], name: Str) -> Array[Param] { params.filter(|param: Param| param.name != name) }
+
+/// `?a=1&b=2` from the parameters that hold something, always in the given order, or nothing when none do.
+export fn render(params: &Array[Param]) -> Str {
+  let kept = present(params).map(|param: Param| Url.encodeComponent(param.name) + "=" + Url.encodeComponent(param.value))
+  if kept.isEmpty() { "" } else { "?" + kept.join("&") }
+}

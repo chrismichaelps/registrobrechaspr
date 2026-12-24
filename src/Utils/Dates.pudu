@@ -1,0 +1,119 @@
+/** @Utils.Dates.Written — calendar days in Spanish */
+module Utils.Dates
+
+import Std.Option as Option
+import Std.Text as StdText
+
+/// Month names, January first.
+export const MONTHS: Array[Str] = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+/// Weekday names of a news feed, Sunday first.
+const FEED_DAYS: Array[Str] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+/// Month names of a news feed.
+const FEED_MONTHS: Array[Str] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/// How far each month moves the weekday, January first.
+const SHIFTS: Array[Int] = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4]
+
+/** @Utils.Dates.Day — a calendar day */
+export type Day = { year: Int, month: Int, day: Int }
+
+/// The day a `YYYY-MM-DD` text names, or nothing.
+export fn parse(text: Str) -> Option[Day] {
+  let parts = text.take(10).split("-")
+  if parts.length() != 3 { return None }
+  let year = parts[0].toInt()?
+  let month = parts[1].toInt()?
+  let day = parts[2].toInt()?
+  if month < 1 || month > 12 || day < 1 || day > 31 { None } else { Some(Day{year: year, month: month, day: day}) }
+}
+
+/// `22 de diciembre de 2026`; text that is not a day is shown as it came.
+export fn long(text: Str) -> Str {
+  match parse(text) {
+    case Some(at) => show(at.day) + " de " + MONTHS[at.month - 1] + " de " + show(at.year)
+    case None => text
+  }
+}
+
+/// `22 dic 2026`.
+export fn short(text: Str) -> Str {
+  match parse(text) {
+    case Some(at) => show(at.day) + " " + MONTHS[at.month - 1].take(3) + " " + show(at.year)
+    case None => text
+  }
+}
+
+/// `diciembre de 2026`.
+export fn monthYear(text: Str) -> Str {
+  match parse(text) {
+    case Some(at) => MONTHS[at.month - 1] + " de " + show(at.year)
+    case None => text
+  }
+}
+
+/// A date no more exact than what is known: a day, a month, or a year.
+export fn known(text: Str, precision: Str) -> Str {
+  match precision {
+    case "ano" => text.take(4)
+    case "mes" => monthYear(text)
+    case _ => long(text)
+  }
+}
+
+/// The same in few characters, for a listing.
+export fn knownShort(text: Str, precision: Str) -> Str {
+  match (precision, parse(text)) {
+    case ("ano", _) => text.take(4)
+    case ("mes", Some(at)) => MONTHS[at.month - 1].take(3) + " " + show(at.year)
+    case _ => short(text)
+  }
+}
+
+/// The date as a news feed writes it, at noon UTC.
+export fn feed(text: Str) -> Str {
+  match parse(text) {
+    case Some(at) => FEED_DAYS[weekday(&at)] + ", " + StdText.padLeft(show(at.day), 2, "0") + " " + FEED_MONTHS[at.month - 1] + " " + show(at.year) + " 12:00:00 +0000"
+    case None => ""
+  }
+}
+
+/// Days from the first of March of year zero to a day. Years begin in March here, so a leap day comes last.
+fn counted(at: &Day) -> Int {
+  let year = if at.month < 3 { at.year - 1 } else { at.year }
+  let month = if at.month < 3 { at.month + 9 } else { at.month - 3 }
+  year * 365 + year / 4 - year / 100 + year / 400 + (month * 153 + 2) / 5 + at.day - 1
+}
+
+/// The days from the first of March of year zero to the first of January of 1970.
+const TO_1970: Int = 719468
+
+/// The day some days after 1970 began, or before it when they are negative.
+export fn ofCount(days: Int) -> Day {
+  let whole = days + TO_1970
+  let era = whole / 146097
+  let inside = whole - era * 146097
+  let year = (inside - inside / 1460 + inside / 36524 - inside / 146096) / 365
+  let rest = inside - (year * 365 + year / 4 - year / 100)
+  let month = (rest * 5 + 2) / 153
+  let day = rest - (month * 153 + 2) / 5 + 1
+  Day{year: era * 400 + year + (if month > 9 { 1 } else { 0 }), month: if month > 9 { month - 9 } else { month + 3 }, day: day}
+}
+
+/// How many days after 1970 began a day is.
+export fn count(at: &Day) -> Int { counted(at) - TO_1970 }
+
+/// A day as `YYYY-MM-DD`.
+export fn written(at: &Day) -> Str { StdText.padLeft(show(at.year), 4, "0") + "-" + StdText.padLeft(show(at.month), 2, "0") + "-" + StdText.padLeft(show(at.day), 2, "0") }
+
+/// The day a text names when the calendar has it: the 31st of February is no day.
+export fn real(text: Str) -> Option[Day] {
+  let at = parse(text)?
+  if written(&ofCount(count(&at))) == text { Some(at) } else { None }
+}
+
+/// The weekday of a day, Sunday as 0.
+export fn weekday(at: &Day) -> Int {
+  let shifted = if at.month < 3 { at.year - 1 } else { at.year }
+  let offset = Option.unwrapOr(Option.fromArray(&SHIFTS.slice(at.month - 1, at.month)), 0)
+  (shifted + shifted / 4 - shifted / 100 + shifted / 400 + offset + at.day) % 7
+}

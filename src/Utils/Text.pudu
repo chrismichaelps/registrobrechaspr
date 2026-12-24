@@ -1,0 +1,31 @@
+/** @Utils.Text.Shaping — trimming and initials */
+module Utils.Text
+
+import Std.Text as StdText
+
+/// The text with surrounding space removed and inner runs of space collapsed to one.
+export fn collapse(value: Str) -> Str {
+  StdText.words(value.replace("\r", " ").replace("\n", " ").replace("\t", " ")).join(" ")
+}
+
+/// Up to two upper-case initials of a name, for an avatar without a picture.
+export fn initials(name: Str) -> Str {
+  let parts = StdText.words(name)
+  var letters = ""
+  for part in parts.slice(0, if parts.length() < 2 { parts.length() } else { 2 }) {
+    letters = letters + part.take(1).toUpper()
+  }
+  if letters.isEmpty() { "?" } else { letters }
+}
+
+/// Some things as a sentence lists them: «a, b y c», with «e» before the sound of an i. A last one that already
+/// has its «y», as «nombre y apellidos», closes the list by itself.
+export fn listed(items: &Array[Str]) -> Str {
+  if items.length() < 2 { return items.join("") }
+  let last = items[items.length() - 1]
+  let start = last.toLower()
+  items.slice(0, items.length() - 1).join(", ") + (if start.contains(" y ") { ", " } else if start.startsWith("i") || start.startsWith("hi") { " e " } else { " y " }) + last
+}
+
+/// Whether the text holds nothing but space.
+export fn isBlank(value: Str) -> Bool { StdText.isBlank(value) }

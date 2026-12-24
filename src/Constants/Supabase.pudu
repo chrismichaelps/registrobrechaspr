@@ -1,0 +1,40 @@
+/** @Constants.Supabase.Contract — the database functions and how they are called */
+module Constants.Supabase
+
+/// Database functions, called at `RPC_PATH` + name.
+export const HOME_PAGE: Str = "home_page"
+export const LIST_CASES: Str = "list_cases"
+export const CASE_DETAIL: Str = "case_detail"
+export const LIST_ORGANIZATIONS: Str = "list_organizations"
+export const ORGANIZATION_DETAIL: Str = "organization_detail"
+export const EVERY_ORGANIZATION: Str = "every_organization"
+export const SUGGEST_ORGANIZATIONS: Str = "suggest_organizations"
+export const PROVIDERS_PAGE: Str = "providers_page"
+export const SANCTIONS_PAGE: Str = "sanctions_page"
+export const THREATS_PAGE: Str = "threats_page"
+export const STATISTICS_PAGE: Str = "statistics_page"
+export const SOURCES_PAGE: Str = "sources_page"
+export const EXPORT_CASES: Str = "export_cases"
+export const SITEMAP_ENTRIES: Str = "sitemap_entries"
+export const USA_PAGE: Str = "usa_page"
+export const USA_STATE: Str = "usa_state"
+export const USA_SEARCH: Str = "usa_search"
+export const USA_ORGANIZATION: Str = "usa_organization"
+export const USA_ORGANIZATIONS: Str = "usa_organizations"
+export const USA_EXPORT: Str = "usa_export"
+export const IN_LANGUAGE: Str = "in_language"
+export const SUBMIT_TIP: Str = "submit_tip"
+
+/// The readings with texts written by the registry, which `IN_LANGUAGE` answers in other languages.
+export const WRITTEN: Array[Str] = [HOME_PAGE, LIST_CASES, CASE_DETAIL, ORGANIZATION_DETAIL, PROVIDERS_PAGE, SANCTIONS_PAGE, SOURCES_PAGE, THREATS_PAGE, STATISTICS_PAGE, EXPORT_CASES]
+
+/// The path of a function under the project address.
+export const RPC_PATH: Str = "rest/v1/rpc/"
+/// The header carrying the publishable key.
+export const API_KEY_HEADER: Str = "apikey"
+/// Name of the named HTTP client every call uses.
+export const CLIENT_NAME: Str = "supabase"
+/// Milliseconds one call may take, attempts included.
+export const CALL_TIMEOUT_MILLIS: Int = 8000
+/// Milliseconds one attempt may take.
+export const ATTEMPT_TIMEOUT_MILLIS: Int = 4000

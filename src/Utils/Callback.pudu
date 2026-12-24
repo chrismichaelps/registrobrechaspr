@@ -1,0 +1,28 @@
+/** @Utils.Callback — shared function types, so every handler, view, and reader is named by its role
+ *
+ * Function types never appear inline in a signature, field, or table: each names its role
+ * here, and every unit imports the alias instead of restating the arrow form.
+ */
+
+module Utils.Callback
+
+/** @Utils.Callback.CallbackOf — one-argument callback that receives a value or context and runs for its side effect only */
+export type CallbackOf[A] = fn(A) -> ()
+
+/** @Utils.Callback.Thunk — zero-argument function producing a value on demand (derivations, loaders, probes) */
+export type Thunk[T] = fn() -> T
+
+/** @Utils.Callback.Transform — pure function from a value to its next value of the same type */
+export type Transform[T] = fn(T) -> T
+
+/** @Utils.Callback.Mapper — pure function converting an input value into an output value */
+export type Mapper[I, O] = fn(I) -> O
+
+/** @Utils.Callback.BiMapper — pure two-argument function converting `(A, B)` into `O` */
+export type BiMapper[A, B, O] = fn(A, B) -> O
+
+/** @Utils.Callback.TryMapper — fallible pure function converting `I` into `Result[O, E]` */
+export type TryMapper[I, O, E] = fn(I) -> Result[O, E]
+
+/** @Utils.Callback.Predicate — pure test that a value passes or not */
+export type Predicate[T] = fn(T) -> Bool

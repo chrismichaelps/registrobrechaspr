@@ -1,0 +1,18 @@
+/** @Constants.Codes.Problems — failure codes and the sentence shown for each */
+module Constants.Codes
+
+export const UNAVAILABLE: Str = "unavailable"
+export const INVALID_INPUT: Str = "invalid_input"
+export const RATE_LIMITED: Str = "rate_limited"
+export const NOT_FOUND: Str = "not_found"
+
+/// What a person reads for each code; a code missing here is shown with `GENERIC`.
+export const MESSAGES: Map[Str, Str] = mapOf([
+    (UNAVAILABLE, "No fue posible consultar el registro en este momento. Inténtelo de nuevo en unos minutos."),
+    (INVALID_INPUT, "Revise los datos del formulario."),
+    (RATE_LIMITED, "Se recibieron varios envíos desde su conexión. Espere una hora e inténtelo de nuevo."),
+    (NOT_FOUND, "Esta página no existe o cambió de dirección.")
+  ])
+
+/// The sentence for a failure without its own.
+export const GENERIC: Str = "Ocurrió un error. Inténtelo de nuevo."
