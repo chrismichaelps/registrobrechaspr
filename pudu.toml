@@ -2,7 +2,7 @@
 name = "@chrismichaelps/registro-brechas-pr"
 version = "0.1.0"
 description = "Brechas Puerto Rico: public registry of personal-data breaches and cyber incidents"
-license = "LicenseRef-Proprietary"
+license = "Apache-2.0"
 keywords = ["breaches", "puerto-rico", "privacy", "pudu"]
 language = ">=0.1.4 <0.2.0"
 source = "src"

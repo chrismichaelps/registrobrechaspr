@@ -1,0 +1,16 @@
+Brechas Puerto Rico
+Copyright 2026 Chris M. Perez Santiago
+
+The source code of this repository is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+That license does not cover:
+
+- The name "Brechas Puerto Rico" and its marks, in public/assets/brand/.
+- The logos in public/assets/logos/. They belong to their owners and are used only to identify each organization.
+- The records of the registry. They are not part of this repository; the site offers them for download under the
+  terms stated on its open data page.
+
+Work of others included here:
+
+- Public Sans, in public/assets/fonts/, under the terms in public/assets/fonts/LICENSE-public-sans.txt.
+- Shapes of the states of the United States, by the U.S. Census Bureau, in the public domain.
