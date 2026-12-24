@@ -142,7 +142,8 @@
   const pageAt = async (address) => {
     const answer = await fetch(address);
     const page = new DOMParser().parseFromString(await answer.text(), "text/html");
-    if (!answer.ok) throw new Error("no answer");
+    /* A question that was not read comes back with what to put right. */
+    if (!answer.ok) throw Object.assign(new Error("no answer"), { said: answer.status === 422 ? one("#reparo", page)?.textContent : "" });
     return page;
   };
   /* Motion stops when the device asks for it or when it was turned off in the accessibility panel. */
@@ -213,9 +214,23 @@
     all(".turn", talk).forEach(tools);
     pressable(all(".ask-row button", form));
     let busy = false;
+    const complain = (text) => {
+      const old = one("#reparo", form);
+      if (old) old.remove();
+      field.setAttribute("aria-invalid", String(Boolean(text)));
+      field.setAttribute("aria-describedby", text ? "reparo cuidado" : "cuidado");
+      if (!text) return;
+      const notice = document.createElement("p");
+      notice.id = "reparo";
+      notice.className = "alert";
+      notice.setAttribute("role", "alert");
+      notice.textContent = text;
+      form.prepend(notice);
+    };
     const ask = async (address, text) => {
       if (busy) return;
       busy = true;
+      complain("");
       touch(TOUCH.send);
       const waiting = document.createElement("article");
       waiting.className = "turn waiting";
@@ -244,13 +259,14 @@
         all("[type=hidden]", form).forEach((kept) => { kept.value = one(`#preguntar [name=${kept.name}]`, page).value; });
         answered(page);
         unfold(turn);
-      } catch {
+      } catch (problem) {
         touch(TOUCH.wrong);
         waiting.remove();
         past.forEach((part) => { part.hidden = false; });
         field.value = text;
         grow();
-        failed(address);
+        const reason = problem.said || failed(address);
+        if (reason) complain(reason);
       }
       busy = false;
       if (matchMedia("(pointer: fine)").matches) field.focus({ preventScroll: true });
@@ -288,7 +304,7 @@
         document.title = page.title;
         one("link[rel=canonical]").href = one("link[rel=canonical]", page).href;
       },
-      failed: (address) => location.assign(address),
+      failed: (address) => { location.assign(address); },
     });
   }
 
@@ -308,23 +324,16 @@
       let box;
       if (kept) box = one(".asking", new DOMParser().parseFromString(kept, "text/html"));
       if (!box) box = one(".asking", await pageAt(opener.href));
-      const method = one(".method", box);
-      if (method) method.remove();
       body.replaceChildren(box);
-      const trouble = made("p", "alert");
-      trouble.setAttribute("role", "alert");
-      trouble.hidden = true;
-      one("#preguntar", box).prepend(trouble);
       const { field } = converse(box, {
         answered: () => {
-          trouble.hidden = true;
           const copy = box.cloneNode(true);
           all(".alert, .copy-answer, .pressed", copy).forEach((part) => part.remove());
           all("[style]", copy).forEach((part) => { part.removeAttribute("style"); part.classList.remove("late"); });
           all("[type=hidden]", box).forEach((input) => { one(`[name=${input.name}]`, copy).setAttribute("value", input.value); });
           store(copy.outerHTML);
         },
-        failed: () => { trouble.textContent = say("No fue posible responder. Compruebe su conexión e inténtelo de nuevo.", "No answer arrived. Check your connection and try again."); trouble.hidden = false; },
+        failed: () => say("No fue posible responder. Compruebe su conexión e inténtelo de nuevo.", "No answer arrived. Check your connection and try again."),
       });
       const last = all(".turn", box).pop();
       /* The window may still be sliding in, so the place is counted inside it and not on the screen. */
@@ -553,12 +562,46 @@
       const wrapped = await subtle.encrypt({ name: "RSA-OAEP" }, mailbox, await subtle.exportKey("raw", key));
       return [wrapped, start, closed].map(letters).join(".");
     };
+    /* What is closed here cannot be looked at later, so it is looked at now, without the characters nobody sees. */
+    const value = (id) => one(`#${id}`, report).value.replace(/[\p{Cf}\p{Cc}]/gu, (mark) => (mark === "\n" ? mark : "")).trim();
+    const siteOf = (text) => { try { return new URL(/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`); } catch { return null; } };
+    /* Each demand of a field, by the name the page gives it. An empty field only has to be filled, and only when it is required. */
+    const DEMANDS = {
+      filled: (text) => text !== "",
+      least: (text, control) => !text || text.length >= control.minLength,
+      scheme: (text) => !text || /^https?:\/\//i.test(text),
+      site: (text) => { const site = siteOf(text); return !text || Boolean(site && !/\s/.test(text) && !site.username && /^[^.]+(\.[^.]+)*\.[^.\d][^.]+$/.test(site.hostname)); },
+      mail: (text) => !text || /^[^\s@<>()[\]\\,;:"]+@[^\s@.,;:]+(\.[^\s@.,;:]+)*\.[^\s@.,;:\d]{2,}$/.test(text),
+      impersonal: (text) => !/\b\d{3}[- ]\d{2}[- ]\d{4}\b|\b(?:\d[ -]?){14,15}\d\b/.test(text),
+    };
+    const fields = all(".field :is(input, textarea)", report);
+    const meets = (control) => {
+      const text = value(control.id);
+      const unmet = all(".demands li", control.closest(".field")).filter((demand) => { demand.hidden = DEMANDS[demand.dataset.demand](text, control); return !demand.hidden; });
+      control.setAttribute("aria-invalid", String(unmet.length > 0));
+      return !unmet.length;
+    };
+    /* A field is looked at when the person leaves it, and from then on while it is put right. */
+    fields.forEach((control) => {
+      control.addEventListener("change", () => meets(control));
+      control.addEventListener("input", () => {
+        if (control.getAttribute("aria-invalid") !== "true") return;
+        meets(control);
+        if (!fields.some((each) => each.getAttribute("aria-invalid") === "true")) tell("");
+      });
+    });
     if (window.crypto && crypto.subtle) send.disabled = false; else tell(say("Este navegador no puede cifrar el mensaje. Utilice uno actualizado para enviarlo.", "This browser cannot encrypt the message. Use an up-to-date one to send it."));
     report.addEventListener("submit", async (event) => {
       event.preventDefault();
       send.disabled = true;
       tell("");
-      const value = (id) => one(`#${id}`, report).value.trim();
+      const wrong = fields.filter((control) => !meets(control));
+      if (wrong.length) {
+        tell(say("Revise los campos marcados.", "Check the marked fields."));
+        wrong[0].focus();
+        send.disabled = false;
+        return;
+      }
       try {
         const sello = await seal({ organizacion: value("organizacion"), enlace: value("enlace"), detalle: value("detalle"), contacto: value("contacto") });
         const answer = await fetch(report.action, { method: "POST", body: new URLSearchParams({ sello, pagina: value("pagina") }) });

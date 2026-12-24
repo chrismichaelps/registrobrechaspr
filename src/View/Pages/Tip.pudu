@@ -11,6 +11,27 @@ import View.Components.Parts as Parts
 import View.Layout as Layout
 import View.Seo as Seo
 
+/** @View.Pages.Tip.Demand — something a field must meet: the name the script tests it by, and what is said when it does not */
+type Demand = { name: Str, said: Str }
+
+/// What each field must meet. The server receives the report closed, so only the browser can tell.
+const ORGANIZATION: Array[Demand] = [
+  Demand{name: "filled", said: "Escriba el nombre de la organización."},
+  Demand{name: "least", said: "El nombre debe tener al menos " + show(Limits.TIP_ORGANIZATION_MIN) + " caracteres."}
+]
+const SOURCE: Array[Demand] = [
+  Demand{name: "scheme", said: "El enlace debe comenzar con https:// o http://."},
+  Demand{name: "site", said: "El enlace debe incluir un sitio válido, como https://ejemplo.com/noticia."}
+]
+const DETAIL: Array[Demand] = [
+  Demand{name: "filled", said: "Describa lo ocurrido."},
+  Demand{name: "least", said: "La descripción debe tener al menos " + show(Limits.TIP_DETAIL_MIN) + " caracteres."},
+  Demand{name: "impersonal", said: "Quite los números de Seguro Social y de tarjeta."}
+]
+const CONTACT: Array[Demand] = [
+  Demand{name: "mail", said: "Escriba un correo electrónico válido, como nombre@ejemplo.com."}
+]
+
 /// The form. Its fields have no name, so nothing written in them can travel as it is: the script closes them
 /// with the public key and sends only the result.
 export fn render(siteUrl: Str, key: Str, subject: Str, problem: &Option[Problem.Problem]) -> Html.Html {
@@ -24,15 +45,15 @@ export fn render(siteUrl: Str, key: Str, subject: Str, problem: &Option[Problem.
             case Some(found) => alert().says(Problem.message(&found))
             case None => alert().flag("hidden")
           },
-          H.form().class("form").id("informar").action(Routes.TIP).method("post").data("key", key).holding([
-              field("organizacion", "Organización", "", input("text", "organizacion", subject, Limits.TIP_ORGANIZATION_MAX).at("minlength", show(Limits.TIP_ORGANIZATION_MIN)).required()),
-              field("enlace", "Enlace a la fuente (opcional)", "Una noticia, un comunicado de la empresa o un documento oficial.", input("url", "enlace", "", Limits.TIP_URL_MAX).at("pattern", "https?://.+").at("title", "Un enlace completo que comience con https://").placeholder("https://")),
-              field("detalle", "Descripción", "Qué datos, cuándo ocurrió y cómo tuvo conocimiento.", H.tag("textarea").id("detalle").rows(6).at("minlength", show(Limits.TIP_DETAIL_MIN)).at("maxlength", show(Limits.TIP_DETAIL_MAX)).required()),
-              field("contacto", "Correo electrónico (opcional)", "Solo si desea recibir preguntas de seguimiento.", input("email", "contacto", "", Limits.TIP_CONTACT_MAX).at("autocomplete", "email")),
+          H.form().class("form").id("informar").action(Routes.TIP).method("post").data("key", key).flag("novalidate").holding([
+              field("organizacion", "Organización", "", &ORGANIZATION, input("text", "organizacion", subject, Limits.TIP_ORGANIZATION_MAX).at("minlength", show(Limits.TIP_ORGANIZATION_MIN)).required()),
+              field("enlace", "Enlace a la fuente (opcional)", "Una noticia, un comunicado de la empresa o un documento oficial.", &SOURCE, input("url", "enlace", "", Limits.TIP_URL_MAX).placeholder("https://")),
+              field("detalle", "Descripción", "Qué datos, cuándo ocurrió y cómo tuvo conocimiento.", &DETAIL, H.tag("textarea").id("detalle").rows(6).at("minlength", show(Limits.TIP_DETAIL_MIN)).at("maxlength", show(Limits.TIP_DETAIL_MAX)).required()),
+              field("contacto", "Correo electrónico (opcional)", "Solo si desea recibir preguntas de seguimiento.", &CONTACT, input("email", "contacto", "", Limits.TIP_CONTACT_MAX).at("autocomplete", "email")),
               H.p().class("trap").at("aria-hidden", "true").holding([H.tag("label").at("for", "pagina").says("No complete este campo"), input("text", "pagina", "", 100).at("tabindex", "-1").at("autocomplete", "off")]),
               H.button().submit().class("button").flag("disabled").says("Cifrar y enviar")
             ]),
-          H.p().class("muted").holding([H.words("El mensaje se cifra en su dispositivo antes de enviarse. El sitio y su base de datos no pueden leerlo, y se elimina a los " + show(Limits.TIP_DAYS) + " días. "), H.a().href(Routes.LEGAL).says("Qué información se conserva"), H.words(".")])
+          H.p().class("muted").holding([H.words("El mensaje se cifra en su dispositivo antes de enviarse. El sitio y su base de datos no pueden leerlo. Se elimina " + show(Limits.TIP_DAYS) + " días después de revisarse y, como máximo, " + show(Limits.TIP_DAYS_MAX) + " días después de recibirse. "), H.a().href(Routes.LEGAL).says("Qué información se conserva"), H.words(".")])
         ])
     ])
 }
@@ -43,12 +64,14 @@ fn alert() -> H.Node { H.p().id("aviso-envio").class("alert").role("alert") }
 /// A text input. It has an id and no name.
 fn input(kind: Str, id: Str, value: Str, longest: Int) -> H.Node { H.input().kind(kind).id(id).value(value).at("maxlength", show(longest)) }
 
-/// A labelled control with its hint.
-fn field(id: Str, label: Str, hint: Str, control: H.Node) -> H.Node {
+/// A labelled control with its hint and what is asked of it. Every demand is written hidden; the script shows those not met.
+fn field(id: Str, label: Str, hint: Str, demands: &Array[Demand], control: H.Node) -> H.Node {
+  let named = if hint.isEmpty() { id + "-reparos" } else { id + "-ayuda " + id + "-reparos" }
   H.div().class("field").holding([
       H.tag("label").at("for", id).says(label),
       if hint.isEmpty() { H.nothing() } else { H.p().class("hint").id(id + "-ayuda").says(hint) },
-      if hint.isEmpty() { control } else { control.at("aria-describedby", id + "-ayuda") }
+      control.at("aria-describedby", named),
+      H.ul().class("demands").id(id + "-reparos").holding(demands.map(|demand: Demand| H.li().data("demand", demand.name).flag("hidden").says(demand.said)))
     ])
 }
 
