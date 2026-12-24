@@ -1,0 +1,28 @@
+/** @Test.Feeds.Suite — the registry in each open format */
+module Feeds.FeedsTest
+
+import Std.Json as Json
+import Std.Result as Result
+import Std.Test as Test
+import Domain.Case as Case
+import Feeds.Factory as Feeds
+import Support.Fixtures as Fixtures
+
+/// Runs the suite.
+fn main() -> Int {
+  let cases = [Fixtures.exported()]
+  let unknown = [Case.Exported{..Fixtures.exported(), card: Case.Card{..Fixtures.card(), people: None}}]
+  let table = Feeds.make(&Feeds.Table, Fixtures.SITE, &cases).body
+  let document = Feeds.make(&Feeds.Document, Fixtures.SITE, &cases).body
+  let news = Feeds.make(&Feeds.News, Fixtures.SITE, &cases).body
+  let own = Feeds.ofOrganization(Fixtures.SITE, "ejemplo", "Ejemplo & Hijos", &cases).body
+  Fixtures.finish(&Test.suite("feeds", &[
+        Test.equals("a cell never runs as a formula", &["=1+1", "+1", "-1", "@x", "Ejemplo"].map(|value: Str| Feeds.cell(value)), &["'=1+1", "'+1", "'-1", "'@x", "Ejemplo"]),
+        Test.that("the table has a header and the case", table.contains("personas_afectadas") && table.contains("ejemplo-2026") && table.contains("1234")),
+        Test.that("the document is JSON", Result.isOk(&Json.decode(document))),
+        Test.that("an unknown count is null, never zero", Feeds.make(&Feeds.Document, Fixtures.SITE, &unknown).body.contains("\"personas_afectadas\":null")),
+        Test.that("the feed escapes titles", news.contains("Ejemplo &amp; Hijos") && !news.contains("<b>")),
+        Test.that("an organization's feed names it and its own address", own.contains("<title>Ejemplo &amp; Hijos · ") && own.contains("href=\"" + Fixtures.SITE + "/organizacion/ejemplo/rss.xml\"")),
+        Test.that("the feed links to the case", news.contains(Fixtures.SITE + "/brecha/ejemplo-2026"))
+      ]))
+}

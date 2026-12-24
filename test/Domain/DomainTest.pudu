@@ -1,0 +1,60 @@
+/** @Test.Domain.Suite — filters, problems, and shapes shared through templates */
+module Domain.DomainTest
+
+import Std.Option as Option
+import Std.Result as Result
+import Std.Test as Test
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Deadline as Deadline
+import Domain.Filters as Filters
+import Domain.Notice as Notice
+import Domain.Problem as Problem
+import Domain.Registry as Registry
+import Domain.Tally as Tally
+import Domain.Vocabulary as Vocabulary
+import Support.Fixtures as Fixtures
+import Utils.Dates as Dates
+import Utils.Wire as Wire
+
+/// The filters a set of query values gives.
+fn asked(values: Map[Str, Str]) -> Filters.Cases { Filters.cases(Case.BREACH, |name: Str| Option.unwrapOr(values.get(name), "")) }
+
+/// Runs the suite.
+fn main() -> Int {
+  let wild = asked(mapOf([("q", "  mi   banco "), ("ano", "20x6"), ("riesgo", "9"), ("sector", "salud' or 1=1"), ("causa", "phishing")]))
+  let directory: Result[Registry.Directory, Str] = Wire.parse("\{\"items\":[],\"total\":3,\"next\":\"c\",\"sectors\":[]\}")
+  let period: Result[Registry.Period, Str] = Wire.parse("\{\"slug\":\"t1\",\"starts_on\":\"2026-01-01\",\"ends_on\":\"2026-03-31\",\"critical\":null,\"high\":2,\"medium\":null,\"low\":1,\"total\":3,\"incidents\":0,\"alerts\":0,\"notes\":[],\"url\":\"https://fuente.test\"\}")
+  let detail: Result[Case.Detail, Str] = Wire.parse(Fixtures.detail())
+  let month: Result[Registry.Month, Str] = Wire.parse("\{\"month\":\"2026-01-01\",\"critical\":null,\"high\":2,\"medium\":0,\"low\":1\}")
+  let told = |slug: Str, cause: Str, people: Option[Int], public: Bool| Case.Exported{..Fixtures.exported(), card: Case.Card{..Fixtures.card(), organizationSlug: slug, organization: slug, causeSlug: cause, people: people, public: public}}
+  let counted = [told("a", "ransomware", Some(4999), false), told("a", "phishing", Some(5000), false), told("b", "robo", Some(1565338), true), told("c", "nueva", None, false)]
+  let pairs = |counts: Array[Tally.Count]| counts.map(|found: Tally.Count| (found.name, found.cases))
+  let ending = |term: Deadline.Term, day: Str| Option.map(Option.andThen(Dates.real(day), |at: Dates.Day| Deadline.ends(&term, &at)), |at: Dates.Day| Dates.written(&at))
+  Fixtures.finish(&Test.suite("domain", &[
+        Test.equals("a term ends on its day, over a year's end", &(ending(Deadline.Days(10), "2026-12-25"), ending(Deadline.Hours(36), "2026-12-25"), ending(Deadline.Promptly, "2026-12-25")), &(Some("2027-01-04"), Some("2026-12-27"), None)),
+        Test.equals("workdays skip the weekend", &ending(Deadline.Workdays(4), "2026-12-24"), &Some("2026-12-30")),
+        Test.equals("today is the day of Puerto Rico", &Dates.written(&Deadline.today(1798070400000 + 7200000)), &"2026-12-23"),
+        Test.equals("every kind of organization owes something", &Deadline.BODIES.filter(|body: Deadline.Body| Deadline.dues(body.slug, Deadline.PUERTO_RICO, &Dates.Day{year: 2026, month: 1, day: 1}).isEmpty()).length(), &0),
+        Test.equals("Florida gives thirty days, and only to its residents", &[Deadline.FLORIDA, Deadline.PUERTO_RICO].map(|home: Str| Deadline.dues("empresa", home, &Dates.Day{year: 2026, month: 12, day: 1}).filter(|due: Deadline.Due| due.rule.text == Deadline.FLORIDA_LAW).length()), &[3, 0]),
+        Test.equals("a federal rule holds in both places", &[Deadline.FLORIDA, Deadline.PUERTO_RICO].map(|home: Str| Deadline.dues("salud", home, &Dates.Day{year: 2026, month: 12, day: 1}).filter(|due: Deadline.Due| due.rule.home.isEmpty()).isEmpty()), &[false, false]),
+        Test.equals("an unknown place is Puerto Rico", &Deadline.homeOf("marte"), &Deadline.PUERTO_RICO),
+        Test.equals("the clues of a letter are written as they are compared", &Notice.DATA.concat(Notice.ALARMS).map(|clue: Notice.Clue| clue.words.join("|")).concat(Notice.OFFERS).filter(|word: Str| word != word.toLower() || word.contains("á") || word.contains("é") || word.contains("í") || word.contains("ó") || word.contains("ú") || word.contains("ñ") || word.contains("'") || word.contains("-")), &[]),
+        Test.equals("breaches are counted by where they began, the most first", &pairs(Tally.origins(&counted)), &[("Ataque informático externo", 2), ("Robo o pérdida de equipos", 1), ("Sin determinar", 1)]),
+        Test.equals("every breach falls in one size, also without a figure", &pairs(Tally.sizes(&counted)).map(|size: (Str, Int)| size[1]), &[1, 1, 0, 1, 1]),
+        Test.equals("private and public organizations are told apart", &pairs(Tally.owners(&counted)), &[("Privadas", 3), ("Públicas", 1)]),
+        Test.equals("only organizations with more than one breach are repeated", &pairs(Tally.repeated(&counted)), &[("a", 2)]),
+        Test.equals("the island's name for health insurance is understood", &Vocabulary.plain("Plan médico"), &"seguro médico"),
+        Test.equals("a search is trimmed and collapsed", &wild.query, &"mi banco"),
+        Test.equals("values a listing does not know are dropped", &(wild.year, wild.risk, wild.sector, wild.cause), &("", "", "", "phishing")),
+        Test.equals("an unnarrowed listing is plain", &Filters.address("/brechas", &Filters.params(&asked(mapOf([]))), ""), &"/brechas"),
+        Test.equals("everyday words become the registry's", &Vocabulary.plain("SSN popular"), &"seguro social popular"),
+        Test.equals("a search for news leads to the press page", &Vocabulary.topics("Noticias").map(|topic: Routes.Link| topic.path), &["/investigar"]),
+        Test.that("a name asks for no page", Vocabulary.topics("Banco Popular").isEmpty()),
+        Test.equals("each problem has its status", &[Problem.Missing, Problem.Invalid, Problem.Throttled, Problem.Unavailable("x")].map(|problem: Problem.Problem| Problem.status(&problem)), &[404, 422, 429, 503]),
+        Test.equals("a directory is read through the shared listing shape", &Option.map(Result.toOption(directory), |found: Registry.Directory| (found.total, found.next)), &Some((3, Some("c")))),
+        Test.equals("a quarter may leave a severity out", &Option.map(Result.toOption(period), |found: Registry.Period| (found.critical, found.high)), &Some((None, Some(2)))),
+        Test.that("a month may not", Result.isErr(&month)),
+        Test.equals("a case is read through the shared story shape", &Option.map(Result.toOption(detail), |found: Case.Detail| (found.whatHappened, found.card.people)), &Some(("Relato inventado.", Some(1234))))
+      ]))
+}

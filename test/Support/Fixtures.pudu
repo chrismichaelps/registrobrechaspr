@@ -1,0 +1,174 @@
+/** @Test.Support.Fixtures — invented records and an application answered by a stub */
+module Support.Fixtures
+
+import Std.Bytes as Bytes
+import Std.Concurrent.Cancel as Cancel
+import Std.Http as Http
+import Std.Http.Server.Route as Route
+import Std.Io as Io
+import Std.Json as Json
+import Std.Result as Result
+import Std.Test as Test
+import Api.Supabase.Carriage as Carriage
+import App.Assembly as Assembly
+import App.Logging as Logging
+import Assistant.Model as Model
+import Constants.App as App
+import Constants.Supabase as Supabase
+import Domain.Case as Case
+import PuduLangHttpClient.Content as Content
+import PuduLangHttpClient.Handler as Handler
+import PuduLangHttpClient.Request as Request
+import PuduLangHttpClient.Response as Response
+import Services.Runtime as Runtime
+import Utils.Callback as Callback
+import Web.Router as Router
+
+/// The address the test site is published at.
+export const SITE: Str = "https://registro.test"
+
+/// An invented breach.
+export fn card() -> Case.Card {
+  Case.Card {
+    slug: "ejemplo-2026", record: Case.BREACH, certainty: "confirmado", risk: 3, title: "Caso <b>inventado</b>", summary: "Resumen inventado.",
+    reportedOn: "2026-02-03", datePrecision: "dia", people: Some(1234), organization: "Ejemplo & Hijos", organizationSlug: "ejemplo", logo: None, public: false,
+    sector: "Salud", sectorSlug: "salud", cause: "Phishing", causeSlug: "phishing", grouped: false, provider: None,
+    data: [Case.DataType{slug: "seguro-social", name: "Número de Seguro Social"}]
+  }
+}
+
+/// The invented breach as the open data files read it.
+export fn exported() -> Case.Exported {
+  Case.Exported {
+    id: 1, card: card(), whatHappened: "Relato inventado.", response: None, scopeNote: None, peopleNote: None, detectedOn: None, reviewedOn: "2026-02-04",
+    occurredOn: None, sources: ["https://fuente.test/a"]
+  }
+}
+
+/// The invented breach as the database answers it.
+export fn detail() -> Str {
+  "\{\"card\":" + Json.encode(&card().encode()) + ",\"what_happened\":\"Relato inventado.\",\"response\":null,\"scope_note\":null,\"people_note\":null,\"detected_on\":null,\"reviewed_on\":\"2026-02-04\",\"dedup_note\":null,\"occurred_text\":null,\"website\":null,\"parties\":[],\"sources\":[],\"events\":[],\"changes\":[],\"group\":[],\"more\":[],\"sanctions\":[]\}"
+}
+
+/// A page of the listing holding the invented breach, as the database answers it.
+export fn listing() -> Str {
+  let choices = "[\{\"slug\":\"2026\",\"name\":\"2026\",\"cases\":1\}]"
+  "\{\"items\":[" + Json.encode(&card().encode()) + "],\"total\":1,\"next\":null,\"near\":false,\"filters\":\{\"total\":1,\"years\":" + choices + ",\"risks\":[],\"sectors\":[],\"causes\":[]\}\}"
+}
+
+/// A listing where nothing was found.
+export fn nothingListed() -> Str { "\{\"items\":[],\"total\":0,\"next\":null,\"near\":false,\"filters\":\{\"total\":0,\"years\":[],\"risks\":[],\"sectors\":[],\"causes\":[]\}\}" }
+
+/// Three states as the database answers them, Puerto Rico among them.
+export fn country() -> Str {
+  let state = |code: Str, slug: Str, name: Str, listed: Int| "\{\"code\":\"" + code + "\",\"slug\":\"" + slug + "\",\"name\":\"" + name + "\",\"population\":1000000,\"listed\":" + show(listed) + ",\"investigating\":0\}"
+  "\{\"readOn\":\"2026-12-23\",\"states\":[" + [state("TX", "texas", "Texas", 60), state("FL", "florida", "Florida", 30), state("PR", "puerto-rico", "Puerto Rico", 10)].join(",") + "]\}"
+}
+
+/// A page of the reports of a state, with an invented one.
+export fn reports() -> Str {
+  "\{\"slug\":\"florida\",\"name\":\"Florida\",\"population\":20000000,\"listed\":30,\"investigating\":2,\"readOn\":\"2026-12-23\",\"found\":30,\"pages\":2,\"years\":[\{\"year\":2025,\"reports\":10\},\{\"year\":2026,\"reports\":20\}],\"causes\":[\{\"slug\":\"ataque\",\"reports\":30\}],\"reports\":[\{\"name\":\"Clínica <i>inventada</i>\",\"slug\":\"clinica-inventada\",\"logo\":\"/assets/logos/estados-unidos/a.png\",\"entity\":\"proveedor\",\"people\":1234,\"reportedOn\":\"2026-02-03\",\"causes\":[\"ataque\",\"robo\"],\"associate\":true,\"investigating\":true\}]\}"
+}
+
+/// The reports signed with one name.
+export fn signer(listed: Int) -> Str {
+  "\{\"slug\":\"cuerpo-inventado\",\"name\":\"Cuerpo <b>inventado</b>\",\"listed\":" + show(listed) + ",\"people\":0,\"states\":1,\"readOn\":\"2026-12-23\",\"reports\":[\{\"name\":\"Cuerpo <b>inventado</b>\",\"slug\":\"cuerpo-inventado\",\"state\":\"Indiana\",\"logo\":null,\"entity\":\"sin-precisar\",\"people\":null,\"reportedOn\":\"2013-09-03\",\"causes\":[\"robo\"],\"associate\":false,\"investigating\":false\}]\}"
+}
+
+/// The reports of a place as the lines of a table.
+export fn lines() -> Str { "\{\"readOn\":\"2026-12-23\",\"reports\":1,\"lines\":\"IN,Indiana,\\\"Cuerpo, inventado\\\",cuerpo-inventado,seguro,,2013-09-03,robo,no,no\"\}" }
+
+/// What a search in every state finds: a report whose people were not counted.
+export fn everywhere() -> Str {
+  "\{\"found\":1,\"pages\":1,\"reports\":[\{\"name\":\"Cuerpo <b>inventado</b>\",\"slug\":\"cuerpo-inventado\",\"state\":\"Indiana\",\"logo\":null,\"entity\":\"sin-precisar\",\"people\":null,\"reportedOn\":\"2013-09-03\",\"causes\":[\"robo\"],\"associate\":false,\"investigating\":false\}]\}"
+}
+
+/// A stub that knows the country and what a search in every state finds.
+export fn finding() -> Handler.Send {
+  |request: Request.Request, token: Cancel.Token| answering(200, if request.uri.contains(Supabase.USA_SEARCH) { everywhere() } else { country() })(request, token)
+}
+
+/// A stub that answers every call with one status and body.
+export fn answering(code: Int, body: Str) -> Handler.Send {
+  |request: Request.Request, _token: Cancel.Token| Ok(Response.Response{..Response.answer(&request, code), content: Content.text(body, "application/json")})
+}
+
+/// One invented case as the open data call answers it.
+fn exportedAs(id: Int, one: Case.Card) -> Str {
+  "\{\"id\":" + show(id) + ",\"card\":" + Json.encode(&one.encode()) + ",\"what_happened\":\"Relato inventado.\",\"response\":null,\"scope_note\":null,\"people_note\":null,\"detected_on\":null,\"reviewed_on\":\"2026-02-04\",\"occurred_on\":null,\"sources\":[\"https://fuente.test/a\"]\}"
+}
+
+/// What a call asks for: the function in its address and, when it is asked for in another language, the one inside.
+fn asks(request: &Request.Request) -> Str {
+  if !request.uri.contains(Supabase.IN_LANGUAGE) { return request.uri }
+  request.uri + (match request.content { case Some(content) => Result.unwrapOr(Content.readText(&content), "") case None => "" })
+}
+
+/// Two organizations with a breach each, in different years and sectors, as the open data call answers them.
+fn both() -> Str {
+  let other = Case.Card{..card(), slug: "zafiro-2024", organization: "Clínica Zafiro", organizationSlug: "zafiro", reportedOn: "2024-05-06", people: Some(90)}
+  let first = Case.Card{..card(), organization: "Banco Turquesa", organizationSlug: "turquesa", sector: "Banca", sectorSlug: "banca"}
+  "[" + exportedAs(1, first) + "," + exportedAs(2, other) + "]"
+}
+
+/// A stub of a small registry with those two.
+export fn registry() -> Handler.Send {
+  let totals = "\{\"updated_on\":null,\"breaches\":2,\"incidents\":0,\"people\":1324,\"organizations\":2,\"sources\":2,\"sanctions_usd\":0\}"
+  let choices = "\{\"total\":2,\"years\":[],\"risks\":[],\"sectors\":[],\"causes\":[]\}"
+  |request: Request.Request, token: Cancel.Token| {
+    let body = if asks(&request).contains(Supabase.STATISTICS_PAGE) { "\{\"totals\":" + totals + ",\"series\":\{\"years\":[],\"data\":[]\},\"filters\":" + choices + ",\"largest\":[]\}" } else if asks(&request).contains(Supabase.EXPORT_CASES) { both() } else if asks(&request).contains(Supabase.SANCTIONS_PAGE) { "\{\"total_usd\":0,\"items\":[]\}" } else if asks(&request).contains(Supabase.USA_PAGE) { country() } else { "[]" }
+    answering(200, body)(request, token)
+  }
+}
+
+/// The same registry when it is asked in English: the page of the first case and its texts come told, and the reports of a state as ever.
+export fn translated() -> Handler.Send {
+  let english = |text: Str| text.replace("Caso <b>inventado</b>", "Invented <i>case</i>").replace("Resumen inventado.", "Invented summary.").replace("Relato inventado.", "Invented account.")
+  |request: Request.Request, token: Cancel.Token| {
+    let told = |text: Str| if asks(&request).contains(Supabase.IN_LANGUAGE) { english(text) } else { text }
+    if asks(&request).contains(Supabase.CASE_DETAIL) { answering(200, told(detail()))(request, token) } else if asks(&request).contains(Supabase.LIST_CASES) { answering(200, told(listing()))(request, token) } else if asks(&request).contains(Supabase.EXPORT_CASES) { answering(200, told(both()))(request, token) } else if asks(&request).contains(Supabase.USA_STATE) { answering(200, reports())(request, token) } else { registry()(request, token) }
+  }
+}
+
+/// A text with the shape of a sealed one.
+export fn sealed() -> Str {
+  var long = ""
+  for _turn in 0..75 { long = long + "Ab0_-xyz" }
+  long + ".Ab0_." + long
+}
+
+/// The runtime over a stub.
+export fn runtime(send: Handler.Send) -> Runtime.Runtime { Runtime.over(Carriage.stubbed(send, "https://base.test", "sb_publishable_test"), Bytes.fromText("0123456789abcdef0123456789abcdef"), SITE, understanding()) }
+
+/// The question model the site runs with.
+export fn understanding() -> Model.Model {
+  match Runtime.learned(App.QUESTION_MODEL) {
+    case Ok(model) => model
+    case Err(problem) => panic(problem)
+  }
+}
+
+/// The site in each of its languages, over a stub.
+fn languages(send: Handler.Send) -> Result[Array[Assembly.App], Str] {
+  let spanish = runtime(send)
+  Ok([Assembly.assemble(&spanish, &Logging.quiet())?, Assembly.assemble(&Runtime.speaking(&spanish, Runtime.messages(App.ENGLISH)?), &Logging.quiet())?])
+}
+
+/// The answer of the whole site, over a stub, to a request.
+export fn visit(send: Handler.Send, message: Http.Request) -> Http.Response {
+  match languages(send) {
+    case Ok(apps) => Route.dispatch(&Router.routes(&apps), Route.Request{message: message, path: Route.pathOf(message.target), params: mapOf([]), query: Route.queryOf(message.target), peer: "127.0.0.1"})
+    case Err(problem) => panic(problem)
+  }
+}
+
+/// A GET over a stub.
+export fn get(send: Handler.Send, target: Str) -> Http.Response { visit(send, Http.request(Http.Get, target)) }
+
+/// Runs a suite, saying each failure on standard error.
+export fn finish(checks: &Test.Suite) -> Int {
+  let ran = Test.run(checks)
+  let say: Callback.CallbackOf[Str] = |failure: Str| { let _said = Io.writeErrorLine(failure) }
+  for failure in Test.failuresOf(&ran) { say(failure) }
+  Test.report(&ran)
+}

@@ -1,0 +1,146 @@
+/** @Test.Assistant.Conversation — what a question means after the ones before it */
+module Assistant.ConversationTest
+
+import Std.Option as Option
+import Std.Test as Test
+import Assistant.Words as Words
+import Domain.Dialogue as Dialogue
+import Domain.Manner as Manner
+import Domain.Question as Question
+import Services.Assistant as Assistant
+import Services.Runtime as Runtime
+import Support.Fixtures as Fixtures
+
+/** @Test.Assistant.Said — a question asked, what it was taken for, and whom it was about */
+type Said = { after: Str, about: Str, kinds: Array[Question.Kind], cases: Int }
+
+/// The last answer of a conversation, whose questions are asked in order.
+fn talked(runtime: &Runtime.Runtime, questions: Array[Str]) -> Said {
+  var memory = Question.NOTHING
+  var said = Said{after: "", about: "", kinds: [], cases: 0}
+  for text in questions {
+    match Assistant.answer(runtime, &Question.Asked{text: text, memory: memory, year: 2026}) {
+      case Ok(readings) => {
+        let last = readings[readings.length() - 1]
+        memory = last.kept
+        said = Said{after: memory.after, about: memory.about, kinds: readings.map(|read: Question.Reading| read.kind), cases: last.cases.length()}
+      }
+      case Err(_) => panic("the stub did not answer")
+    }
+  }
+  said
+}
+
+/// Whether an answer is about the state with a code.
+fn isElsewhere(kinds: &Array[Question.Kind], code: Str) -> Bool {
+  match kinds[0] {
+    case Question.Elsewhere(states) => states[0].code == code
+    case _ => false
+  }
+}
+
+/// The offers that lead nowhere: to an intention that does not exist, that cannot be asked so, or back to one already answered.
+fn astray(ofOne: Bool) -> Array[Str] {
+  var wrong: Array[Str] = []
+  for known in Question.INTENTIONS {
+    var name = known.name
+    var seen: Array[Str] = []
+    while !name.isEmpty() {
+      if seen.contains(name) {
+        wrong = wrong.push(known.name)
+        name = ""
+      } else {
+        seen = seen.push(name)
+        match Dialogue.after(name, ofOne) {
+          case Some(offer) => {
+            let askable = match Question.intention(offer.next) {
+              case Some(next) => if ofOne { !next.about.isEmpty() } else { !next.general.isEmpty() }
+              case None => false
+            }
+            if !askable { wrong = wrong.push(name) }
+            name = if askable { offer.next } else { "" }
+          }
+          case None => { name = "" }
+        }
+      }
+    }
+  }
+  wrong
+}
+
+/// Runs the suite.
+fn main() -> Int {
+  let runtime = Fixtures.runtime(Fixtures.registry())
+  let another = talked(&runtime, ["¿Cuántas personas afectó Turquesa?", "¿y Zafiro?"])
+  let accepted = talked(&runtime, ["¿Qué pasó con Turquesa?", "sí"])
+  let thanked = talked(&runtime, ["¿Qué pasó con Turquesa?", "gracias", "cuéntame más"])
+  let pointed = talked(&runtime, ["¿Cuáles son las brechas más grandes?", "cuéntame de la segunda"])
+  let both = talked(&runtime, ["¿Qué pasó con Turquesa y qué hago?"])
+  let year = talked(&runtime, ["¿Cuántas brechas hubo en 2026?", "¿y en 2024?"])
+  let dated = talked(&runtime, ["¿Cuándo fue lo de Turquesa?", "¿y en 2026?"])
+  let named = talked(&runtime, ["¿Cuándo fue?", "Zafiro"])
+  let values: Map[Str, Str] = mapOf([("sobre", "turquesa"), ("tras", "<script>"), ("ano", "20x6"), ("sector", "salud"), ("q", "algo")])
+  let why = talked(&runtime, ["¿Qué pasó con Turquesa?", "¿por qué?"])
+  let simpler = talked(&runtime, ["¿Qué pasó con Turquesa?", "no entiendo"])
+  let compared = talked(&runtime, ["¿Cuántas personas afectó Turquesa?", "¿eso es mucho?"])
+  let aside = talked(&runtime, ["¿Qué pasó con Turquesa?", "¿quién eres?", "cuéntame más"])
+  let they = talked(&runtime, ["¿Cuántas personas afectó Turquesa?", "¿y qué pasó con ellos?"])
+  let written = talked(&runtime, ["¿Qué pasó con Turquesa?", "¿cómo les reclamo por escrito?"])
+  let followed = talked(&runtime, ["¿Qué pasó con Turquesa?", "¿y cómo los sigo?"])
+  let returned = talked(&runtime, ["¿Cuántas personas afectó Turquesa?", "¿y Zafiro?", "¿y la anterior?"])
+  let detour = talked(&runtime, ["¿Qué pasó con Turquesa?", "¿cuánto cuesta congelar el crédito?", "¿a dónde llamo?", "¿y cuántas personas afectó?"])
+  let long = Assistant.answer(&runtime, &Question.Asked{text: "¿de qué hemos hablado?", memory: Question.Memory{..Question.NOTHING, about: "zafiro", earlier: ["turquesa"]}, year: 2026})
+  let versus = |questions: Array[Str]| match talked(&runtime, questions).kinds[0] { case Question.Versus(pair) => pair.map(|one: Question.Subject| one.slug) case _ => [] }
+  let kind = |text: Str| talked(&runtime, [text]).kinds[0]
+  let many = ["a", "b", "c", "d", "e", "f", "g", "h", "a"].reduce(|memory: Question.Memory, slug: Str| Question.turned(&memory, slug), Question.NOTHING)
+  let carried = Question.remembered(|name: Str| Option.unwrapOr(values.get(name), ""))
+  Fixtures.finish(&Test.suite("conversation", &[
+        Test.equals("another name asks the same again", &(another.about, another.after), &("zafiro", "personas")),
+        Test.equals("a yes asks what was offered", &(accepted.about, accepted.after), &("turquesa", "causa")),
+        Test.equals("thanks do not lose the thread", &(thanked.about, thanked.after), &("turquesa", "causa")),
+        Test.equals("a place of the list is a case", &(pointed.about, pointed.after, pointed.cases), &("zafiro", "que-paso", 1)),
+        Test.equals("two questions get two answers", &both.kinds, &[Question.Happened, Question.Steps]),
+        Test.equals("another year asks for the list again", &(year.after, year.cases), &("cuantas", 1)),
+        Test.equals("a year after a name stays with that name", &(dated.about, dated.after, dated.cases), &("turquesa", "que-paso", 1)),
+        Test.equals("the word bank in a name is not every bank", &talked(&runtime, ["¿Qué pasó con Banco Turquesa?", "¿y en 2024?"]).about, &"turquesa"),
+        Test.equals("a name completes the question before", &(named.about, named.after), &("zafiro", "cuando")),
+        Test.equals("a yes to nothing asks back", &talked(&runtime, ["sí"]).kinds, &[Question.Yes]),
+        Test.equals("a private number is not read in a conversation either", &talked(&runtime, ["mi seguro es 123-45-6789 y qué hago"]).kinds, &[Question.Private]),
+        Test.equals("every offer leads on and none goes round", &(astray(true), astray(false)), &([], [])),
+        Test.equals("a memory keeps only what the site knows", &(carried.about, carried.after, carried.filters.year, carried.filters.sector, carried.filters.query), &("turquesa", "", "", "salud", "")),
+        Test.equals("a bare why asks for the cause of what was told", &(why.about, why.kinds), &("turquesa", [Question.Cause])),
+        Test.equals("not understanding asks for simpler words and stays there", &(simpler.about, simpler.after, simpler.kinds), &("turquesa", "que-paso", [Question.Simply])),
+        Test.equals("a figure can be compared", &(compared.about, compared.after, compared.kinds), &("turquesa", "personas", [Question.Scale])),
+        Test.equals("a greeting is answered as one", &talked(&runtime, ["hola"]).kinds, &talked(&runtime, ["buenas tardes"]).kinds),
+        Test.equals("who are you is answered, with or without an at sign", &["quien eres", "¿Quién eres?", "hola, quien eres tu", "@quien eres"].filter(|text: Str| talked(&runtime, [text]).kinds != [Question.Talk(Manner.Self)]), &[]),
+        Test.equals("a question about the assistant does not lose the thread", &(aside.about, aside.after), &("turquesa", "causa")),
+        Test.equals("what can be done with my data is not about the assistant", &Manner.of(&Words.split("¿Qué puedes hacer con mis datos?")), &None),
+        Test.equals("they stands for the organization talked about", &(they.about, they.after), &("turquesa", "que-paso")),
+        Test.equals("and so does that company", &talked(&runtime, ["¿Qué pasó con Turquesa?", "¿Cuántas personas afectó esa empresa?"]).after, &"personas"),
+        Test.equals("a claim in writing is about the organization talked about", &(written.about, written.kinds), &("turquesa", [Question.Writing])),
+        Test.equals("and so is following it", &(followed.about, followed.kinds), &("turquesa", [Question.Following])),
+        Test.equals("someone who moved away is answered as such", &talked(&runtime, ["me mudé a Florida"]).kinds, &[Question.Abroad]),
+        Test.equals("a question about a state is never answered with the cases of Puerto Rico", &["¿Qué brechas hay en Texas?", "¿cuántas brechas hay en tejas?", "Texas", "brechas más grandes de Texas", "multas en Texas"].filter(|text: Str| !isElsewhere(&talked(&runtime, [text]).kinds, "TX")), &[]),
+        Test.that("the whole country is a place too, and Puerto Rico is the registry", isElsewhere(&talked(&runtime, ["¿Cuántas brechas hay en Estados Unidos?"]).kinds, "") && talked(&runtime, ["¿Cuántas brechas hay en Puerto Rico?"]).kinds == [Question.Counted]),
+        Test.that("a question about which state has most is about the whole country", isElsewhere(&talked(&runtime, ["¿Qué estado tiene más brechas?"]).kinds, "")),
+        Test.equals("two states are compared, and someone who moved between them is not", &(isElsewhere(&talked(&runtime, ["compara Florida con Texas"]).kinds, "TX"), talked(&runtime, ["me mudé de Florida a Texas"]).kinds == [Question.Abroad]), &(true, true)),
+        Test.equals("a letter that came, a slow notice, who repeats, and who made the site need no model", &["me llegó una carta de Claro", "¿Cuánto tardan las organizaciones en avisar?", "¿Quién tiene más brechas?", "¿Quién mantiene este sitio?"].map(|text: Str| talked(&runtime, [text]).kinds[0]), &[Question.Received, Question.Delay, Question.Frequent, Question.Keeper]),
+        Test.equals("what happened in a year is its list of cases", &talked(&runtime, ["¿Qué pasó en 2024?"]).kinds, &[Question.Counted]),
+        Test.equals("two years are both counted, however they are joined", &["compara 2024 con 2025", "¿2024 o 2025?", "brechas en 2024 y 2025"].filter(|text: Str| talked(&runtime, [text]).kinds != [Question.Yearly(["2024", "2025"])]), &[]),
+        Test.that("a town with the name of a state is not the state", !isElsewhere(&talked(&runtime, ["brechas en el municipio de Florida"]).kinds, "FL")),
+        Test.equals("the law of a state is not that of Puerto Rico", &talked(&runtime, ["¿Qué ley obliga a notificar una brecha en Texas?"]).kinds, &[Question.Abroad]),
+        Test.equals("a plan is a matter of steps", &talked(&runtime, ["dame un plan"]).kinds, &[Question.Steps]),
+        Test.equals("the one before comes back, asked the same", &(returned.about, returned.after), &("turquesa", "personas")),
+        Test.equals("a detour does not lose whom it was about", &(detour.about, detour.after), &("turquesa", "personas")),
+        Test.equals("the conversation remembers everyone it was about", &(match long { case Ok(readings) => match readings[0].kind { case Question.Recap(some) => some.map(|one: Question.Subject| one.slug) case _ => [] } case Err(_) => [] }), &["zafiro", "turquesa"]),
+        Test.equals("it remembers a few, each once, the last first", &(many.about, many.earlier), &("a", ["h", "g", "f", "e", "d", "c"])),
+        Test.equals("what it remembers goes and comes in an address", &Question.remembered(|name: Str| if name == "sobre" { "a" } else if name == "antes" { "b.<i>.c" } else { "" }).earlier, &["b", "c"]),
+        Test.equals("two are compared by name, by turns, and by «los dos»", &[versus(["compara Turquesa con Zafiro"]), versus(["¿Qué pasó con Turquesa?", "compara con Zafiro"]), versus(["¿Qué pasó con Turquesa?", "¿y Zafiro?", "compara los dos"])].map(|pair: Array[Str]| pair.length()), &[2, 2, 2]),
+        Test.equals("a name nobody knows is said to be unknown, also while talking about another", &(kind("netflix"), talked(&runtime, ["¿Qué pasó con Turquesa?", "¿hubo una brecha en Costco?"]).kinds[0]), &(Question.Missing("netflix"), Question.Missing("costco"))),
+        Test.equals("the first and the second of a comparison are those two", &["el primero", "el segundo"].map(|text: Str| talked(&runtime, ["compara Turquesa con Zafiro", text]).about), &["turquesa", "zafiro"]),
+        Test.equals("a letter wrong still finds the name", &talked(&runtime, ["turqesa"]).about, &"turquesa"),
+        Test.equals("a strange message, a charge, a telephone, a price, and a date of the registry have answers of their own", &["recibí un mensaje raro del banco con un enlace", "me están sacando dinero de la cuenta", "¿a dónde llamo?", "¿cuánto cuesta?", "¿cuándo se actualiza esto?"].map(kind), &[Question.Suspicious, Question.Charged, Question.Contact, Question.Price, Question.Updated]),
+        Test.equals("who says a name of their own is not read", &kind("me llamo Juan Pérez y vivo en Ponce"), &Question.Private),
+        Test.equals("one question is one", &Dialogue.parts(&Words.split("¿Qué pasó con Tierra y Mar?")).length(), &1)
+      ]))
+}

@@ -1,0 +1,31 @@
+/** @Test.Utils.Suite — dates, numbers, and texts as people read them */
+module Utils.UtilsTest
+
+import Std.Option as Option
+import Std.Test as Test
+import Support.Fixtures as Fixtures
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import Utils.Query as Query
+import Utils.Text as Text
+
+/// Runs the suite.
+fn main() -> Int {
+  Fixtures.finish(&Test.suite("utils", &[
+        Test.equals("a day is written in full", &Dates.long("2026-12-22"), &"22 de diciembre de 2026"),
+        Test.equals("a text that is not a day stays as it came", &Dates.long("pronto"), &"pronto"),
+        Test.equals("a date says no more than what is known", &(Dates.known("2025-01-01", "ano"), Dates.known("2026-03-01", "mes")), &("2025", "marzo de 2026")),
+        Test.equals("days are counted over leap years and back", &["1970-01-01", "2000-02-29", "2024-12-31", "2026-03-01"].filter(|text: Str| Option.map(Dates.real(text), |at: Dates.Day| Dates.written(&Dates.ofCount(Dates.count(&at)))) != Some(text)), &[]),
+        Test.equals("1970 begins at zero", &Option.map(Dates.real("1970-01-01"), |at: Dates.Day| Dates.count(&at)), &Some(0)),
+        Test.equals("a day the calendar lacks is no day", &["2026-02-29", "2026-02-31", "2026-04-31", "2026-4-1", "ayer", ""].filter(|text: Str| Dates.real(text) != None), &[]),
+        Test.equals("a feed date has its weekday", &Dates.feed("2026-12-22").take(16), &"Tue, 22 Dec 2026"),
+        Test.equals("digits are grouped", &(Numbers.grouped(4870306), Numbers.grouped(980), Numbers.grouped(1000)), &("4,870,306", "980", "1,000")),
+        Test.equals("large numbers are shortened", &(Numbers.short(4870306), Numbers.short(762000), Numbers.short(980)), &("4.9 M", "762 mil", "980")),
+        Test.equals("one is singular", &(Numbers.counted(1, "brecha", "brechas"), Numbers.counted(2, "brecha", "brechas")), &("1 brecha", "2 brechas")),
+        Test.equals("a share of nothing is nothing", &Numbers.percent(3, 0), &0),
+        Test.equals("empty values stay out of an address", &Query.render(&[Query.Param{name: "q", value: "a b&c"}, Query.Param{name: "ano", value: ""}]).contains("ano"), &false),
+        Test.equals("a separator in a value is escaped", &Query.render(&[Query.Param{name: "q", value: "a&b"}]).contains("a&b"), &false),
+        Test.equals("a list reads as a sentence", &(Text.listed(&["a", "b", "c"]), Text.listed(&["nombre", "información"]), Text.listed(&["dirección", "nombre y apellidos"])), &("a, b y c", "nombre e información", "dirección, nombre y apellidos")),
+        Test.equals("spaces collapse", &Text.collapse("  a   b "), &"a b")
+      ]))
+}

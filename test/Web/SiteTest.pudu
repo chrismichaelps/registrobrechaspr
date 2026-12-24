@@ -1,0 +1,118 @@
+/** @Test.Web.Suite — the whole site over a stubbed database */
+module Web.SiteTest
+
+import Std.Http as Http
+import Std.Http.Server.Reply as Reply
+import Std.Http.Server.Route as Route
+import Std.Option as Option
+import Std.Result as Result
+import Std.Sync as Sync
+import Std.Test as Test
+import Constants.Http as HttpConstants
+import Support.Fixtures as Fixtures
+import View.Letter as Letter
+import Web.Handlers as Handlers
+import Web.Remember as Remember
+import Web.Respond as Respond
+import Web.Static as Static
+
+/// A posted form.
+fn posted(target: Str, body: Str, origin: Str) -> Http.Request {
+  let form = Http.withHeader(&Http.withBody(&Http.request(Http.Post, target), body), "content-type", "application/x-www-form-urlencoded")
+  if origin.isEmpty() { form } else { Http.withHeader(&form, "origin", origin) }
+}
+
+/// How many times a page is built when it is asked for at each of these instants with a cache policy.
+fn built(instants: Array[Int], policy: Str) -> Int {
+  let clock = Sync.cell(0)
+  let count = Sync.cell(0)
+  let remember = Remember.middleware(|| Result.unwrapOr(Sync.get(&clock), 0))
+  let page = |_request: Route.Request| {
+    let _counted = Sync.set(&count, Result.unwrapOr(Sync.get(&count), 0) + 1)
+    Http.Response{..Reply.text(200, "x"), headers: [("cache-control", policy)]}
+  }
+  for at in instants {
+    let _set = Sync.set(&clock, at)
+    let _answer = remember(Route.Request{message: Http.request(Http.Get, "/a"), path: "/a", params: mapOf([]), query: mapOf([]), peer: ""}, page)
+  }
+  Result.unwrapOr(Sync.get(&count), 0)
+}
+
+/// Runs the suite.
+fn main() -> Int {
+  let found = Fixtures.answering(200, Fixtures.detail())
+  let down = Fixtures.answering(503, "\{\"message\":\"secreto interno\"\}")
+  let missing = Fixtures.answering(404, "\{\"message\":\"not_found\"\}")
+  let page = Fixtures.get(found, "/brecha/ejemplo-2026")
+  let outage = Fixtures.get(down, "/brecha/ejemplo-2026")
+  let wrong = Fixtures.get(found, "/incidente/ejemplo-2026")
+  let refused = Fixtures.visit(down, posted("/avisar", "organizacion=%3Cscript%3E&detalle=Recibi+una+carta+sobre+mis+datos", ""))
+  let listed = Fixtures.answering(200, Fixtures.listing())
+  let filtered = Fixtures.get(listed, "/brechas?utm=x&sector=&ano=2026&q=%3Cb%3E&desde=2026-01-01.4")
+  let plain = Fixtures.get(listed, "/brechas")
+  let rated = Fixtures.get(Fixtures.answering(200, Fixtures.country()), "/estados-unidos?medida=habitantes")
+  let signer = Fixtures.get(Fixtures.answering(200, Fixtures.signer(1)), "/estados-unidos/organizacion/cuerpo-inventado")
+  let repeated = Fixtures.get(Fixtures.answering(200, Fixtures.signer(2)), "/estados-unidos/organizacion/cuerpo-inventado")
+  let table = Fixtures.get(Fixtures.answering(200, Fixtures.lines()), "/estados-unidos/indiana/informes.csv")
+  let framed = Fixtures.get(Fixtures.registry(), "/insertar/por-ano")
+  let country = Fixtures.get(Fixtures.answering(200, Fixtures.country()), "/estados-unidos")
+  let filed = Fixtures.answering(200, Fixtures.reports())
+  let florida = Fixtures.get(filed, "/estados-unidos/florida")
+  let narrowed = Fixtures.get(filed, "/estados-unidos/florida?q=cl%C3%ADnica&ano=1999&pagina=2")
+  let searched = Fixtures.get(Fixtures.finding(), "/estados-unidos?q=cuerpo&pagina=1")
+  let vain = Fixtures.get(Fixtures.answering(200, Fixtures.nothingListed()), "/brechas?q=nadie")
+  let robots = Fixtures.get(down, "/robots.txt")
+  let question = Fixtures.get(down, "/preguntar?q=hola")
+  let plan = Fixtures.get(down, "/plan?tarjeta=1")
+  let dated = Fixtures.get(down, "/plazos?entidad=salud&desde=2026-01-05")
+  Fixtures.finish(&Test.suite("web", &[
+        Test.equals("a case has its page", &page.status.code, &200),
+        Test.that("its text is escaped", page.body.contains("Caso &lt;b&gt;inventado&lt;/b&gt;") && !page.body.contains("<b>inventado")),
+        Test.that("a page carries the content policy and is cached for everyone", Http.header(&page.headers, "content-security-policy") == Some(HttpConstants.CONTENT_SECURITY_POLICY) && Http.header(&page.headers, "cache-control") == Some(HttpConstants.CACHE_PAGE)),
+        Test.that("no page needs inline styles or handlers", !page.body.contains(" style=") && !page.body.contains(" onclick=")),
+        Test.equals("a case under the wrong address moves", &(wrong.status.code, Http.header(&wrong.headers, "location")), &(301, Some("/brecha/ejemplo-2026"))),
+        Test.equals("a missing case is not found", &Fixtures.get(missing, "/brecha/otro").status.code, &404),
+        Test.equals("a malformed address is not found", &Fixtures.get(found, "/brecha/Mal%20Escrito").status.code, &404),
+        Test.equals("an unknown address is not found", &Fixtures.get(found, "/nada").status.code, &404),
+        Test.equals("an outage is a temporary failure and is never stored", &(outage.status.code, Http.header(&outage.headers, "cache-control")), &(503, Some(HttpConstants.CACHE_NONE))),
+        Test.that("its reason goes to the log and not to the page", !outage.body.contains("secreto") && Respond.takeReason(outage)[0].contains("secreto")),
+        Test.equals("the log's reason is removed from the answer", &Http.hasHeader(&Respond.takeReason(outage)[1].headers, HttpConstants.REASON_HEADER), &false),
+        Test.equals("pages without records survive an outage", &["/guias", "/guias/tarjeta", "/plan", "/plan?tarjeta=1", "/plazos", "/plazos?entidad=salud&desde=2026-01-05", "/manifiesto", "/criterios", "/datos", "/aviso-legal", "/avisar", "/salud"].filter(|path: Str| Fixtures.get(down, path).status.code != 200), &[]),
+        Test.that("the site says why it exists and how its assistant works", ["Por qué hace falta", "id=\"asistente\"", "Aprendió con ejemplos"].filter(|text: Str| !Fixtures.get(down, "/manifiesto").body.contains(text)).isEmpty() && Http.header(&Fixtures.get(down, "/acerca").headers, "location") == Some("/manifiesto")),
+        Test.equals("a wrong tip is refused", &refused.status.code, &422),
+        Test.that("the form cannot send what is written in it", ["organizacion", "enlace", "detalle", "contacto"].filter(|id: Str| refused.body.contains("name=\"" + id + "\"")).isEmpty()),
+        Test.that("an organization in the link is written escaped", Fixtures.get(down, "/avisar?organizacion=%3Cscript%3E").body.contains("value=\"&lt;script&gt;\"")),
+        Test.equals("a closed tip is received", &Fixtures.visit(found, posted("/avisar", "sello=" + Fixtures.sealed(), "")).status.code, &200),
+        Test.equals("another site may not post a tip", &Fixtures.visit(found, posted("/avisar", "sello=" + Fixtures.sealed(), "https://otro.test")).status.code, &422),
+        Test.equals("only the nearest proxy is believed", &Handlers.sender(&"9.9.9.9, 1.2.3.4"), &"1.2.3.4"),
+        Test.that("a filtered view is shared by its own clean address", filtered.body.contains("rel=\"canonical\" href=\"https://registro.test/brechas?q=%3Cb%3E&amp;ano=2026\"") && filtered.body.contains("og:title\" content=\"Brechas: ")),
+        Test.that("only the whole listing is offered to search engines", filtered.body.contains("noindex,follow") && plain.body.contains("index,follow,max-image-preview:large")),
+        Test.that("each filter can be taken away on its own", filtered.body.contains("class=\"chip\" href=\"/brechas?ano=2026\"") && filtered.body.contains("class=\"chip\" href=\"/brechas?q=%3Cb%3E\"")),
+        Test.equals("the country and a state have their pages, and Puerto Rico leads to the registry", &(country.status.code, florida.status.code, Http.header(&Fixtures.get(down, "/estados-unidos/puerto-rico").headers, "location")), &(200, 200, Some("/brechas"))),
+        Test.that("the map may count by residents, under the address of the plain one", rated.body.contains("6.0 por cada 100,000 habitantes · 60 informes") && rated.body.contains("rel=\"canonical\" href=\"https://registro.test/estados-unidos\"")),
+        Test.equals("a code or a capital letter leads to the state", &["/estados-unidos/FL", "/estados-unidos/tx", "/estados-unidos/Florida"].map(|path: Str| Http.header(&Fixtures.get(Fixtures.answering(200, Fixtures.country()), path).headers, "location")), &[Some("/estados-unidos/florida"), Some("/estados-unidos/texas"), Some("/estados-unidos/florida")]),
+        Test.that("the reports of a name are escaped, count nobody when nobody was counted, and one alone stays out of the index", signer.body.contains("Cuerpo &lt;b&gt;inventado") && signer.body.contains("<dd>—</dd>") && signer.body.contains("noindex,follow") && !repeated.body.contains("noindex,follow")),
+        Test.that("the reports of a place are a file with its header", table.body.contains("codigo,estado,organizacion,organizacion_id") && table.body.contains("IN,Indiana,\"Cuerpo, inventado\"") && Http.header(&table.headers, "content-disposition") == Some("attachment; filename=\"brechas-salud-indiana.csv\"")),
+        Test.that("only a chart may be framed by another site", Http.header(&framed.headers, "content-security-policy") == Some(HttpConstants.EMBED_POLICY) && !Http.hasHeader(&framed.headers, HttpConstants.FRAME_HEADER) && Http.header(&country.headers, HttpConstants.FRAME_HEADER) == Some("DENY")),
+        Test.that("a chart names its source and leads out of the frame", framed.body.contains("Fuente: ") && framed.body.contains("<base target=\"_blank\"") && Fixtures.get(down, "/insertar/otra").status.code == 404),
+        Test.that("a state nobody loaded is missing", Fixtures.get(missing, "/estados-unidos/texas").status.code == 404),
+        Test.that("a report is escaped and says what it knows", florida.body.contains("Clínica &lt;i&gt;inventada&lt;/i&gt;") && florida.body.contains("1,234") && florida.body.contains("Ataque informático · Robo · Con un proveedor externo implicado")),
+        Test.that("a report shows the logo it was given, silent for a screen reader", florida.body.contains("src=\"/assets/logos/estados-unidos/a.png?v=") && florida.body.contains("alt=\"\"")),
+        Test.that("a search in every state names the state, and says when nobody was counted", searched.body.contains("Indiana · Organización de salud · Robo") && searched.body.contains("Personas sin precisar") && searched.body.contains("Cuerpo &lt;b&gt;inventado") && searched.body.contains("noindex,follow")),
+        Test.that("the people of a report are never said to live in its state", florida.body.contains("vivan donde vivan")),
+        Test.that("a filtered page of reports stays out of the index, keeps its search, and drops an impossible year", narrowed.body.contains("noindex,follow") && narrowed.body.contains("Página 2 de 2") && narrowed.body.contains("?q=cl%C3%ADnica\"") && !narrowed.body.contains("1999")),
+        Test.that("crawlers find the sitemap", robots.body.contains("Sitemap: https://registro.test/sitemap.xml") && !robots.body.contains("Disallow: /\n")),
+        Test.equals("a guessed address moves", &Http.header(&Fixtures.get(down, "/chat").headers, "location"), &Some("/preguntar")),
+        Test.equals("a question is never stored", &(question.status.code, Http.header(&question.headers, "cache-control")), &(503, Some(HttpConstants.CACHE_NONE))),
+        Test.equals("a page is built once a minute", &built([0, 1, 59999, 60001, 60002], HttpConstants.CACHE_PAGE), &2),
+        Test.equals("a private answer is never kept", &built([0, 1, 2], HttpConstants.CACHE_NONE), &3),
+        Test.that("a plan holds only what was chosen, and is not kept", plan.body.contains("Bloquee la tarjeta") && !plan.body.contains("Congele su crédito en Equifax") && Http.header(&plan.headers, "cache-control") == Some(HttpConstants.CACHE_NONE)),
+        Test.that("a deadline is a date", dated.body.contains("6 de marzo de 2026") && dated.body.contains("Venció hace")),
+        Test.that("a wrong or future day is refused, and written escaped", ["2026-02-31", "2999-01-01", "%3Cb%3E"].filter(|day: Str| !Fixtures.get(down, "/plazos?desde=" + day).body.contains("Indique una fecha válida")).isEmpty() && !Fixtures.get(down, "/plazos?desde=%3Cb%3E").body.contains("<b>")),
+        Test.that("a search that finds nothing leads on", ["class=\"button\" href=\"/carta\"", "class=\"button button-quiet\" href=\"/estados-unidos?q=nadie\"", "class=\"button button-quiet\" href=\"/avisar\""].filter(|link: Str| !vain.body.contains(link)).isEmpty()),
+        Test.that("every page leads to the followed organizations, and the page of a case to its letter", page.body.contains("class=\"bell\" href=\"/mis-organizaciones\"") && page.body.contains("id=\"" + Letter.ANCHOR + "\"")),
+        Test.equals("only public files are served", &["/assets/css/site.css", "/favicon.ico", "/trabajador.js", "/assets/../.env", "/.env", "/assets/%2e%2e/.env", "/data/registro.json", "/supabase/config.toml"].filter(|path: Str| Static.isServed(path)), &["/assets/css/site.css", "/favicon.ico", "/trabajador.js"]),
+        Test.equals("the letter, the guide for those abroad, and the page without connection answer without the database", &["/carta", "/diaspora", "/sin-conexion"].map(|path: Str| Fixtures.get(down, path).status.code), &[200, 200, 200]),
+        Test.that("Florida's deadline is reckoned only for its residents", Fixtures.get(down, "/plazos?residencia=florida&desde=2026-03-01").body.contains("31 de marzo de 2026") && !Fixtures.get(down, "/plazos?desde=2026-03-01").body.contains("31 de marzo de 2026"))
+      ]))
+}

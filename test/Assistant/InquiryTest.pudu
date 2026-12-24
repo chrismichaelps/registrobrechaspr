@@ -1,0 +1,49 @@
+/** @Test.Assistant.Inquiry — what a question in English means after the ones before it */
+module Assistant.InquiryTest
+
+import Std.Test as Test
+import Domain.Inquiry as Inquiry
+import Domain.Question as Question
+import Services.Inquiries as Inquiries
+import Services.Runtime as Runtime
+import Support.Fixtures as Fixtures
+
+/// The last answer of a conversation, whose questions are asked in order.
+fn talked(runtime: &Runtime.Runtime, questions: Array[Str]) -> Inquiry.Reading {
+  var memory = Question.NOTHING
+  var last: Array[Inquiry.Reading] = []
+  for text in questions {
+    match Inquiries.answer(runtime, &Inquiry.Asked{text: text, memory: memory, year: 2026}) {
+      case Ok(read) => {
+        memory = read.kept
+        last = [read]
+      }
+      case Err(_) => panic("the stub did not answer")
+    }
+  }
+  last[0]
+}
+
+/// Runs the suite.
+fn main() -> Int {
+  let runtime = Fixtures.runtime(Fixtures.registry())
+  let topic = |text: Str| talked(&runtime, [text]).topic
+  let about = |questions: Array[Str]| {
+    let read = talked(&runtime, questions)
+    (read.topic, read.kept.about)
+  }
+  Fixtures.finish(&Test.suite("inquiry", &[
+        Test.equals("a question without a name goes on about the same organization", &about(["what happened at Turquesa", "how many people were affected"]), &(Inquiry.People, "turquesa")),
+        Test.equals("another name asks the same again", &about(["how many people did Turquesa affect", "and Zafiro"]), &(Inquiry.People, "zafiro")),
+        Test.equals("a detour does not lose whom it was about", &about(["what happened at Turquesa", "how much does it cost", "who do i call", "were they fined"]), &(Inquiry.Fined, "turquesa")),
+        Test.equals("the one before comes back", &about(["what happened at Turquesa", "and Zafiro", "and the other one"]), &(Inquiry.Happened, "turquesa")),
+        Test.equals("two are compared by name or by turns", &(talked(&runtime, ["compare Turquesa with Zafiro"]).named.length(), talked(&runtime, ["what happened at Turquesa", "and Zafiro", "compare them"]).named.length()), &(2, 2)),
+        Test.equals("the conversation remembers everyone it was about", &talked(&runtime, ["what happened at Turquesa", "and Zafiro", "what did we talk about"]).named.map(|one: Question.Subject| one.slug), &["zafiro", "turquesa"]),
+        Test.equals("a place of the list is a case", &about(["what is the largest breach", "the second one"]), &(Inquiry.Happened, "zafiro")),
+        Test.equals("a year narrows the count, and another asks it again", &(talked(&runtime, ["how many breaches in 2026"]).cases.length(), talked(&runtime, ["how many breaches in 2026", "and in 2024"]).cases.length()), &(1, 1)),
+        Test.equals("a name nobody knows is said to be unknown, also while talking about another", &(topic("netflix"), talked(&runtime, ["what happened at Turquesa", "was there a breach at Costco"]).topic), &(Inquiry.Missing("netflix"), Inquiry.Missing("costco"))),
+        Test.equals("each worry has its answer", &["i got a weird text from my bank", "someone took my money", "how long do they have to notify me", "where do i file a complaint", "what is ransomware", "tell me a joke", "you are useless", "are you chatgpt"].map(topic), &[Inquiry.Suspicious, Inquiry.Charged, Inquiry.Law, Inquiry.Complain, Inquiry.Meaning, Inquiry.Outside, Inquiry.Upset, Inquiry.Identity]),
+        Test.equals("how serious and why are asked of the same organization", &(about(["what happened at Turquesa", "is it serious"]), about(["what happened at Turquesa", "how did it happen"])), &((Inquiry.Serious, "turquesa"), (Inquiry.Cause, "turquesa"))),
+        Test.equals("a private number is not read in a conversation either", &topic("my number is 787-555-1234"), &Inquiry.Private)
+      ]))
+}

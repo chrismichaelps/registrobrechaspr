@@ -1,0 +1,45 @@
+/** @Test.Services.Suite — the memory in front of the database, and tips */
+module Services.ServicesTest
+
+import Std.Json as Json
+import Std.Sync as Sync
+import Std.Test as Test
+import Api.Registry as Api
+import Constants.Limits as Limits
+import Domain.Problem as Problem
+import Domain.Tip as Tip
+import Services.Registry as Reader
+import Services.Runtime as Runtime
+import Services.Tips as Tips
+import Support.Fixtures as Fixtures
+
+/// A runtime whose database is down, remembering one answer read at an instant.
+fn remembering(readAt: Int) -> Runtime.Runtime {
+  let runtime = Fixtures.runtime(Fixtures.answering(503, "\{\}"))
+  let key = "home_page" + Json.encode(&Json.object(&[]))
+  let _set = Sync.set(&runtime.memory, mapOf([(key, Runtime.Remembered{readAt: readAt, document: Json.Text("antes")})]))
+  runtime
+}
+
+/// What a reading answers at an instant.
+fn recalled(runtime: &Runtime.Runtime, now: Int) -> Problem.Answer[Json.Json] { Reader.recall(runtime, &Api.plain("home_page"), now) }
+
+/// Runs the suite.
+fn main() -> Int {
+  let tip = Tip.Tip{sealed: Fixtures.sealed(), trap: ""}
+  let held = remembering(1000)
+  let sent = |written: Tip.Tip| Tips.submit(&Fixtures.runtime(Fixtures.answering(500, "\{\}")), &Tips.Sending{tip: written, address: "1.2.3.4", now: 0})
+  Fixtures.finish(&Test.suite("services", &[
+        Test.equals("a fresh answer is reused", &recalled(&held, 1000 + Limits.FRESH_MILLIS - 1), &Ok(Json.Text("antes"))),
+        Test.equals("the last answer covers an outage", &recalled(&held, 1000 + Limits.FRESH_MILLIS + 1), &Ok(Json.Text("antes"))),
+        Test.that("an answer older than a day does not", match recalled(&held, 1000 + Limits.STALE_MILLIS + 1) { case Err(Problem.Unavailable(_)) => true case _ => false }),
+        Test.equals("only a closed text passes for one", &["Recibí una carta sobre mis datos.", Fixtures.sealed() + ".x", Fixtures.sealed().replace(".", ""), Fixtures.sealed() + " ", "a.b.c", Fixtures.sealed()].map(|text: Str| Tip.isSealed(text)), &[false, false, false, false, false, true]),
+        Test.equals("a readable text never reaches the database", &sent(Tip.Tip{..tip, sealed: "Recibí una carta sobre mis datos."}), &Err(Problem.Invalid)),
+        Test.equals("a filled trap is answered without reaching the database", &sent(Tip.Tip{..tip, trap: "x"}), &Ok(())),
+        Test.that("a real tip reaches it", match sent(tip) { case Err(Problem.Unavailable(_)) => true case _ => false }),
+        Test.that("a visitor's digest changes each day and never shows the address", {
+            let first = Tips.digest(&held, "1.2.3.4", 0)
+            first != Tips.digest(&held, "1.2.3.4", 86400000) && first == Tips.digest(&held, "1.2.3.4", 5) && first.length() == 64
+          })
+      ]))
+}

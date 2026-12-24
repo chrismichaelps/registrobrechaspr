@@ -1,0 +1,74 @@
+/** @Test.Web.English — the site in English over a stubbed database */
+module Web.EnglishTest
+
+import Std.Http as Http
+import Std.Option as Option
+import Std.Test as Test
+import Assistant.Words as Words
+import Constants.Http as HttpConstants
+import Domain.Country as Country
+import Domain.Inquiry as Inquiry
+import Support.Fixtures as Fixtures
+import View.Links as Links
+
+/// The pages that need nothing from the database, in English.
+const STILL: Array[Str] = [
+  "/en/protection", "/en/protection/social-security", "/en/protection/card", "/en/protection/passwords", "/en/protection/medical-information", "/en/protection/phishing", "/en/letter", "/en/plan",
+  "/en/plan?para=menor&seguro-social=1&tarjeta=1", "/en/plan?para=mayor&medica=1", "/en/abroad", "/en/deadlines", "/en/deadlines?desde=2026-01-05", "/en/deadlines?desde=1900-01-01", "/en/report", "/en/purpose",
+  "/en/criteria", "/en/glossary", "/en/accessibility", "/en/legal", "/en/data", "/en/embed", "/en/offline", "/en/my-organizations", "/en/ask", "/en/nowhere"
+]
+/// Words of Spanish that no English text of the site holds.
+const SPANISH: Array[Str] = [" el ", " la ", " los ", " las ", " una ", " del ", " para ", " sus ", " qué ", " según ", "¿", "¡", "ción", "«"]
+
+/// What a page says, piece by piece, without its tags, its scripts, or the words the reader of letters looks for.
+fn pieces(page: Str) -> Array[Str] { page.split(">").map(|part: Str| part.split("<")[0]).filter(|text: Str| !text.trim().isEmpty()) }
+
+/// The pieces of a page that read as Spanish.
+fn untold(page: Str) -> Array[Str] { pieces(page).filter(|text: Str| !SPANISH.filter(|word: Str| (" " + text + " ").contains(word)).isEmpty()) }
+
+/// The phrases the Spanish assistant learned from, without their intentions.
+fn learned() -> Array[Str] {
+  match readFile("model/data/entrenamiento.tsv") {
+    case Ok(text) => text.split("\n").filter(|line: Str| line.contains("\t") && !line.startsWith("#")).map(|line: Str| line.split("\t")[1])
+    case Err(_) => panic("the training phrases could not be read")
+  }
+}
+
+/// The language of a text.
+fn tongue(text: Str) -> Inquiry.Tongue { Inquiry.tongue(&Words.split(text)) }
+
+/// What a text asks.
+fn topic(text: Str) -> Inquiry.Topic { Inquiry.topicOf(&Inquiry.renamed(&Words.split(text))) }
+
+/// Runs the suite.
+fn main() -> Int {
+  let site = Fixtures.translated()
+  let down = Fixtures.answering(503, "\{\}")
+  let body = |path: Str| Fixtures.get(site, path).body
+  let to = |path: Str| Option.unwrapOr(Http.header(&Fixtures.get(site, path).headers, "location"), "")
+  let page = body("/en/breach/ejemplo-2026")
+  let asked = Fixtures.get(site, "/en/ask?q=What+happened+at+Banco+Turquesa")
+  Fixtures.finish(&Test.suite("english", &[
+        Test.that("a case is told in English, escaped, and marked as such", page.contains("<html lang=\"en\"") && page.contains("Invented &lt;i&gt;case&lt;/i&gt;") && !page.contains("Relato inventado") && page.contains("February 3, 2026")),
+        Test.that("it names its page in Spanish, for readers and for search engines", page.contains("hreflang=\"es\" href=\"https://registro.test/brecha/ejemplo-2026\"") && page.contains("href=\"/brecha/ejemplo-2026\"")),
+        Test.equals("no page leaves a text in Spanish", &STILL.reduce(|every: Array[Str], path: Str| every.concat(untold(Fixtures.get(down, path).body)), []), &[]),
+        Test.equals("nor do those with records", &["/en", "/en/breaches", "/en/breach/ejemplo-2026", "/en/penalties", "/en/united-states/florida"].reduce(|every: Array[Str], path: Str| every.concat(untold(body(path))), []), &[]),
+        Test.equals("a failure is told in English", &untold(Fixtures.get(down, "/en/breaches").body), &[]),
+        Test.that("the letter to send is told in the page and in its address", page.contains("My name is [full name]") && page.contains("mailto:?subject=Request%20for%20information") && !page.contains("Tengo%20conocimiento")),
+        Test.equals("a Spanish address inside the English site moves to its own", &to("/en/united-states/nueva-york"), &"/en/united-states/new-york"),
+        Test.equals("each page finds the other language and comes back", &["/", "/brechas", "/brecha/a", "/incidente/b", "/estados-unidos/nueva-york", "/estados-unidos/organizacion/a", "/fuentes", "/organizacion/a", "/guias/tarjeta", "/guias/phishing", "/insertar/mapa"].filter(|path: Str| Links.told(path) == path || Links.told(Links.told(path)) != path), &[]),
+        Test.equals("what is asked stays with the address, and files have only one", &["/brechas?q=a#b", "/organizacion/a/rss.xml", "/datos/registro.csv"].map(Links.told), &["/en/breaches?q=a#b", "/organizacion/a/rss.xml", "/datos/registro.csv"]),
+        Test.equals("a case under the wrong address moves", &to("/en/incident/ejemplo-2026"), &"/en/breach/ejemplo-2026"),
+        Test.equals("unknown pages are not found, in English", &(Fixtures.get(Fixtures.answering(404, "\{\"message\":\"not_found\"\}"), "/en/breach/nope").status.code, body("/en/nope").contains("Page not found")), &(404, true)),
+        Test.that("a listing is told, also when it is empty", body("/en/breaches").contains("1 breach") && body("/en/breaches").contains("Invented &lt;i&gt;case") && Fixtures.get(Fixtures.answering(200, Fixtures.nothingListed()), "/en/breaches?q=nobody").body.contains("No cases found")),
+        Test.equals("what needs no records answers without the database", &["/en/protection", "/en/letter", "/en/accessibility", "/en/ask"].map(|path: Str| Fixtures.get(down, path).status.code), &[200, 200, 200, 200]),
+        Test.equals("a state answers to its English name", &(to("/en/united-states/nueva-york"), to("/en/united-states/puerto-rico"), body("/en/united-states/florida").contains("Hacking or IT incident")), &("/en/united-states/new-york", "/en/breaches", true)),
+        Test.equals("names of states go and come back", &["nueva-york", "hawai", "texas", "distrito-de-columbia"].filter(|slug: Str| Country.slugInSpanish(Country.slugInEnglish(slug)) != slug), &[]),
+        Test.equals("no phrase of the Spanish assistant is taken for English", &learned().filter(|text: Str| tongue(text) == Inquiry.InEnglish), &[]),
+        Test.equals("a question in English is known as such", &["what happened at Evertec", "who are you", "how many people", "am I affected", "is my bank safe", "compare them", "were they fined"].filter(|text: Str| tongue(text) != Inquiry.InEnglish), &[]),
+        Test.equals("each assistant sends on what the other understands", &(to("/preguntar?q=what+should+i+do"), to("/en/ask?q=que+debo+hacer")), &("/en/ask?q=what%20should%20i%20do", "/preguntar?q=que%20debo%20hacer")),
+        Test.equals("topics are told apart", &["what is the largest breach", "how many breaches are there", "how many people were affected", "should I freeze my credit", "who are you", "blue cheese"].map(topic), &[Inquiry.Largest, Inquiry.Count, Inquiry.People, Inquiry.Steps, Inquiry.Identity, Inquiry.Unsure]),
+        Test.that("an answer is made of the case and is not kept", asked.body.contains("Invented summary.") && Http.header(&asked.headers, "cache-control") == Some(HttpConstants.CACHE_NONE)),
+        Test.that("personal data is neither repeated nor answered", !body("/en/ask?q=my+number+is+787-555-1234").contains("555"))
+      ]))
+}

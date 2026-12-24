@@ -1,0 +1,63 @@
+/** @Test.Assistant.Suite — what questions are taken to mean */
+module Assistant.AssistantTest
+
+import Std.Option as Option
+import Std.Test as Test
+import Assistant.Model as Model
+import Assistant.Subject as Subject
+import Assistant.Words as Words
+import Constants.App as App
+import Domain.Question as Question
+import Domain.Vocabulary as Vocabulary
+import Services.Runtime as Runtime
+import Support.Fixtures as Fixtures
+
+/// Organizations with names that share words.
+const ORGANIZATIONS: Array[Subject.Named] = [
+  Subject.Named{slug: "uno", name: "Hospital San Ejemplo"}, Subject.Named{slug: "dos", name: "Hospital San Zafiro"}, Subject.Named{slug: "tres", name: "Cooperativa La Zafiro"},
+  Subject.Named{slug: "cuatro", name: "Hospital de la Universidad"}
+]
+
+/// The best guess for a question whose organization is the asterisk.
+fn guessed(model: &Model.Model, text: Str) -> Model.Guess {
+  let words = Words.split(text.replace("*", Words.ORGANIZATION))
+  Model.guesses(model, &Words.masked(&words, Words.NOWHERE), "")[0]
+}
+
+/// The questions the site offers that the model would not understand as what they are.
+fn misread(model: &Model.Model) -> Array[Str] {
+  var wrong: Array[Str] = []
+  for known in Question.INTENTIONS {
+    for text in [known.general, known.about] {
+      if !text.isEmpty() {
+        let best = guessed(model, text)
+        if best.intention != known.name || best.likelihood < Model.SURE { wrong = wrong.push(text) }
+      }
+    }
+  }
+  wrong
+}
+
+/// The slugs of the organizations a question may mean.
+fn meant(text: Str, ordinary: &Subject.Ordinary) -> Array[Str] { Subject.find(&Words.split(text), ordinary, &ORGANIZATIONS).organizations.map(|one: Subject.Named| one.slug) }
+
+/// Runs the suite.
+fn main() -> Int {
+  let model = Fixtures.understanding()
+  let ordinary: Subject.Ordinary = mapOf(model.ordinary.concat(Vocabulary.common()).map(|word: Str| (word, true)))
+  let asked = Words.split("¿Qué pasó con el Hospital San Zafiro en 2024?")
+  Fixtures.finish(&Test.suite("assistant", &[
+        Test.equals("accents, capitals, and marks do not matter", &Words.split("¿QUÉ Pasó, Año?"), &["que", "paso", "ano"]),
+        Test.equals("a name and a year are hidden from the model", &Words.masked(&asked, Subject.find(&asked, &ordinary, &ORGANIZATIONS).span), &["que", "paso", "con", "el", Words.ORGANIZATION, "en", Words.YEAR]),
+        Test.equals("the most complete name wins", &meant("lo del hospital san zafiro", &ordinary), &["dos"]),
+        Test.equals("a name that fits several is not guessed", &meant("que paso en zafiro", &ordinary), &["dos", "tres"]),
+        Test.equals("a whole name counts even in everyday words", &meant("lo del hospital de la universidad", &ordinary), &["cuatro"]),
+        Test.equals("a word for a whole sector names nobody", &meant("que paso en los hospitales y el hospital", &ordinary), &[]),
+        Test.equals("a typing error is not a name, another ending is", &(Subject.isSlip("jente", &ordinary), Subject.isSlip("hacienda", &ordinary)), &(true, false)),
+        Test.equals("every question the site offers is understood", &misread(&model), &[]),
+        Test.equals("every intention of the model has an answer", &model.intentions.filter(|name: Str| Option.isNone(&Question.intention(name))), &[]),
+        Test.that("the exam is reported as it went", model.asked > 0 && model.right <= model.asked),
+        Test.equals("a personal number is not read", &["mi seguro es 123-45-6789", "soy yo@correo.test", "brechas de 2019", "compara 2024 con 2025", "¿2022, 2023, 2024?", "787 555 2024", "787-555-2024"].map(|text: Str| Question.isPrivate(text)), &[true, true, false, false, false, true, true]),
+        Test.that("a missing model stops the start", Runtime.learned(App.QUESTION_MODEL + ".no") != Ok(model))
+      ]))
+}

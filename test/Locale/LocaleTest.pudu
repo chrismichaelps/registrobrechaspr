@@ -1,0 +1,59 @@
+/** @Test.Locale.Suite — the messages of a language and how a page is told with them */
+module Locale.LocaleTest
+
+import Std.Html as Html
+import Std.Test as Test
+import Constants.App as App
+import Locale.Catalogue as Catalogue
+import Services.Runtime as Runtime
+import Support.Fixtures as Fixtures
+import View.Telling as Telling
+
+/// A small catalogue.
+const FILE: Str = "// una nota\nHola\tHello\nDirección, teléfono o correo\tAddress, phone, or email\nNombre\tName\n\{\} de mayo de \{\}\tMay \{1\}, \{2\}\nVisto el \{*\}.\tSeen on \{*\}.\nVisto el \{*\}. Por \{*\}.\tBy \{2\}, seen on \{1\}.\nDos\\nlíneas\tTwo\\nlines"
+
+/// A text told with it.
+fn said(text: Str) -> Str { Telling.said(&Catalogue.parse("en", FILE), Fixtures.SITE, text) }
+
+/// The messages of the English site whose places do not match on both sides.
+fn uneven() -> Array[Str] {
+  match readFile(App.MESSAGES + App.ENGLISH + ".tsv") {
+    case Ok(text) => text.split("\n").filter(|line: Str| {
+        let sides = line.split("\t")
+        !line.isEmpty() && !line.startsWith("//") && (sides.length() != 2 || sides[1].isEmpty() || !fits(sides[0], sides[1]))
+      })
+    case Err(_) => panic("the messages could not be read")
+  }
+}
+
+/// Whether a translation fills as many places as its message has, unless it names them.
+fn fits(message: Str, told: Str) -> Bool {
+  let places = |text: Str| (text.split("\{\}").length(), text.split("\{*\}").length())
+  told.contains("\{1\}") || told.contains("\{2\}") || places(message) == places(told)
+}
+
+/// Runs the suite.
+fn main() -> Int {
+  let catalogue = Catalogue.parse("en", FILE)
+  let page = Html.Element("html", [("lang", "es-PR")], [
+      Html.Element("a", [("href", "/brechas?q=x"), ("title", "Hola"), ("class", "Hola")], [Html.Text(" Hola ")]),
+      Html.Element("a", [("href", "/en"), ("lang", "en"), ("hreflang", "en")], [Html.Text("English")]),
+      Html.Element("link", [("rel", "alternate"), ("hreflang", "es"), ("href", Fixtures.SITE + "/brechas")], []),
+      Html.Element("script", [("type", "application/ld+json")], [Html.Trusted("\{\"name\":\"Hola\",\"url\":\"" + Fixtures.SITE + "/brechas\",\"inLanguage\":\"es-PR\"\}")])
+    ])
+  let told = Html.render(&Telling.page(&catalogue, Fixtures.SITE, &page))
+  Fixtures.finish(&Test.suite("locale", &[
+        Test.equals("a text is told and one without a message stays", &["Hola", "  Hola ", "Evertec"].map(said), &["Hello", "  Hello ", "Evertec"]),
+        Test.equals("numbers go where the translation puts them", &["3 de mayo de 2026", "Visto el 3 de mayo de 2026."].map(said), &["May 3, 2026", "Seen on May 3, 2026."]),
+        Test.equals("the message that says more wins", &said("Visto el 3 de mayo de 2026. Por Hola."), &"By Hello, seen on May 3, 2026."),
+        Test.equals("a list is told item by item, also when an item has a comma", &said("Nombre, Dirección, teléfono o correo, Otro"), &"Name, Address, phone, or email, Otro"),
+        Test.equals("a message may have several lines", &said("Dos\nlíneas"), &"Two\nlines"),
+        Test.that("labels and addresses are told, and names of classes are not", told.contains("href=\"/en/breaches?q=x\"") && told.contains("title=\"Hello\"") && told.contains("class=\"Hola\"") && told.contains("> Hello <")),
+        Test.that("the page says its language and links to the original", told.contains("<html lang=\"en\"") && told.contains("href=\"/\" lang=\"es\" hreflang=\"es\"")),
+        Test.that("the addresses of each language stay as they are", told.contains("hreflang=\"es\" href=\"" + Fixtures.SITE + "/brechas\"")),
+        Test.that("what machines read is told too", told.contains("\"name\":\"Hello\"") && told.contains(Fixtures.SITE + "/en/breaches") && told.contains("\"inLanguage\":\"en\"")),
+        Test.that("the original is left alone", Telling.page(&Catalogue.ORIGINAL, Fixtures.SITE, &page) == page),
+        Test.equals("the messages of the site are whole", &uneven(), &[]),
+        Test.that("a language without messages is a failure", match Runtime.messages("xx") { case Ok(_) => false case Err(_) => true })
+      ]))
+}

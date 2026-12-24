@@ -1,0 +1,74 @@
+/** @Test.View.Suite — what pages say when a fact is unknown */
+module View.ViewTest
+
+import Std.Html.Build {Building}
+import Std.Html as Html
+import Std.Test as Test
+import Constants.App as App
+import Domain.Advice as Advice
+import Domain.Case as Case
+import Domain.Country as Country
+import Domain.Notice as Notice
+import Domain.Registry as Registry
+import Support.Fixtures as Fixtures
+import Utils.Query as Query
+import View.Components.Adjustments as Adjustments
+import View.Components.Atlas as Atlas
+import View.Components.Cases as Cases
+import View.Components.Charts as Charts
+import View.Components.CountryMap as CountryMap
+import View.Components.Icons as Icons
+import View.Family as Family
+import View.Guidance as Guidance
+import View.Letter as Letter
+import View.Pages.Plan as Plan
+import View.Pages.Reader as Reader
+import View.Pages.Research as Research
+import View.Pages.Texts as Texts
+
+/// Every kind of data the registry knows.
+const KINDS: Array[Str] = ["ssn", "tarjeta", "cuenta", "hipoteca", "credenciales", "medica", "seguro-medico", "licencia", "pasaporte", "electoral", "nacimiento", "ingresos", "contacto", "nombre", "sin-precisar"]
+
+/// Runs the suite.
+fn main() -> Int {
+  let unknown = Html.render(&Cases.row(&Case.Card{..Fixtures.card(), people: None, risk: 0}).html())
+  let chart = Html.render(&Charts.columns(&Charts.Heading{title: "Prueba", note: ""}, "caso", "casos", &[Charts.Bar{label: "2024", amount: 0, address: "/a", tone: ""}, Charts.Bar{label: "2025", amount: 1, address: "/b", tone: Charts.QUIET}, Charts.Bar{label: "2026", amount: 5, address: "/c", tone: Charts.STRONG}]).html())
+  let source = Registry.Reference{publisher: "Agencia", title: "Portal", url: "https://example.org/", kind: "registro-oficial", official: true, publishedOn: None, accessedOn: "2026-12-22", note: None, archive: Some("https://web.archive.org/web/20260101000000/https://example.org/"), document: Some(Case.Document{format: "PDF", bytes: 1386192, pages: Some(12), sha256: "ab12"}), fields: [], cases: [Registry.Citation{slug: "uno", record: "brecha", title: "Caso uno"}, Registry.Citation{slug: "dos", record: "incidente", title: "Caso dos"}], sanctions: true, threats: false}
+  let author = Html.render(&Texts.criteria("https://example.org"))
+  let library = Html.render(&Texts.sources("https://example.org", &Registry.Library{updatedOn: None, sources: [source], notes: []}))
+  let reader = Html.render(&Reader.render("https://example.org"))
+  let state = |code: Str, name: Str, listed: Int| Country.State{code: code, slug: name.toLower(), name: name, population: 1000000, listed: listed, investigating: 0}
+  let country = Country.Country{readOn: "2026-12-23", states: [state("TX", "Texas", 60), state("FL", "Florida", 30), state("PR", "Puerto Rico", 10)]}
+  let map = Html.render(&CountryMap.full("Todos los estados", &Country.Amount, &country).html())
+  let planned = |person: Str| Html.render(&Plan.render("https://example.org", &Family.find(person), &Guidance.all().filter(|guide: Guidance.Guide| guide.slug == "seguro-social")))
+  let settings = Adjustments.GROUPS.reduce(|every: Array[Adjustments.Setting], group: Adjustments.Group| every.concat(group.settings), [])
+  let offered = |wanted: Query.Param| !settings.filter(|setting: Adjustments.Setting| setting.name == wanted.name && !setting.choices.filter(|choice: Adjustments.Choice| choice.value == wanted.value).isEmpty()).isEmpty()
+  let accessible = Html.render(&Texts.accessibility("https://example.org"))
+  Fixtures.finish(&Test.suite("view", &[
+        Test.that("a profile asks only for settings the panel offers, and draws an icon that exists", Adjustments.PROFILES.filter(|profile: Adjustments.Profile| !Icons.has(profile.icon) || profile.chosen.filter(offered).length() < profile.chosen.length()).isEmpty()),
+        Test.that("every setting is in the page about accessibility, at first as the site was drawn", settings.filter(|setting: Adjustments.Setting| !accessible.contains("name=\"" + setting.name + "\"")).isEmpty() && !accessible.contains("type=\"checkbox\" checked")),
+        Test.that("the choices are applied before the page is drawn", accessible.contains("<script src=\"/assets/js/ajustes.js?v=" + App.ASSET_VERSION + "\"></script>")),
+        Test.that("an unknown count is said and never shown as zero", unknown.contains("Personas sin precisar") && !unknown.contains("<strong>0")),
+        Test.equals("the map holds fifty states, the capital, and Puerto Rico, each once", &(Atlas.SHAPES.length(), ["FL", "DC", "PR", "AK", "HI"].filter(|code: Str| Atlas.SHAPES.filter(|shape: Atlas.Shape| shape.code == code).length() != 1)), &(52, [])),
+        Test.that("every state leads to its reports, and Puerto Rico to the registry", map.contains("href=\"/estados-unidos/florida\"") && map.contains("href=\"/estados-unidos/texas\"") && !map.contains("href=\"/estados-unidos/puerto-rico\"") && map.contains("href=\"/brechas\"")),
+        Test.that("the state with most reports is the darkest, and each says its share", map.contains("fill=\"rgb(11,37,69)\" data-name=\"Texas\" data-tip=\"60 informes · 60 %\"")),
+        Test.that("an undetermined risk is said", unknown.contains("Por determinar")),
+        Test.that("a chart says every value in words", chart.contains("2024: 0 casos") && chart.contains("2025: 1 caso<") && chart.contains("2026: 5 casos")),
+        Test.that("the author is named with both profiles", author.contains("id=\"responsable\"") && author.contains(App.AUTHOR) && author.contains(App.AUTHOR_CODE) && author.contains(App.AUTHOR_PROFILE)),
+        Test.that("every kind of data has an icon and a guide that exist", KINDS.filter(|kind: Str| {
+              let advice = Advice.of(kind)
+              !Icons.has(advice.icon) || Guidance.find(advice.guide) == None
+            }).isEmpty()),
+        Test.that("a source links to every case that rests on it", library.contains("href=\"/brecha/uno\"") && library.contains("href=\"/incidente/dos\"")),
+        Test.that("and to the pages that rest on it", library.contains("Página de sanciones") && !library.contains("Página de amenazas")),
+        Test.that("a document says its size, pages, and fingerprint", library.contains("PDF, 12 páginas, 1.3 MB") && library.contains("ab12") && library.contains("Copia archivada")),
+        Test.equals("every column of the table is explained", &Research.undocumented(), &[]),
+        Test.that("a kind without sources is not listed", library.contains("Registros oficiales") && !library.contains("Tribunales")),
+        Test.that("the letter opens in the reader's mail, to nobody", Letter.mail(&Fixtures.card()).startsWith("mailto:?subject=") && Letter.mail(&Fixtures.card()).contains("%0D%0A") && !Letter.mail(&Fixtures.card()).contains(" ")),
+        Test.that("the letter asks a health organization for its disclosures", Letter.text(&Fixtures.card()).contains("164.528")),
+        Test.that("and only a health organization", !Letter.text(&Case.Card{..Fixtures.card(), sectorSlug: "banca"}).contains("HIPAA")),
+        Test.equals("every clue of a letter leads to a guide", &Notice.DATA.concat(Notice.ALARMS).filter(|clue: Notice.Clue| Guidance.find(clue.guide) == None).length(), &0),
+        Test.equals("a minor gets other steps, an older adult gets more", &(planned("menor").contains("Congele el crédito del menor"), planned("mayor").contains("800-633-4227"), planned("").contains("Medicare")), &(true, true, false)),
+        Test.that("the page of the letter says it is not sent, and names no field to send", reader.contains("no se envía ni se guarda") && !reader.contains("name=\"carta\""))
+      ]))
+}
