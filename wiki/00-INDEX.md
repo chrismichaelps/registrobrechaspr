@@ -15,7 +15,7 @@ The database is PostgreSQL behind an HTTPS function API.
 
 - [[architecture/_MOC]] — layers, dependency direction, request flow, performance, security, languages.
 - [[architecture/EDGE]] — the Cloudflare Workers copy of the site: build, deploy, cache, visitor limits.
-- [[architecture/TRAINING]] — training the question model in `model/` (42 intentions, 3,503 phrases, follow-up questions).
+- [[architecture/TRAINING]] — training the question model in `model/` (44 intentions, 3,641 phrases, follow-up questions).
 - [[grammar/_MOC]] — the Pudu language and the database function contract.
 - [[domain/_MOC]] — cases, organizations, evidence, risk.
 - [[decisions/_MOC]] — architecture decision records, through ADR-0023; the assistant's conversation memory is [[decisions/ADR-0023-conversation-memory]].

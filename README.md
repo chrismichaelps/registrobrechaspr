@@ -15,7 +15,7 @@ also a record for researchers and reporters. The purpose and principles are on `
 `/en/purpose`).
 
 The assistant on `/preguntar` is a small question model built from scratch in Pudu, not an external service.
-Its code and training data sit in `model/`: it reads a question, matches it to one of 42 intentions learned
+Its code and training data sit in `model/`: it reads a question, matches it to one of 44 intentions learned
 from a set of example phrases, and then searches the registry for the answer. It never writes free text and
 asks back when unsure. How it works is explained at `/manifiesto#asistente`.
 

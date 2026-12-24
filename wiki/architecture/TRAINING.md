@@ -15,7 +15,7 @@ is in [[decisions/ADR-0023-conversation-memory]].
 
 | Path | Holds |
 | --- | --- |
-| `model/data/entrenamiento.tsv` | 3,503 training phrases over 42 intentions. Each line is the intention, a tab, the phrase, and an optional third column: the intentions (comma separated) that may have been answered just before |
+| `model/data/entrenamiento.tsv` | 3,641 training phrases over 44 intentions. Each line is the intention, a tab, the phrase, and an optional third column: the intentions (comma separated) that may have been answered just before |
 | `model/data/ensayo.tsv` | 113 phrases used as a rehearsal check, run before the exam |
 | `model/data/examen.tsv` | 409 exam phrases, none of them in training |
 | `model/data/palabras.txt` | everyday words that must not be read as organization names |
@@ -62,21 +62,22 @@ A phrase with no third column is trained with no previous intention.
 ## Phrase selection
 
 The phrases were first chosen by swapping from a larger written pool. That method is history. The
-training set grew from 2,234 phrases to 3,503. New phrases were written for the new intentions and for
-follow-up questions, many in the formal register, and the older phrases were kept.
+training set grew from 2,234 phrases to 3,641. New phrases were written for the new intentions (`antiguas` and
+`culpable` are the newest) and for follow-up questions, many in the formal register, and the older phrases were kept.
 
 ## Results of the shipped model
 
 | Check | Result |
 | --- | --- |
-| Held out, 701 phrases | 600 of 701 right; sure: 432 of 457 |
-| Rehearsal `ensayo.tsv`, 113 phrases | 109 of 113 right; sure: 92 of 94 |
-| Exam `examen.tsv`, 409 phrases | 336 of 409 right, 82.2 %; sure: 244 of 259 |
+| Held out, 728 phrases | 610 of 728 right; sure: 447 of 471 |
+| Rehearsal `ensayo.tsv`, 113 phrases | 109 of 113 right; sure: 91 of 93 |
+| Exam `examen.tsv`, 409 phrases | 334 of 409 right, 81.7 %; sure: 242 of 253 |
 
 ### Comparison with the earlier model
 
-The exam before this round had 322 phrases, and the earlier model got 247 of them right (76.7 %).
-The exam now has 409 phrases, so the percentage is the fair comparison: 82.2 % now against 76.7 % before.
+Before this change the exam was 336 of 409 right (82.2 %; sure: 244 of 259). Now it is 334 of 409 (81.7 %;
+sure: 242 of 253). The overall score is about the same. The improvement came from the rules and from the memory
+of the conversation, not from the score.
 
 ### What made the gain
 
@@ -117,14 +118,14 @@ phrases did the work. Training time is not the lever.
 - `zero` says which letter stands for nothing. `step` is what one unit is worth.
 - The reason is speed at the edge. The file is read again for every question. A text is read at once,
   while a list of 172,032 numbers is read one by one.
-- The file went from 442 KB to 189 KB. One run of a question in the edge build went from about 62 ms
+- The file went from 442 KB to 189 KB, and is now about 197 KB. One run of a question in the edge build went from about 62 ms
   to about 13 ms. Accuracy is practically the same.
 - Code: `letter` and `guesses` in `src/Assistant/Model.pudu`; `compact` in `model/src/Train.pudu`.
 
 ## Limits
 
 - Forty-five per cent is the line below which the page offers choices instead of an answer.
-- The model knows only the 42 intentions in [[src/Domain/Question]].
+- The model knows only the 44 intentions in [[src/Domain/Question]].
 - Organization names are found by [[src/Assistant/Subject]]. A name the registry does not hold is
   reported as missing.
 - The memory of the conversation is kept outside the model, in the address and in hidden fields. See
