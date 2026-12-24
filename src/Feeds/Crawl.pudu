@@ -1,0 +1,44 @@
+/** @Feeds.Crawl.Documents — the sitemap and the rules for crawlers */
+module Feeds.Crawl
+
+import Std.Json as Json
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Country as Country
+import Domain.Registry as Registry
+import View.Guidance as Guidance
+import View.Links as Links
+
+/// The pages that do not depend on a record.
+const PAGES: Array[Str] = [
+  Routes.HOME, Routes.BREACHES, Routes.INCIDENTS, Routes.ORGANIZATIONS, Routes.PROVIDERS, Routes.SANCTIONS, Routes.THREATS, Routes.STATISTICS, Routes.COUNTRY,
+  Routes.GUIDES, Routes.READER, Routes.PLAN, Routes.ABROAD, Routes.DEADLINES, Routes.TIP, Routes.MANIFESTO, Routes.CRITERIA, Routes.SOURCES, Routes.DATA, Routes.EMBEDS, Routes.RESEARCH, Routes.GLOSSARY, Routes.ASK, Routes.ACCESSIBILITY, Routes.LEGAL
+]
+
+/// Every indexable address.
+export fn sitemap(siteUrl: Str, index: &Registry.Index, country: &Country.Country, names: &Array[Country.Named]) -> Str {
+  let written = |path: Str, day: Str| "<url><loc>" + (siteUrl + path).escapeHtml() + "</loc>" + (if day.isEmpty() { "" } else { "<lastmod>" + day + "</lastmod>" }) + "</url>"
+  let entry = |path: Str, day: Str| written(path, day) + (match Links.counterpart(path) { case Some(other) => "\n" + written(other, day) case None => "" })
+  let lines = PAGES.map(|path: Str| entry(path, ""))
+    .concat(Guidance.all().map(|guide: Guidance.Guide| entry(Links.guide(guide.slug), "")))
+    .concat(country.states.filter(|state: Country.State| state.code != Country.PUERTO_RICO).map(|state: Country.State| entry(Links.state(state.slug), country.readOn)))
+    .concat(names.map(|named: Country.Named| entry(Links.signer(named.slug), country.readOn)))
+    .concat(index.cases.map(|found: Registry.CaseEntry| entry((if found.record == "brecha" { Routes.BREACH_PREFIX } else { Routes.INCIDENT_PREFIX }) + found.slug, found.updatedOn)))
+    .concat(index.organizations.map(|found: Registry.Entry| entry(Links.organization(found.slug), found.updatedOn)))
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" + lines.join("\n") + "\n</urlset>\n"
+}
+
+/// What crawlers may read. Pages kept out of the index say so themselves, so they are not blocked here.
+export fn robots(siteUrl: Str) -> Str {
+  "User-agent: *\nDisallow: " + Routes.SUGGEST + "\nDisallow: " + Routes.ASK + "?\nDisallow: " + Routes.ENGLISH_ASK + "?\n\nSitemap: " + siteUrl + Routes.SITEMAP + "\n"
+}
+
+/// The name, colours, and icons a phone uses when the site is kept on its home screen.
+export fn manifest() -> Str {
+  let icon = |file: Str, sizes: Str, purpose: Str| Json.object(&[("src", Json.Text("/assets/brand/" + file + "?v=" + App.ASSET_VERSION)), ("sizes", Json.Text(sizes)), ("type", Json.Text("image/png")), ("purpose", Json.Text(purpose))])
+  Json.encode(&Json.object(&[
+        ("name", Json.Text(App.SITE_NAME)), ("short_name", Json.Text("Brechas PR")), ("description", Json.Text(App.DESCRIPTION)), ("lang", Json.Text("es-PR")),
+        ("start_url", Json.Text(Routes.HOME)), ("display", Json.Text("minimal-ui")), ("background_color", Json.Text("#ffffff")), ("theme_color", Json.Text(App.THEME_COLOR)),
+        ("icons", Json.list(&[icon("icon-192.png", "192x192", "any"), icon("icon-512.png", "512x512", "any"), icon("icon-maskable.png", "512x512", "maskable")]))
+      ]))
+}

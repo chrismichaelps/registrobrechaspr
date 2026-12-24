@@ -1,0 +1,109 @@
+/** @Feeds.Factory.Documents — the registry written in the format each kind of reader asks for */
+module Feeds.Factory
+
+import Std.Csv as Csv
+import Std.Json as Json
+import Std.Option as Option
+import Constants.App as App
+import Constants.Http as Http
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Country as Country
+import Utils.Dates as Dates
+import View.Links as Links
+
+/** @Feeds.Factory.Kind — the formats the registry is offered in */
+export type Kind = Table | Document | News
+
+/** @Feeds.Factory.Feed — a rendered document with its media type and the file name it downloads as */
+export type Feed = { contentType: Str, fileName: Str, body: Str }
+
+/// The document of a kind over the published cases.
+export fn make(kind: &Kind, siteUrl: Str, cases: &Array[Case.Exported]) -> Feed {
+  match kind {
+    case Table => Feed{contentType: Http.CSV, fileName: "brechas-puerto-rico.csv", body: table(siteUrl, cases)}
+    case Document => Feed{contentType: Http.JSON, fileName: "brechas-puerto-rico.json", body: Json.encode(&document(siteUrl, cases))}
+    case News => Feed{contentType: Http.RSS, fileName: "", body: news(siteUrl, &EVERYTHING, cases)}
+  }
+}
+
+/// The columns of the table of federal reports, in the order the database writes them.
+export const REPORT_COLUMNS: Array[Str] = ["codigo", "estado", "organizacion", "organizacion_id", "tipo", "personas_afectadas", "fecha_informe", "causas", "proveedor_externo", "en_investigacion"]
+
+/// The federal reports of a place as a table; the byte-order mark lets spreadsheets read the accents.
+export fn reports(place: Str, found: &Country.Export) -> Feed {
+  Feed{contentType: Http.CSV, fileName: "brechas-salud-" + place + ".csv", body: "\u{feff}" + REPORT_COLUMNS.join(",") + "\r\n" + found.lines + "\r\n"}
+}
+
+/// The columns of the table.
+export const COLUMNS: Array[Str] = ["id", "registro", "certeza", "titulo", "organizacion", "sector", "riesgo", "causa", "datos", "personas_afectadas", "nota_personas", "fecha_informe", "precision_fecha", "fecha_ocurrido", "fecha_detectado", "proveedor", "resumen", "alcance", "ultima_revision", "ficha", "fuentes"]
+
+/// One row per case. The byte-order mark lets spreadsheets read the accents.
+fn table(siteUrl: Str, cases: &Array[Case.Exported]) -> Str {
+  let rows = cases.map(|found: Case.Exported| {
+      let card = found.card
+      [
+        card.slug, card.record, card.certainty, card.title, card.organization, card.sector, if Case.isBreach(&card) { Case.riskName(card.risk) } else { "" }, card.cause,
+        card.data.map(|kind: Case.DataType| kind.name).join("; "),
+        match card.people { case Some(count) => show(count) case None => "" },
+        Option.unwrapOr(found.peopleNote, ""), card.reportedOn, card.datePrecision, Option.unwrapOr(found.occurredOn, ""), Option.unwrapOr(found.detectedOn, ""),
+        Option.unwrapOr(card.provider, ""), card.summary, Option.unwrapOr(found.scopeNote, ""), found.reviewedOn, siteUrl + Links.caseOf(&card), found.sources.join(" ")
+      ].map(cell)
+    })
+  "\u{FEFF}" + Csv.render(&[COLUMNS].concat(rows))
+}
+
+/// A cell that a spreadsheet never runs as a formula.
+export fn cell(value: Str) -> Str {
+  if value.startsWith("=") || value.startsWith("+") || value.startsWith("-") || value.startsWith("@") || value.startsWith("\t") { "'" + value } else { value }
+}
+
+/// Text, or null.
+fn optional(value: &Option[Str]) -> Json.Json {
+  match value {
+    case Some(found) => Json.Text(found)
+    case None => Json.Null
+  }
+}
+
+/// The cases with their story and sources.
+fn document(siteUrl: Str, cases: &Array[Case.Exported]) -> Json.Json {
+  Json.object(&[
+      ("nombre", Json.Text(App.SITE_NAME)), ("pagina", Json.Text(siteUrl)), ("criterios", Json.Text(siteUrl + Routes.CRITERIA)), ("limites", Json.Text(siteUrl + Routes.SOURCES)),
+      ("casos", Json.list(&cases.map(|found: Case.Exported| {
+              let card = found.card
+              Json.object(&[
+                  ("id", Json.Text(card.slug)), ("registro", Json.Text(card.record)), ("certeza", Json.Text(card.certainty)), ("titulo", Json.Text(card.title)),
+                  ("organizacion", Json.object(&[("id", Json.Text(card.organizationSlug)), ("nombre", Json.Text(card.organization)), ("sector", Json.Text(card.sector)), ("publica", Json.Boolean(card.public))])),
+                  ("riesgo", if card.risk > 0 { Json.Number(card.risk) } else { Json.Null }), ("causa", Json.Text(card.cause)),
+                  ("datos", Json.list(&card.data.map(|kind: Case.DataType| Json.Text(kind.name)))),
+                  ("personas_afectadas", match card.people { case Some(count) => Json.Number(count) case None => Json.Null }), ("nota_personas", optional(&found.peopleNote)),
+                  ("fecha_informe", Json.Text(card.reportedOn)), ("precision_fecha", Json.Text(card.datePrecision)), ("fecha_ocurrido", optional(&found.occurredOn)),
+                  ("fecha_detectado", optional(&found.detectedOn)), ("proveedor", optional(&card.provider)), ("resumen", Json.Text(card.summary)),
+                  ("que_paso", Json.Text(found.whatHappened)), ("respuesta", optional(&found.response)), ("alcance", optional(&found.scopeNote)),
+                  ("ultima_revision", Json.Text(found.reviewedOn)), ("ficha", Json.Text(siteUrl + Links.caseOf(&card))), ("fuentes", Json.list(&found.sources.map(|url: Str| Json.Text(url))))
+                ])
+            })))
+    ])
+}
+
+/** @Feeds.Factory.Channel — what a news feed says of itself: its name, the page it follows, and its own address */
+type Channel = { title: Str, about: Str, page: Str, path: Str }
+
+/// The feed of the whole registry.
+const EVERYTHING: Channel = Channel{title: App.SITE_NAME, about: App.DESCRIPTION, page: "", path: Routes.FEED}
+
+/// The feed of one organization over its cases.
+export fn ofOrganization(siteUrl: Str, slug: Str, name: Str, cases: &Array[Case.Exported]) -> Feed {
+  Feed{contentType: Http.RSS, fileName: "", body: news(siteUrl, &Channel{title: name + " · " + App.SITE_NAME, about: "Brechas e incidentes de " + name + " publicados en el registro.", page: Links.organization(slug), path: Links.feedOf(slug)}, cases)}
+}
+
+/// A news feed of cases, in the order given.
+fn news(siteUrl: Str, channel: &Channel, cases: &Array[Case.Exported]) -> Str {
+  let item = |found: Case.Exported| {
+    let card = found.card
+    let address = (siteUrl + Links.caseOf(&card)).escapeHtml()
+    "<item><title>" + (card.organization + ": " + card.title).escapeHtml() + "</title><link>" + address + "</link><guid isPermaLink=\"true\">" + address + "</guid><pubDate>" + Dates.feed(card.reportedOn) + "</pubDate><category>" + card.sector.escapeHtml() + "</category><description>" + card.summary.escapeHtml() + "</description></item>"
+  }
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\"><channel><title>" + channel.title.escapeHtml() + "</title><link>" + (siteUrl + channel.page).escapeHtml() + "</link><description>" + channel.about.escapeHtml() + "</description><language>es-pr</language><atom:link href=\"" + (siteUrl + channel.path).escapeHtml() + "\" rel=\"self\" type=\"application/rss+xml\"/>" + cases.map(item).join("\n") + "</channel></rss>\n"
+}
