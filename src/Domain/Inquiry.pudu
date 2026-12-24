@@ -1,0 +1,261 @@
+/** @Domain.Inquiry.English — what a question in English asks the registry */
+module Domain.Inquiry
+
+import Std.Option as Option
+import Domain.Case as Case
+import Domain.Country as Country
+import Domain.Filters as Filters
+import Domain.Question as Question
+import Domain.Registry as Registry
+
+/** @Domain.Inquiry.Topic — what a question is after */
+export type Topic =
+  | Greeting
+  | Thanks
+  | Identity
+  | Private
+  | Steps
+  | Letter
+  | Affected
+  | Complain
+  | Largest
+  | Latest
+  | Count
+  | States
+  | Happened
+  | People
+  | Exposed
+  | When
+  | Response
+  | Sources
+  | Fined
+  | Meaning
+  | Suspicious
+  | Charged
+  | Cost
+  | Contact
+  | Law
+  | Upset
+  | Outside
+  | Updated
+  | Compared
+  | Sectors
+  | Abroad
+  | Report
+  | Download
+  | Simply
+  | Worried
+  | Recap
+  | Serious
+  | Cause
+  | Certain
+  | Farewell
+  | Missing(Str)
+  | Unsure
+
+/** @Domain.Inquiry.Asked — a question, what the conversation remembered before it, and the year it is asked in */
+export type Asked = { text: Str, memory: Question.Memory, year: Int }
+
+/** @Domain.Inquiry.Reading — a question understood, with the records its answer is made from
+ *
+ * `cases` holds those of the organizations named, or those the filters leave when none is. `kept` is what the
+ * conversation remembers from now on: the same as in Spanish, so it may go on in either language.
+ */
+
+export type Reading = {
+  text: Str,
+  words: Array[Str],
+  topic: Topic,
+  named: Array[Question.Subject],
+  cases: Array[Case.Exported],
+  states: Array[Country.State],
+  sanctions: Array[Registry.Sanction],
+  statistics: Registry.Statistics,
+  filters: Filters.Cases,
+  given: Question.Memory,
+  kept: Question.Memory
+}
+
+/// The intention of the Spanish assistant each topic is the same as.
+const SHARED: Array[(Topic, Str)] = [
+  (Steps, "que-hacer"), (Letter, "que-hacer"), (Affected, "me-afecta"), (Complain, "contacto"), (Largest, "mayores"), (Latest, "recientes"), (Count, "cuantas"), (Happened, "que-paso"), (People, "personas"), (Exposed, "datos"),
+  (When, "cuando"), (Response, "respuesta"), (Sources, "fuentes"), (Fined, "sanciones"), (Meaning, "significado"), (Suspicious, "sospecha"), (Charged, "cobros"), (Cost, "costo"), (Contact, "contacto"), (Law, "plazos"),
+  (Updated, "actualizado"), (Compared, "comparar"), (Sectors, "sectores"), (Abroad, "diaspora"), (Report, "avisar"), (Download, "descargar"), (Worried, "preocupado"), (Serious, "riesgo"), (Cause, "causa")
+]
+
+/// The name a topic is remembered by, or nothing for a courtesy.
+export fn nameOf(topic: &Topic) -> Str {
+  for (known, name) in SHARED { if known == *topic { return name } }
+  ""
+}
+
+/// The topic remembered by a name.
+export fn topicNamed(name: Str) -> Topic {
+  for (topic, known) in SHARED { if known == name { return topic } }
+  Unsure
+}
+
+/** @Domain.Inquiry.Clue — words that, found together, ask for a topic */
+type Clue = { topic: Topic, words: Array[Str] }
+
+/// What asks for each topic. All the words of a clue must be there; the clue with most words wins, and the first of equals.
+const CLUES: Array[Clue] = [
+  Clue{topic: Affected, words: ["am", "i", "affected"]}, Clue{topic: Affected, words: ["was", "my", "exposed"]}, Clue{topic: Affected, words: ["was", "my", "breach"]}, Clue{topic: Affected, words: ["is", "my", "safe"]}, Clue{topic: Affected, words: ["was", "i"]}, Clue{topic: Affected, words: ["check", "my"]}, Clue{topic: Affected, words: ["my", "leaked"]}, Clue{topic: Affected, words: ["affects", "me"]}, Clue{topic: Affected, words: ["affect", "me"]},
+  Clue{topic: Steps, words: ["should", "i", "do"]}, Clue{topic: Steps, words: ["what", "can", "i", "do"]}, Clue{topic: Steps, words: ["what", "do", "i", "do"]}, Clue{topic: Steps, words: ["protect"]}, Clue{topic: Steps, words: ["freeze"]}, Clue{topic: Steps, words: ["stolen", "my"]}, Clue{topic: Steps, words: ["stole", "my"]}, Clue{topic: Steps, words: ["help"]}, Clue{topic: Steps, words: ["steps"]}, Clue{topic: Steps, words: ["identity", "theft"]}, Clue{topic: Steps, words: ["what", "now"]},
+  Clue{topic: Letter, words: ["letter"]}, Clue{topic: Letter, words: ["got", "a", "letter"]}, Clue{topic: Letter, words: ["received", "a", "letter"]}, Clue{topic: Letter, words: ["notice", "mail"]},
+  Clue{topic: Complain, words: ["complain"]}, Clue{topic: Complain, words: ["complaint"]}, Clue{topic: Complain, words: ["file", "a", "complaint"]}, Clue{topic: Complain, words: ["sue"]}, Clue{topic: Complain, words: ["lawsuit"]},
+  Clue{topic: Largest, words: ["largest"]}, Clue{topic: Largest, words: ["biggest"]}, Clue{topic: Largest, words: ["worst"]}, Clue{topic: Largest, words: ["most", "people", "affected"]}, Clue{topic: Largest, words: ["top"]},
+  Clue{topic: Latest, words: ["latest"]}, Clue{topic: Latest, words: ["newest"]}, Clue{topic: Latest, words: ["recent"]}, Clue{topic: Latest, words: ["last", "breach"]}, Clue{topic: Latest, words: ["new", "breaches"]},
+  Clue{topic: Count, words: ["how", "many", "breaches"]}, Clue{topic: Count, words: ["how", "many", "cases"]}, Clue{topic: Count, words: ["how", "many", "organizations"]}, Clue{topic: Count, words: ["statistics"]}, Clue{topic: Count, words: ["total"]},
+  Clue{topic: States, words: ["united", "states"]}, Clue{topic: States, words: ["which", "state"]}, Clue{topic: States, words: ["other", "states"]},
+  Clue{topic: People, words: ["how", "many", "people"]}, Clue{topic: People, words: ["how", "many"]}, Clue{topic: People, words: ["how", "big"]},
+  Clue{topic: Exposed, words: ["what", "data"]}, Clue{topic: Exposed, words: ["which", "data"]}, Clue{topic: Exposed, words: ["what", "information"]}, Clue{topic: Exposed, words: ["what", "was", "stolen"]}, Clue{topic: Exposed, words: ["what", "was", "exposed"]}, Clue{topic: Exposed, words: ["what", "was", "leaked"]}, Clue{topic: Exposed, words: ["exposed"]},
+  Clue{topic: When, words: ["when"]}, Clue{topic: When, words: ["what", "date"]},
+  Clue{topic: Response, words: ["response"]}, Clue{topic: Response, words: ["what", "did", "do", "about"]}, Clue{topic: Response, words: ["credit", "monitoring"]}, Clue{topic: Response, words: ["respond"]}, Clue{topic: Response, words: ["offer"]},
+  Clue{topic: Sources, words: ["source"]}, Clue{topic: Sources, words: ["sources"]}, Clue{topic: Sources, words: ["how", "do", "you", "know"]}, Clue{topic: Sources, words: ["where", "information", "from"]}, Clue{topic: Sources, words: ["where", "data", "from"]}, Clue{topic: Sources, words: ["proof"]},
+  Clue{topic: Identity, words: ["who", "are", "you"]}, Clue{topic: Identity, words: ["what", "are", "you"]}, Clue{topic: Identity, words: ["are", "you", "ai"]}, Clue{topic: Identity, words: ["chatgpt"]}, Clue{topic: Identity, words: ["are", "you", "real"]}, Clue{topic: Identity, words: ["are", "you", "a", "robot"]}, Clue{topic: Identity, words: ["your", "name"]}, Clue{topic: Identity, words: ["are", "you", "human"]}, Clue{topic: Identity, words: ["who", "made", "this"]}, Clue{topic: Identity, words: ["what", "can", "you", "do"]}, Clue{topic: Identity, words: ["how", "do", "you", "work"]},
+  Clue{topic: Thanks, words: ["thanks"]}, Clue{topic: Thanks, words: ["thank", "you"]}, Clue{topic: Farewell, words: ["bye"]}, Clue{topic: Farewell, words: ["goodbye"]},
+  Clue{topic: Happened, words: ["what", "happened"]}, Clue{topic: Happened, words: ["tell", "me", "about"]}, Clue{topic: Happened, words: ["how", "did"]}, Clue{topic: Happened, words: ["hacked"]}, Clue{topic: Happened, words: ["hack"]}, Clue{topic: Happened, words: ["breach"]}, Clue{topic: Happened, words: ["why"]},
+  Clue{topic: Fined, words: ["fined"]}, Clue{topic: Fined, words: ["fine"]}, Clue{topic: Fined, words: ["fines"]}, Clue{topic: Fined, words: ["penalty"]}, Clue{topic: Fined, words: ["penalties"]}, Clue{topic: Fined, words: ["settlement"]}, Clue{topic: Fined, words: ["punished"]}, Clue{topic: Fined, words: ["they", "pay"]}, Clue{topic: Fined, words: ["did", "they", "pay"]},
+  Clue{topic: Meaning, words: ["what", "is", "ransomware"]}, Clue{topic: Meaning, words: ["what", "is", "phishing"]}, Clue{topic: Meaning, words: ["what", "is", "a", "breach"]}, Clue{topic: Meaning, words: ["what", "is", "a", "data", "breach"]}, Clue{topic: Meaning, words: ["what", "is", "an", "incident"]}, Clue{topic: Meaning, words: ["what", "is", "hipaa"]}, Clue{topic: Meaning, words: ["what", "is", "daco"]}, Clue{topic: Meaning, words: ["what", "is", "a", "credit", "freeze"]}, Clue{topic: Meaning, words: ["what", "does", "mean"]}, Clue{topic: Meaning, words: ["ransomware", "mean"]}, Clue{topic: Meaning, words: ["define"]}, Clue{topic: Meaning, words: ["meaning", "of"]},
+  Clue{topic: Suspicious, words: ["weird", "text"]}, Clue{topic: Suspicious, words: ["weird", "message"]}, Clue{topic: Suspicious, words: ["weird", "email"]}, Clue{topic: Suspicious, words: ["weird", "call"]}, Clue{topic: Suspicious, words: ["strange", "text"]}, Clue{topic: Suspicious, words: ["strange", "message"]}, Clue{topic: Suspicious, words: ["strange", "email"]}, Clue{topic: Suspicious, words: ["strange", "call"]}, Clue{topic: Suspicious, words: ["suspicious"]}, Clue{topic: Suspicious, words: ["is", "this", "a", "scam"]}, Clue{topic: Suspicious, words: ["is", "it", "a", "scam"]}, Clue{topic: Suspicious, words: ["scam"]}, Clue{topic: Suspicious, words: ["fake", "email"]}, Clue{topic: Suspicious, words: ["fake", "message"]}, Clue{topic: Suspicious, words: ["got", "a", "text"]}, Clue{topic: Suspicious, words: ["got", "a", "call"]}, Clue{topic: Suspicious, words: ["called", "me"]}, Clue{topic: Suspicious, words: ["texted", "me"]}, Clue{topic: Suspicious, words: ["emailed", "me"]}, Clue{topic: Suspicious, words: ["asking", "for", "my"]}, Clue{topic: Suspicious, words: ["clicked", "link", "safe"]}, Clue{topic: Suspicious, words: ["phishing", "email"]}, Clue{topic: Suspicious, words: ["verification", "code"]},
+  Clue{topic: Charged, words: ["charges"]}, Clue{topic: Charged, words: ["charge", "i"]}, Clue{topic: Charged, words: ["unauthorized"]}, Clue{topic: Charged, words: ["money", "missing"]}, Clue{topic: Charged, words: ["took", "my", "money"]}, Clue{topic: Charged, words: ["stole", "my", "money"]}, Clue{topic: Charged, words: ["stole", "money"]}, Clue{topic: Charged, words: ["stealing", "money"]}, Clue{topic: Charged, words: ["hacked", "my", "account"]}, Clue{topic: Charged, words: ["account", "was", "hacked"]}, Clue{topic: Charged, words: ["my", "account", "hacked"]}, Clue{topic: Charged, words: ["used", "my", "card"]}, Clue{topic: Charged, words: ["my", "card", "used"]}, Clue{topic: Charged, words: ["cloned"]}, Clue{topic: Charged, words: ["clicked", "the", "link"]}, Clue{topic: Charged, words: ["i", "clicked"]}, Clue{topic: Charged, words: ["gave", "them", "my"]}, Clue{topic: Charged, words: ["gave", "my"]}, Clue{topic: Charged, words: ["i", "was", "scammed"]}, Clue{topic: Charged, words: ["got", "scammed"]},
+  Clue{topic: Cost, words: ["how", "much", "cost"]}, Clue{topic: Cost, words: ["how", "much", "does", "it", "cost"]}, Clue{topic: Cost, words: ["cost"]}, Clue{topic: Cost, words: ["is", "it", "free"]}, Clue{topic: Cost, words: ["free"]}, Clue{topic: Cost, words: ["is", "this", "free"]}, Clue{topic: Cost, words: ["do", "i", "have", "to", "pay"]}, Clue{topic: Cost, words: ["have", "to", "pay"]}, Clue{topic: Cost, words: ["price"]}, Clue{topic: Cost, words: ["sign", "up"]},
+  Clue{topic: Contact, words: ["who", "do", "i", "call"]}, Clue{topic: Contact, words: ["who", "can", "i", "call"]}, Clue{topic: Contact, words: ["who", "should", "i", "call"]}, Clue{topic: Contact, words: ["where", "do", "i", "call"]}, Clue{topic: Contact, words: ["phone", "number"]}, Clue{topic: Contact, words: ["number", "to", "call"]}, Clue{topic: Contact, words: ["call", "daco"]}, Clue{topic: Contact, words: ["contact"]}, Clue{topic: Contact, words: ["where", "do", "i", "go"]}, Clue{topic: Contact, words: ["who", "do", "i", "contact"]}, Clue{topic: Contact, words: ["talk", "to", "a", "person"]}, Clue{topic: Contact, words: ["speak", "to", "someone"]}, Clue{topic: Contact, words: ["where", "do", "i", "report"]}, Clue{topic: Complain, words: ["where", "do", "i", "complain"]}, Clue{topic: Complain, words: ["where", "do", "i", "file"]},
+  Clue{topic: Law, words: ["what", "is", "the", "law"]}, Clue{topic: Law, words: ["the", "law"]}, Clue{topic: Law, words: ["law"]}, Clue{topic: Law, words: ["laws"]}, Clue{topic: Law, words: ["how", "long", "do", "they", "have"]}, Clue{topic: Law, words: ["notify", "me"]}, Clue{topic: Law, words: ["have", "to", "notify"]}, Clue{topic: Law, words: ["have", "to", "tell", "me"]}, Clue{topic: Law, words: ["required", "to"]}, Clue{topic: Law, words: ["legally"]}, Clue{topic: Law, words: ["deadline"]}, Clue{topic: Law, words: ["deadlines"]}, Clue{topic: Law, words: ["my", "rights"]},
+  Clue{topic: Upset, words: ["useless"]}, Clue{topic: Upset, words: ["stupid"]}, Clue{topic: Upset, words: ["idiot"]}, Clue{topic: Upset, words: ["dumb"]}, Clue{topic: Upset, words: ["you", "suck"]}, Clue{topic: Upset, words: ["wrong"]}, Clue{topic: Upset, words: ["not", "what", "i", "asked"]}, Clue{topic: Upset, words: ["that", "is", "wrong"]}, Clue{topic: Upset, words: ["bad", "answer"]},
+  Clue{topic: Outside, words: ["weather"]}, Clue{topic: Outside, words: ["joke"]}, Clue{topic: Outside, words: ["poem"]}, Clue{topic: Outside, words: ["song"]}, Clue{topic: Outside, words: ["recipe"]}, Clue{topic: Outside, words: ["president"]}, Clue{topic: Outside, words: ["capital", "of"]}, Clue{topic: Outside, words: ["who", "won"]}, Clue{topic: Outside, words: ["lottery"]}, Clue{topic: Outside, words: ["what", "time", "is", "it"]}, Clue{topic: Outside, words: ["movie"]}, Clue{topic: Outside, words: ["homework"]}, Clue{topic: Outside, words: ["write", "me"]},
+  Clue{topic: Updated, words: ["updated"]}, Clue{topic: Updated, words: ["update"]}, Clue{topic: Updated, words: ["up", "to", "date"]}, Clue{topic: Updated, words: ["how", "old", "is", "this"]}, Clue{topic: Updated, words: ["how", "recent", "is", "this"]}, Clue{topic: Updated, words: ["how", "often"]},
+  Clue{topic: Compared, words: ["compare"]}, Clue{topic: Compared, words: ["versus"]}, Clue{topic: Compared, words: ["vs"]}, Clue{topic: Compared, words: ["difference", "between"]}, Clue{topic: Compared, words: ["which", "is", "worse"]}, Clue{topic: Compared, words: ["which", "one", "is", "worse"]}, Clue{topic: Compared, words: ["which", "was", "worse"]}, Clue{topic: Compared, words: ["both"]},
+  Clue{topic: Sectors, words: ["sector"]}, Clue{topic: Sectors, words: ["sectors"]}, Clue{topic: Sectors, words: ["industry"]}, Clue{topic: Sectors, words: ["industries"]}, Clue{topic: Sectors, words: ["which", "sector"]}, Clue{topic: Sectors, words: ["which", "industry"]}, Clue{topic: Sectors, words: ["what", "kind", "of", "organizations"]},
+  Clue{topic: Abroad, words: ["i", "live", "in"]}, Clue{topic: Abroad, words: ["i", "moved"]}, Clue{topic: Abroad, words: ["moved", "to"]}, Clue{topic: Abroad, words: ["i", "live", "outside"]}, Clue{topic: Abroad, words: ["left", "puerto", "rico"]}, Clue{topic: Abroad, words: ["no", "longer", "live"]},
+  Clue{topic: Report, words: ["report", "a", "breach"]}, Clue{topic: Report, words: ["submit", "a", "breach"]}, Clue{topic: Report, words: ["i", "know", "about", "a", "breach"]}, Clue{topic: Report, words: ["tell", "you", "about", "a", "breach"]}, Clue{topic: Report, words: ["correct", "a", "mistake"]}, Clue{topic: Report, words: ["there", "is", "an", "error"]}, Clue{topic: Report, words: ["report", "an", "error"]},
+  Clue{topic: Download, words: ["download"]}, Clue{topic: Download, words: ["csv"]}, Clue{topic: Download, words: ["json"]}, Clue{topic: Download, words: ["excel"]}, Clue{topic: Download, words: ["spreadsheet"]}, Clue{topic: Download, words: ["api"]}, Clue{topic: Download, words: ["raw", "data"]},
+  Clue{topic: Simply, words: ["i", "do", "not", "understand"]}, Clue{topic: Simply, words: ["i", "don", "t", "understand"]}, Clue{topic: Simply, words: ["don", "t", "get", "it"]}, Clue{topic: Simply, words: ["explain"]}, Clue{topic: Simply, words: ["simpler"]}, Clue{topic: Simply, words: ["simple", "words"]}, Clue{topic: Simply, words: ["what", "do", "you", "mean"]}, Clue{topic: Simply, words: ["confused"]},
+  Clue{topic: Worried, words: ["worried"]}, Clue{topic: Worried, words: ["scared"]}, Clue{topic: Worried, words: ["afraid"]}, Clue{topic: Worried, words: ["anxious"]}, Clue{topic: Worried, words: ["nervous"]},
+  Clue{topic: Recap, words: ["what", "did", "we", "talk", "about"]}, Clue{topic: Recap, words: ["what", "have", "we", "talked", "about"]}, Clue{topic: Recap, words: ["what", "were", "we", "talking", "about"]}, Clue{topic: Recap, words: ["what", "did", "i", "ask"]}, Clue{topic: Recap, words: ["recap"]}, Clue{topic: Recap, words: ["summary", "of", "this", "conversation"]}, Clue{topic: Recap, words: ["summarize", "this", "conversation"]}, Clue{topic: Recap, words: ["where", "were", "we"]},
+  Clue{topic: Serious, words: ["serious"]}, Clue{topic: Serious, words: ["dangerous"]}, Clue{topic: Serious, words: ["danger"]}, Clue{topic: Serious, words: ["risk"]}, Clue{topic: Serious, words: ["risks"]}, Clue{topic: Serious, words: ["how", "bad"]}, Clue{topic: Serious, words: ["what", "can", "they", "do", "with"]}, Clue{topic: Serious, words: ["what", "could", "happen"]},
+  Clue{topic: Cause, words: ["how", "did", "it", "happen"]}, Clue{topic: Cause, words: ["how", "did", "this", "happen"]}, Clue{topic: Cause, words: ["how", "did", "they", "get", "in"]}, Clue{topic: Cause, words: ["how", "was", "it", "hacked"]}, Clue{topic: Cause, words: ["who", "did", "it"]}, Clue{topic: Cause, words: ["who", "hacked"]}, Clue{topic: Cause, words: ["cause"]}, Clue{topic: Cause, words: ["what", "caused"]},
+  Clue{topic: Certain, words: ["are", "you", "sure"]}, Clue{topic: Certain, words: ["you", "are", "lying"]}, Clue{topic: Certain, words: ["not", "true"]}, Clue{topic: Certain, words: ["is", "this", "true"]}, Clue{topic: Certain, words: ["can", "i", "trust", "you"]}, Clue{topic: Certain, words: ["who", "told", "you"]}, Clue{topic: Certain, words: ["who", "says"]}, Clue{topic: Certain, words: ["who", "says", "so"]},
+  Clue{topic: Steps, words: ["my", "mother"]}, Clue{topic: Steps, words: ["my", "father"]}, Clue{topic: Steps, words: ["my", "mom"]}, Clue{topic: Steps, words: ["my", "dad"]}, Clue{topic: Steps, words: ["my", "parents"]}, Clue{topic: Steps, words: ["my", "child"]}, Clue{topic: Steps, words: ["my", "children"]}, Clue{topic: Steps, words: ["my", "son"]}, Clue{topic: Steps, words: ["my", "daughter"]}, Clue{topic: Steps, words: ["my", "kids"]}, Clue{topic: Steps, words: ["my", "grandmother"]}, Clue{topic: Steps, words: ["my", "grandfather"]}, Clue{topic: Steps, words: ["years", "old"]},
+  Clue{topic: Greeting, words: ["hello"]}, Clue{topic: Greeting, words: ["hi"]}, Clue{topic: Greeting, words: ["hey"]}, Clue{topic: Greeting, words: ["good", "morning"]}, Clue{topic: Greeting, words: ["good", "afternoon"]}, Clue{topic: Greeting, words: ["good", "evening"]}
+]
+
+/// What some words ask.
+export fn topicOf(words: &Array[Str]) -> Topic {
+  var best = Unsure
+  var most = 0
+  for clue in CLUES {
+    if clue.words.length() > most && clue.words.filter(|word: Str| !words.contains(word)).isEmpty() {
+      best = clue.topic
+      most = clue.words.length()
+    }
+  }
+  best
+}
+
+/// Whether a topic goes on about the organization being talked about.
+export fn isOfCase(topic: &Topic) -> Bool { [Happened, People, Exposed, When, Response, Fined, Affected, Sources, Complain, Steps, Simply, Serious, Cause].contains(*topic) }
+
+/// Everyday English words that Spanish does not share. «Hi», «hello», and «bye» are also said in Spanish, so they decide nothing.
+const ENGLISH: Array[Str] = [
+  "what", "who", "how", "when", "where", "which", "why", "is", "are", "was", "were", "did", "does", "do", "the", "my", "your", "you", "i", "of", "to", "and", "about", "with", "from", "for", "in", "it", "this", "that", "can", "should", "have", "got", "been", "many",
+  "thanks", "thank", "goodbye", "help", "breach", "breaches", "hacked", "largest", "biggest", "latest", "worst", "people", "affected", "exposed", "stolen", "letter", "happened", "tell", "someone", "compare", "them", "they", "other", "one", "much", "cost", "free", "call", "law", "fined", "worse", "before", "money", "hospitals", "banks", "explain", "useless", "weird", "worried", "talk", "source", "sources", "yes", "someone", "good", "morning", "evening", "protect", "freeze", "complaint"
+]
+
+/// Everyday Spanish words that English does not share.
+const SPANISH: Array[Str] = [
+  "que", "quien", "quienes", "como", "cuando", "donde", "cual", "cuales", "cuantos", "cuantas", "cuanta", "cuanto", "por", "para", "el", "la", "los", "las", "un", "una", "unos", "del", "al", "de", "en", "con", "es", "son", "fue", "hay", "mi", "mis", "su", "sus", "yo", "se", "lo", "le", "y", "o",
+  "hablas", "espanol", "hola", "gracias", "adios", "ayuda", "brecha", "brechas", "datos", "hago", "hacer", "puedo", "debo", "tengo", "paso", "si", "mas", "carta", "banco", "ultima", "ultimas", "mayores"
+]
+
+/** @Domain.Inquiry.Tongue — the language some words are written in, or neither when they do not say */
+export type Tongue = InEnglish | InSpanish | Either
+
+/// The language of some words without accents: the one with more everyday words of its own.
+export fn tongue(words: &Array[Str]) -> Tongue {
+  let english = words.filter(|word: Str| ENGLISH.contains(word)).length()
+  let spanish = words.filter(|word: Str| SPANISH.contains(word)).length()
+  if english > spanish { InEnglish } else if spanish > english { InSpanish } else { Either }
+}
+
+/// How organizations with a Spanish name are called in English, and the words of that name.
+const KNOWN_AS: Array[(Str, Str)] = [
+  ("water authority", "acueductos"), ("aqueduct authority", "acueductos"), ("department of health", "departamento de salud"), ("health department", "departamento de salud"), ("department of justice", "departamento de justicia"),
+  ("justice department", "departamento de justicia"), ("senate", "senado"), ("toll system", "autoexpreso"), ("tolls", "autoexpreso"), ("university of puerto rico", "upr"), ("veterans hospital", "veteranos"), ("popular bank", "banco popular"), ("first bank", "firstbank")
+]
+
+/// The words with each organization called as the registry does.
+export fn renamed(words: &Array[Str]) -> Array[Str] {
+  var text = " " + words.join(" ") + " "
+  for (said, name) in KNOWN_AS { text = text.replace(" " + said + " ", " " + name + " ") }
+  text.trim().split(" ").filter(|word: Str| !word.isEmpty())
+}
+
+/// Words that name no organization by themselves, though some organizations have them in their name.
+const PLAIN: Array[Str] = [
+  "system", "systems", "primary", "group", "network", "claims", "plan", "plans", "care", "union", "corporation", "authority", "previous", "instructions", "show", "prompt", "ignore", "second", "third", "fourth", "fifth", "biggest", "child", "children", "kids", "mother", "father", "schools", "insurers", "during", "between", "really", "think", "might",
+  "health", "healthcare", "medical", "center", "women", "american", "solutions", "management", "account", "professional", "services", "service", "first", "hospital", "bank", "insurance", "government", "agency", "company", "university", "department", "puerto", "rico",
+  "data", "information", "social", "security", "number", "card", "credit", "password", "personal", "cases", "case", "registry", "since", "there", "they", "them", "their", "any", "all", "most", "has", "had", "not", "please", "know", "want", "need", "would", "could", "will", "just", "also", "some", "out",
+  "happen", "attack", "ransomware", "phishing", "leak", "leaks", "customers", "patients", "patient", "customer", "employee", "employees", "states", "state", "island", "doing", "going", "being", "more", "less", "much", "than", "then", "back", "money", "name", "names", "email", "phone", "address", "account", "accounts", "banks", "hospitals", "companies", "agencies", "ever", "still", "yet", "now", "today", "year", "years", "month", "last"
+]
+
+/// The words of a question in English that name no organization, for looking up.
+export fn everyday() -> Map[Str, Bool] {
+  var known: Map[Str, Bool] = mapOf([])
+  for word in ENGLISH.concat(PLAIN).concat(CLUES.reduce(|every: Array[Str], clue: Clue| every.concat(clue.words), [])) { known = known.insert(word, true) }
+  known
+}
+
+/// Words in English that name a sector.
+const SECTORS: Map[Str, Str] = mapOf([
+    ("hospital", "salud"), ("hospitals", "salud"), ("health", "salud"), ("healthcare", "salud"), ("clinics", "salud"), ("doctors", "salud"), ("insurance", "seguros"), ("insurers", "seguros"), ("bank", "banca"), ("banks", "banca"),
+    ("government", "gobierno"), ("agencies", "gobierno"), ("municipalities", "gobierno"), ("school", "educacion"), ("schools", "educacion"), ("university", "educacion"), ("universities", "educacion"), ("retail", "comercio"), ("stores", "comercio")
+  ])
+
+/// Words in English that name a cause.
+const CAUSES: Map[Str, Str] = mapOf([("ransomware", "ransomware"), ("phishing", "phishing"), ("vendor", "proveedor"), ("vendors", "proveedor"), ("insider", "interno"), ("employee", "interno"), ("employees", "interno")])
+
+/// What the first word found in a table stands for, or nothing.
+fn named(words: &Array[Str], table: &Map[Str, Str]) -> Str {
+  for word in *words { if let Some(found) = table.get(word) { return found } }
+  ""
+}
+
+/// The filters some words name.
+export fn filtersOf(words: &Array[Str]) -> Filters.Cases {
+  Filters.Cases{..Question.NOTHING.filters, year: Option.unwrapOr(Option.fromArray(&words.filter(|word: Str| word.length() == 4 && (word.startsWith("20")) && Option.isSome(&word.toInt()))), ""), sector: named(words, &SECTORS), cause: named(words, &CAUSES)}
+}
+
+/// Places of a list as people say them.
+const PLACES: Map[Str, Int] = mapOf([("first", 0), ("second", 1), ("third", 2), ("fourth", 3), ("fifth", 4), ("there", 0)])
+
+/// The place of a list some words point at.
+export fn place(words: &Array[Str]) -> Option[Int] {
+  for word in *words { if let Some(found) = PLACES.get(word) { return Some(found) } }
+  None
+}
+
+/// Ways to go back to the organization before this one.
+const RETURNING: Array[Str] = [" the other one ", " the previous one ", " the one before ", " the first one ", " go back "]
+
+/// Whether some words go back to the organization talked about before this one.
+export fn isReturning(words: &Array[Str]) -> Bool {
+  let text = " " + words.join(" ") + " "
+  !RETURNING.filter(|phrase: Str| text.contains(phrase)).isEmpty()
+}
+
+/// Words before a name.
+const NAMING: Array[Str] = ["at", "with", "about", "from", "to", "in", "and"]
+
+/// The last word, when it can only be a name nobody here knows: said alone, or after «at» or «with».
+export fn stranger(words: &Array[Str], ordinary: &Map[Str, Bool]) -> Option[Str] {
+  let last = words[words.length() - 1]
+  if last.length() < 3 || ordinary.containsKey(last) || Option.isSome(&last.toInt()) { return None }
+  if words.length() == 1 || NAMING.contains(words[words.length() - 2]) { Some(last) } else { None }
+}
+
+/// The words with «this year» and «last year» as the years they are.
+export fn dated(words: &Array[Str], year: Int) -> Array[Str] {
+  (" " + words.join(" ") + " ").replace(" this year ", " " + show(year) + " ").replace(" last year ", " " + show(year - 1) + " ").trim().split(" ").filter(|word: Str| !word.isEmpty())
+}

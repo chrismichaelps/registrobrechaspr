@@ -1,0 +1,183 @@
+/** @Domain.Dialogue.Offers — what the conversation offers after each answer, and the words that only make sense after another */
+module Domain.Dialogue
+
+import Std.Option as Option
+
+/** @Domain.Dialogue.Offer — the intention a «sí» or a «cuéntame más» leads to, and how it is offered */
+export type Offer = { next: Str, invite: Str }
+
+/// After an answer about one organization. Following the offers never comes back to an answer already given.
+const OF_ONE: Map[Str, Offer] = mapOf([
+    ("cuantas", Offer{next: "que-paso", invite: "¿Desea saber qué ocurrió en el caso más reciente?"}),
+    ("cuando", Offer{next: "que-paso", invite: "¿Desea saber qué ocurrió?"}),
+    ("confianza", Offer{next: "que-paso", invite: "¿Desea saber qué ocurrió?"}),
+    ("que-paso", Offer{next: "causa", invite: "¿Desea saber cómo ocurrió?"}),
+    ("personas", Offer{next: "datos", invite: "¿Desea saber qué datos quedaron expuestos?"}),
+    ("datos", Offer{next: "riesgo", invite: "¿Desea saber qué riesgos implica la exposición de esos datos?"}),
+    ("causa", Offer{next: "riesgo", invite: "¿Desea saber qué riesgo implica para las personas afectadas?"}),
+    ("riesgo", Offer{next: "que-hacer", invite: "¿Desea conocer las medidas de protección?"}),
+    ("preocupado", Offer{next: "que-hacer", invite: "¿Desea conocer los primeros pasos?"}),
+    ("que-hacer", Offer{next: "me-afecta", invite: "¿Desea saber cómo confirmar si le afectó?"}),
+    ("me-afecta", Offer{next: "sanciones", invite: "¿Desea saber si hubo multas?"}),
+    ("carta", Offer{next: "que-hacer", invite: "¿Desea conocer también las medidas de protección?"}),
+    ("seguir", Offer{next: "que-paso", invite: "¿Desea saber qué ocurrió en el caso más reciente?"}),
+    ("sanciones", Offer{next: "fuentes", invite: "¿Desea consultar las fuentes de esta información?"}),
+    ("respuesta", Offer{next: "sanciones", invite: "¿Desea saber si hubo multas?"}),
+    ("demandar", Offer{next: "carta", invite: "¿Desea reclamar por escrito a la organización?"})
+  ])
+
+/// After an answer about the whole registry.
+const OF_ALL: Map[Str, Offer] = mapOf([
+    ("saludo", Offer{next: "mayores", invite: "¿Desea comenzar por las brechas de mayor alcance?"}),
+    ("personas", Offer{next: "mayores", invite: "¿Desea ver las brechas de mayor alcance?"}),
+    ("cuantas", Offer{next: "mayores", invite: "¿Desea ver las de mayor alcance?"}),
+    ("mayores", Offer{next: "recientes", invite: "¿Desea ver también las más recientes?"}),
+    ("recientes", Offer{next: "datos", invite: "¿Desea saber qué datos se exponen con mayor frecuencia?"}),
+    ("datos", Offer{next: "causa", invite: "¿Desea conocer las causas más frecuentes?"}),
+    ("causa", Offer{next: "riesgo", invite: "¿Desea saber qué riesgos implica la exposición de sus datos?"}),
+    ("significado", Offer{next: "riesgo", invite: "¿Desea saber qué riesgos implica la exposición de sus datos?"}),
+    ("riesgo", Offer{next: "que-hacer", invite: "¿Desea conocer las medidas de protección?"}),
+    ("preocupado", Offer{next: "que-hacer", invite: "¿Desea conocer los primeros pasos?"}),
+    ("me-afecta", Offer{next: "que-hacer", invite: "¿Prefiere conocer las medidas de protección?"}),
+    ("confianza", Offer{next: "que-hacer", invite: "¿Desea conocer las medidas de protección?"}),
+    ("diaspora", Offer{next: "que-hacer", invite: "¿Desea conocer las medidas de protección?"}),
+    ("que-hacer", Offer{next: "plazos", invite: "¿Desea saber qué obligaciones establece la ley?"}),
+    ("plazos", Offer{next: "sanciones", invite: "¿Desea ver las sanciones impuestas?"}),
+    ("sanciones", Offer{next: "fuentes", invite: "¿Desea saber de dónde proviene la información?"}),
+    ("fuentes", Offer{next: "descargar", invite: "¿Desea descargar los datos?"}),
+    ("sospecha", Offer{next: "cobros", invite: "¿Ya abrió el enlace o dio sus datos?"}),
+    ("cobros", Offer{next: "contacto", invite: "¿Desea los teléfonos para pedir ayuda?"}),
+    ("contacto", Offer{next: "plazos", invite: "¿Desea saber qué obligaciones establece la ley?"}),
+    ("demandar", Offer{next: "plazos", invite: "¿Desea saber qué obligaciones establece la ley?"}),
+    ("costo", Offer{next: "que-hacer", invite: "¿Desea conocer las medidas de protección?"}),
+    ("sectores", Offer{next: "mayores", invite: "¿Desea ver las brechas de mayor alcance?"}),
+    ("actualizado", Offer{next: "recientes", invite: "¿Desea ver las brechas más recientes?"})
+  ])
+
+/// What is offered after an intention was answered, about one organization or about them all.
+export fn after(name: Str, ofOne: Bool) -> Option[Offer] { if ofOne { OF_ONE.get(name) } else { OF_ALL.get(name) } }
+
+/// What a «sí» accepts in a conversation. One about an organization may have gone aside for a moment, to a law or a
+/// telephone, and there it was offered what anyone is.
+export fn accepted(name: Str, ofOne: Bool) -> Option[Offer] {
+  match after(name, ofOne) {
+    case Some(offer) => Some(offer)
+    case None => after(name, false)
+  }
+}
+
+/// What «¿por qué?» asks after each intention, by the name of the one that explains it.
+const REASONS: Map[Str, Str] = mapOf([
+    ("que-paso", "causa"), ("cuando", "causa"), ("personas", "causa"), ("cuantas", "causa"), ("mayores", "causa"), ("recientes", "causa"), ("datos", "riesgo"),
+    ("causa", "riesgo"), ("me-afecta", "riesgo"), ("que-hacer", "riesgo"), ("preocupado", "riesgo"), ("riesgo", "datos"), ("sanciones", "que-paso"), ("plazos", "riesgo")
+  ])
+
+/// The intention a bare «¿por qué?» goes on with, or nothing when it says more or follows nothing.
+export fn why(words: &Array[Str], last: Str) -> Option[Str] {
+  let bare = words.filter(|word: Str| !["y", "pero", "eso", "asi", "es", "fue"].contains(word)).join(" ")
+  if bare == "por que" || bare == "porque" { REASONS.get(last) } else { None }
+}
+
+/// Words of a greeting. On their own they ask nothing else.
+const GREETINGS: Array[Str] = ["hola", "buenas", "buenos", "buen", "dia", "dias", "tardes", "noches", "saludos", "hey"]
+
+/// Whether some words only greet.
+export fn isGreeting(words: &Array[Str]) -> Bool { !words.isEmpty() && words.filter(|word: Str| !GREETINGS.contains(word)).isEmpty() }
+
+/// Words that join a short question to the one before: alone they ask nothing new.
+export const JOINING: Array[Str] = ["y", "o", "pero", "entonces", "que", "tal", "de", "del", "en", "el", "la", "los", "las", "lo", "a", "al", "con", "para", "por", "ano", "hay", "ahora", "solo", "sobre"]
+
+/// Words that stand for the organization being talked about, alone or before what it is.
+const STANDING: Array[Str] = ["ellos", "ellas"]
+const THIS: Array[Str] = ["esa", "ese", "esta", "este", "dicha", "dicho"]
+export const BODIES: Array[Str] = ["empresa", "organizacion", "compania", "entidad", "agencia", "institucion", "banco", "cooperativa", "hospital", "clinica", "laboratorio", "aseguradora", "universidad"]
+
+/** @Domain.Dialogue.Standing — the place of the words that stand for an organization, and how many they are */
+export type Standing = { at: Int, count: Int }
+
+/// Where some words say «ellos» or «ese hospital» instead of a name.
+export fn standing(words: &Array[Str]) -> Option[Standing] {
+  for i in 0..words.length() {
+    if STANDING.contains(words[i]) { return Some(Standing{at: i, count: 1}) }
+    if i + 1 < words.length() && THIS.contains(words[i]) && BODIES.contains(words[i + 1]) { return Some(Standing{at: i, count: 2}) }
+  }
+  None
+}
+
+/// Ways to go back to the organization talked about before this one.
+const RETURNING: Array[Array[Str]] = [["la", "anterior"], ["el", "anterior"], ["al", "anterior"], ["lo", "anterior"], ["la", "otra"], ["el", "otro"], ["al", "otro"], ["del", "otro"], ["la", "de", "antes"], ["el", "de", "antes"], ["lo", "de", "antes"]]
+
+/// Ways to ask what the conversation has been about.
+const RECALLING: Array[Array[Str]] = [
+  ["de", "que", "hablamos"], ["de", "que", "hablabamos"], ["de", "que", "estabamos", "hablando"], ["de", "que", "hemos", "hablado"], ["hemos", "hablado"], ["de", "quien", "hablamos"], ["que", "te", "pregunte"], ["que", "le", "pregunte"], ["que", "pregunte", "antes"],
+  ["resumen", "de", "la", "conversacion"], ["resume", "la", "conversacion"], ["resumen", "de", "lo", "que", "hablamos"], ["resume", "lo", "que", "hablamos"], ["por", "donde", "ibamos"], ["en", "que", "estabamos"], ["en", "que", "quedamos"], ["recuerdas", "lo", "que"], ["recuerda", "lo", "que"]
+]
+
+/// Whether some words ask what the conversation has been about. «Eso no es lo que pregunté» is a complaint instead.
+export fn isRecalling(words: &Array[Str]) -> Bool { !words.contains("no") && Option.isSome(&placeOf(words, &RECALLING)) }
+
+/// Where some words go back to the organization before this one.
+export fn returning(words: &Array[Str]) -> Option[Standing] { placeOf(words, &RETURNING) }
+
+/// The first of some phrases that the words hold, and where.
+fn placeOf(words: &Array[Str], phrases: &Array[Array[Str]]) -> Option[Standing] {
+  for phrase in *phrases {
+    for i in 0..(words.length() - phrase.length() + 1) { if words.slice(i, i + phrase.length()) == phrase { return Some(Standing{at: i, count: phrase.length()}) } }
+  }
+  None
+}
+
+/// Words that set two things apart: with two names, they ask for a comparison.
+export const BESIDE: Array[Str] = ["o", "u", "y", "e", "vs", "versus", "contra", "con", "que"]
+
+/// Words for the most of something, which nobody asks of a single organization.
+export const UTMOST: Array[Str] = ["grande", "grandes", "alta", "altas", "alto", "altos", "mayor", "mayores", "peor", "peores"]
+
+/// Words for the newest of something.
+export const NEWEST: Array[Str] = ["reciente", "recientes", "ultima", "ultimas", "nueva", "nuevas"]
+
+/// Words that point at the first of what was just listed: «¿qué pasó ahí?».
+export const THERE: Array[Str] = ["ahi", "esa", "ese", "eso", "esta"]
+
+/// Endings of verbs and manners, which name nobody: «publicarlo».
+const ACTING: Array[Str] = ["ar", "er", "ir", "arlo", "erlo", "irlo", "arla", "erla", "irla", "arse", "erse", "irse", "ando", "iendo", "mente"]
+
+/// Whether a word nobody knows could be a name.
+export fn isNameLike(word: Str) -> Bool { word.length() > 2 && ACTING.filter(|ending: Str| word.endsWith(ending)).isEmpty() }
+
+/// Words that come before the name of someone, even of someone nobody knows.
+export const NAMING: Array[Str] = ["de", "del", "en", "con", "contra", "sobre"]
+
+/// The words with «este año» and «el año pasado» as the years they are.
+export fn dated(words: &Array[Str], year: Int) -> Array[Str] {
+  let text = (" " + words.join(" ") + " ").replace(" este ano ", " " + show(year) + " ").replace(" este mes ", " " + show(year) + " ").replace(" ano pasado ", " " + show(year - 1) + " ")
+  text.trim().split(" ").filter(|word: Str| !word.isEmpty())
+}
+
+/// Words that point at the list just shown.
+export const POINTING: Array[Str] = ["esas", "esos", "ellas", "ellos", "estas", "estos"]
+
+/// Words a second question begins with.
+export const ASKING: Array[Str] = ["que", "como", "cuando", "cuantas", "cuantos", "cual", "cuales", "quien", "quienes", "donde", "por"]
+
+/// Words that show someone is worried, whatever they ask.
+export const WORRIED: Array[Str] = ["miedo", "asustado", "asustada", "preocupado", "preocupada", "preocupa", "nervioso", "nerviosa", "ansiedad", "angustia", "desesperado", "desesperada"]
+
+/// Places of a list as people say them.
+const PLACES: Map[Str, Int] = mapOf([("primera", 0), ("primero", 0), ("segunda", 1), ("segundo", 1), ("tercera", 2), ("tercero", 2), ("cuarta", 3), ("cuarto", 3), ("quinta", 4), ("quinto", 4)])
+
+/// The place of a list some words point at.
+export fn place(words: &Array[Str]) -> Option[Int] {
+  // «¿Es la primera vez?» points at no list.
+  if words.contains("vez") { return None }
+  for word in *words { if let Some(found) = PLACES.get(word) { return Some(found) } }
+  None
+}
+
+/// Two questions asked in one breath, or the one there is.
+export fn parts(words: &Array[Str]) -> Array[Array[Str]] {
+  for i in 2..words.length() {
+    if words[i] == "y" && i + 1 < words.length() && ASKING.contains(words[i + 1]) { return [words.slice(0, i), words.slice(i + 1, words.length())] }
+  }
+  [*words]
+}

@@ -1,0 +1,267 @@
+/** @Domain.Question.Kinds — what people ask the registry, and what each answer is made from */
+module Domain.Question
+
+import Std.Option as Option
+import Std.Text as StdText
+import Domain.Case as Case
+import Domain.Country as Country
+import Domain.Dialogue as Dialogue
+import Domain.Filters as Filters
+import Domain.Manner as Manner
+import Domain.Registry as Registry
+import Utils.Callback as Callback
+import Utils.Query as Query
+
+/** @Domain.Question.Subject — an organization a question may be about */
+export type Subject = { slug: Str, name: Str }
+
+/** @Domain.Question.Kind — what a question is after, or why it cannot be answered yet */
+export type Kind =
+  | People
+  | Exposed
+  | When
+  | Happened
+  | Cause
+  | Steps
+  | Largest
+  | Latest
+  | Counted
+  | Penalties
+  | Meaning
+  | Rights
+  | Tip
+  | Evidence
+  | Affected
+  | Download
+  | Risk
+  | Trust
+  | Thanks
+  | Farewell
+  | Identity
+  | Worry
+  | Complaint
+  | Yes
+  | No
+  | More
+  | Simply
+  | Scale
+  | Following
+  | Writing
+  | Abroad
+  | Greeting
+  | Outside
+  | Unsure(Array[Intention])
+  | Which(Intention, Array[Subject])
+  | Missing(Str)
+  | Private
+  | Talk(Manner.Kind)
+  | Elsewhere(Array[Country.State])
+  | Received
+  | Delay
+  | Frequent
+  | Keeper
+  | Yearly(Array[Str])
+  | Suspicious
+  | Charged
+  | Sectors
+  | Compared
+  | Versus(Array[Subject])
+  | Recap(Array[Subject])
+  | Contact
+  | Claim
+  | Price
+  | Updated
+  | Response
+
+/** @Domain.Question.Intention — a kind the model was taught, its name there, and the plain way to ask it
+ *
+ * `about` is asked of an organization, whose name takes the place of the asterisk; it is empty when the
+ * question makes no sense of one, and `general` when it makes no sense without one.
+ */
+
+export type Intention = { name: Str, kind: Kind, general: Str, about: Str }
+
+/// Every intention the model was taught.
+export const INTENTIONS: Array[Intention] = [
+  Intention{name: "personas", kind: People, general: "¿Cuántas personas hay afectadas en total?", about: "¿Cuántas personas afectó *?"},
+  Intention{name: "datos", kind: Exposed, general: "¿Qué datos se exponen más?", about: "¿Qué datos expuso *?"},
+  Intention{name: "cuando", kind: When, general: "", about: "¿Cuándo fue la brecha de *?"},
+  Intention{name: "que-paso", kind: Happened, general: "", about: "¿Qué pasó con *?"},
+  Intention{name: "causa", kind: Cause, general: "¿Cuál es la causa más común de las brechas?", about: "¿Cómo ocurrió la brecha de *?"},
+  Intention{name: "que-hacer", kind: Steps, general: "¿Qué hago si mi Seguro Social fue expuesto?", about: "¿Qué hago si * tenía mis datos?"},
+  Intention{name: "mayores", kind: Largest, general: "¿Cuáles son las brechas más grandes?", about: ""},
+  Intention{name: "recientes", kind: Latest, general: "¿Cuáles son las brechas más recientes?", about: ""},
+  Intention{name: "cuantas", kind: Counted, general: "¿Cuántas brechas hay?", about: "¿Cuántas brechas ha tenido *?"},
+  Intention{name: "sanciones", kind: Penalties, general: "¿Cuáles son las multas más altas?", about: "¿Multaron a *?"},
+  Intention{name: "significado", kind: Meaning, general: "¿Qué es una brecha de datos?", about: ""},
+  Intention{name: "plazos", kind: Rights, general: "¿Qué ley obliga a notificar una brecha?", about: ""},
+  Intention{name: "avisar", kind: Tip, general: "¿Cómo informo una brecha?", about: ""},
+  Intention{name: "fuentes", kind: Evidence, general: "¿De dónde proviene la información?", about: "¿Cuál es la fuente del caso de *?"},
+  Intention{name: "me-afecta", kind: Affected, general: "¿Cómo sé si me afectó?", about: "¿Cómo sé si me afectó el caso de *?"},
+  Intention{name: "descargar", kind: Download, general: "¿Puedo descargar los datos?", about: ""},
+  Intention{name: "saludo", kind: Greeting, general: "¿Qué puedo preguntar?", about: ""},
+  Intention{name: "fuera", kind: Outside, general: "", about: ""},
+  Intention{name: "riesgo", kind: Risk, general: "¿Qué pueden hacer con mis datos?", about: "¿Es grave el caso de *?"},
+  Intention{name: "confianza", kind: Trust, general: "", about: "¿Puedo confiar en *?"},
+  Intention{name: "gracias", kind: Thanks, general: "", about: ""},
+  Intention{name: "adios", kind: Farewell, general: "", about: ""},
+  Intention{name: "quien-eres", kind: Identity, general: "¿Qué es este asistente?", about: ""},
+  Intention{name: "preocupado", kind: Worry, general: "", about: ""},
+  Intention{name: "queja", kind: Complaint, general: "", about: ""},
+  Intention{name: "si", kind: Yes, general: "", about: ""},
+  Intention{name: "no", kind: No, general: "", about: ""},
+  Intention{name: "mas", kind: More, general: "", about: ""},
+  Intention{name: "aclarar", kind: Simply, general: "¿Me lo explica en palabras sencillas?", about: "¿Me explica el caso de * en palabras sencillas?"},
+  Intention{name: "proporcion", kind: Scale, general: "", about: "¿Es mucha gente la que afectó *?"},
+  Intention{name: "seguir", kind: Following, general: "¿Cómo sigo a una organización?", about: "¿Cómo sigo a *?"},
+  Intention{name: "carta", kind: Writing, general: "¿Cómo reclamo por escrito?", about: "¿Cómo reclamo por escrito a *?"},
+  Intention{name: "diaspora", kind: Abroad, general: "¿Qué hago si vivo fuera de Puerto Rico?", about: ""},
+  Intention{name: "sospecha", kind: Suspicious, general: "¿Cómo sé si un mensaje es una estafa?", about: ""},
+  Intention{name: "cobros", kind: Charged, general: "¿Qué hago si hay cargos que no reconozco?", about: ""},
+  Intention{name: "sectores", kind: Sectors, general: "¿Qué sector tiene más brechas?", about: ""},
+  Intention{name: "comparar", kind: Compared, general: "", about: ""},
+  Intention{name: "contacto", kind: Contact, general: "¿A dónde llamo para pedir ayuda?", about: ""},
+  Intention{name: "demandar", kind: Claim, general: "¿Puedo demandar?", about: "¿Puedo demandar a *?"},
+  Intention{name: "costo", kind: Price, general: "¿Es gratis congelar el crédito?", about: ""},
+  Intention{name: "actualizado", kind: Updated, general: "¿Cada cuánto se actualiza el registro?", about: ""},
+  Intention{name: "respuesta", kind: Response, general: "", about: "¿Qué hizo * al respecto?"}
+]
+
+/** @Domain.Question.Memory — what a conversation remembers: the organization, those before it with the last first, the last intention answered, and the filters of the last list
+ *
+ * It travels in the address and nowhere else: nothing about who asks is ever kept.
+ */
+
+export type Memory = { about: Str, earlier: Array[Str], after: Str, filters: Filters.Cases }
+
+/// Organizations a conversation remembers besides the one at hand, and what parts them in an address.
+const TALKED: Int = 6
+const TALKED_BY: Str = "."
+
+/// As many as a conversation remembers.
+fn firstOf(slugs: &Array[Str]) -> Array[Str] { slugs.slice(0, if slugs.length() < TALKED { slugs.length() } else { TALKED }) }
+
+/// The memory once the conversation turns to an organization, or to none: whoever was talked about stays behind it.
+export fn turned(memory: &Memory, about: Str) -> Memory {
+  let before = [memory.about].concat(memory.earlier.filter(|slug: Str| slug != memory.about)).filter(|slug: Str| !slug.isEmpty() && slug != about)
+  Memory{..NOTHING, about: about, earlier: firstOf(&before)}
+}
+
+/// Every organization of the conversation, the last first.
+export fn spoken(memory: &Memory) -> Array[Str] { [memory.about].concat(memory.earlier).filter(|slug: Str| !slug.isEmpty()) }
+
+/// A conversation that has not begun.
+export const NOTHING: Memory = Memory{about: "", earlier: [], after: "", filters: Filters.Cases{record: Case.BREACH, query: "", year: "", risk: "", sector: "", cause: "", repeated: false, after: ""}}
+
+/// The memory an address carries; what the site does not know is dropped.
+export fn remembered(read: Callback.Transform[Str]) -> Memory {
+  let filters = Filters.cases(Case.BREACH, read)
+  Memory {
+    about: Filters.slug(read("sobre")),
+    earlier: firstOf(&read("antes").split(TALKED_BY).map(Filters.slug).filter(|slug: Str| !slug.isEmpty())),
+    after: Option.unwrapOr(Option.map(intention(read("tras")), |known: Intention| known.name), ""),
+    filters: Filters.Cases{..NOTHING.filters, year: filters.year, sector: filters.sector, cause: filters.cause}
+  }
+}
+
+/// The memory as the parameters of an address.
+export fn params(memory: &Memory) -> Array[Query.Param] {
+  [
+    Query.Param{name: "sobre", value: memory.about}, Query.Param{name: "antes", value: memory.earlier.join(TALKED_BY)}, Query.Param{name: "tras", value: memory.after},
+    Query.Param{name: "ano", value: memory.filters.year}, Query.Param{name: "sector", value: memory.filters.sector}, Query.Param{name: "causa", value: memory.filters.cause}
+  ]
+}
+
+/** @Domain.Question.Asked — a question, what the conversation remembered before it, and the year it is asked in */
+export type Asked = { text: Str, memory: Memory, year: Int }
+
+/** @Domain.Question.Reading — a question understood, with every record its answer is made from
+ *
+ * `cases` holds the cases of the subject, newest first, or those the filters leave when there is none. `sizes` is
+ * how many people each breach of the registry reached, the most first. `given` is
+ * what was remembered before the question, `kept` what is remembered after it, and `offer` what a «sí» would ask.
+ */
+
+export type Reading = {
+  text: Str,
+  words: Array[Str],
+  kind: Kind,
+  subject: Option[Subject],
+  filters: Filters.Cases,
+  cases: Array[Case.Exported],
+  statistics: Registry.Statistics,
+  sanctions: Array[Registry.Sanction],
+  sizes: Array[Int],
+  given: Memory,
+  kept: Memory,
+  offer: Option[Dialogue.Offer]
+}
+
+/// The kinds answered with a list of cases.
+export fn isList(kind: &Kind) -> Bool { [Largest, Latest, Counted].contains(*kind) }
+
+/// Cases in the order the answer of a kind lists them.
+export fn ranked(kind: &Kind, cases: &Array[Case.Exported]) -> Array[Case.Exported] {
+  match *kind {
+    case Largest => bySize(&cases.filter(|found: Case.Exported| Case.isBreach(&found.card) && Option.isSome(&found.card.people)))
+    case Latest => cases.filter(|found: Case.Exported| Case.isBreach(&found.card))
+    case _ => *cases
+  }
+}
+
+/// Cases by the people they reached, the most first and the unknown last.
+export fn bySize(cases: &Array[Case.Exported]) -> Array[Case.Exported] { cases.sortBy(|left: Case.Exported, right: Case.Exported| Option.unwrapOr(left.card.people, 0) > Option.unwrapOr(right.card.people, 0)) }
+
+/// How many people each breach reached, the most first; those without a published figure are left out.
+export fn sizes(cases: &Array[Case.Exported]) -> Array[Int] {
+  bySize(&cases.filter(|found: Case.Exported| Case.isBreach(&found.card) && Option.isSome(&found.card.people))).map(|found: Case.Exported| Option.unwrapOr(found.card.people, 0))
+}
+
+/// The intention with a name the model gives.
+export fn intention(name: Str) -> Option[Intention] {
+  for known in INTENTIONS { if known.name == name { return Some(known) } }
+  None
+}
+
+/// What some words ask beyond doubt, without the model: a letter that came, how long a notice took, who repeats, who
+/// is behind the site, or how the years compare.
+export fn evident(words: &Array[Str]) -> Option[Kind] {
+  let text = " " + words.join(" ") + " "
+  let says = |phrases: Array[Str]| !phrases.filter(|phrase: Str| text.contains(" " + phrase + " ")).isEmpty()
+  let asksWho = says(["quien", "quienes", "que", "cual", "cuales"])
+  let years = words.filter(|word: Str| isYear(&word))
+  if years.length() > 1 || (says(["que ano", "cual ano", "por ano"]) && says(["mas", "brechas"])) { return Some(Yearly(years)) }
+  if words.contains("carta") && says(["llego", "recibi", "mandaron", "enviaron", "he recibido"]) { return Some(Received) }
+  if says(["tardan", "tardo", "tardaron", "demoran", "demoro", "demoraron"]) && says(["avisar", "notificar", "informar", "reportar", "mas"]) { return Some(Delay) }
+  if asksWho && says(["mas brechas", "mas casos", "mas veces"]) && !says(["ano", "mes", "sector", "causa", "municipio", "pueblo"]) && !says(["estado", "industria", "o", "u"]) && says(["tiene", "tienen", "tuvo", "tuvieron", "ha", "han", "con", "acumula"]) { return Some(Frequent) }
+  if says(["quien", "quienes"]) && says(["mantiene", "creo", "hizo", "administra", "responsable", "dueno", "detras"]) && says(["sitio", "pagina", "web", "registro"]) { return Some(Keeper) }
+  None
+}
+
+/// How many digits a text has.
+fn digitsOf(text: Str) -> Int { StdText.foldChars(text, |count: Int, c: Char| if "0123456789".contains(StdText.singleton(c)) { count + 1 } else { count }, 0) }
+
+/// Whether a word is a year of these times and nothing else.
+fn isYear(word: &Str) -> Bool { word.length() == 4 && digitsOf(*word) == 4 && (word.startsWith("19") || word.startsWith("20")) }
+
+/// Whether someone gives their own name. «Me llamo» without its accent is also «me llamó»: only a capital tells a name.
+fn isNamed(text: Str) -> Bool {
+  if text.toLower().contains("mi nombre es ") { return true }
+  let parts = text.split("e llamo ")
+  let letter = if parts.length() > 1 { parts[1].trim().take(1) } else { "" }
+  letter != letter.toLower()
+}
+
+/// Whether a text holds what looks like a number or address of a person. Such a question is never read.
+export fn isPrivate(text: Str) -> Bool {
+  // «2024 y 2025» are years; «787 555 2024» is a telephone, so a year after other digits counts like them.
+  var digits = 0
+  var before = false
+  for word in text.replace("?", " ").replace(",", " ").replace("¿", " ").split(" ").filter(|word: Str| !word.isEmpty()) {
+    let isNumber = digitsOf(word) > 0 && (before || !isYear(&word))
+    if isNumber { digits = digits + digitsOf(word) }
+    before = isNumber
+  }
+  // «@Evertec» names an organization; an address has something before the sign.
+  digits >= 7 || isNamed(text) || (" " + text).replace(" @", " ").contains("@")
+}

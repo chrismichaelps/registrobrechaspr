@@ -1,0 +1,37 @@
+/** @Domain.Manner.Factory — what people say to the assistant itself, apart from what they ask the registry */
+module Domain.Manner
+
+/** @Domain.Manner.Kind — what is asked or said about the assistant */
+export type Kind = Self | Name | Human | Machine | Maker | Able | Reliable | Keeping | Feeling | Joke | Laugh | Praise | Language
+
+/** @Domain.Manner.Phrases — the ways of saying one thing, without accents or signs */
+type Phrases = { kind: Kind, said: Array[Str] }
+
+/// Words that change nothing of what is said to the assistant.
+const FILLING: Array[Str] = ["hola", "buenas", "buenos", "dia", "dias", "tardes", "noches", "saludos", "hey", "oye", "oiga", "y", "pero", "entonces", "tu", "por", "favor", "perdon", "disculpe", "disculpa", "bueno", "pues", "ahora", "hoy", "realmente"]
+
+/// Everything said to the assistant that is answered without the registry.
+const SPOKEN: Array[Phrases] = [
+  Phrases{kind: Self, said: ["quien eres", "quien es usted", "quien es ud", "quien sos", "quien ers", "quien ere", "kien eres", "quien habla", "quien me habla", "quien responde", "quien esta ahi", "con quien hablo", "con quien estoy hablando", "que eres", "que es usted", "que es esto", "que es este chat", "que es este asistente", "presentate", "who are you", "what are you"]},
+  Phrases{kind: Name, said: ["como te llamas", "como se llama", "como se llama usted", "cual es su nombre", "cual es nombre", "tienes nombre", "tiene nombre", "como te digo", "what is your name"]},
+  Phrases{kind: Human, said: ["eres una persona", "eres persona", "eres humano", "eres humana", "eres un humano", "eres real", "eres una persona real", "es usted una persona", "es una persona", "hay una persona", "hay alguien ahi", "hay alguien", "hablo con una persona", "estoy hablando con una persona", "quiero hablar con una persona", "quiero hablar con alguien", "puedo hablar con una persona", "puedo hablar con alguien", "necesito hablar con una persona", "necesito hablar con alguien", "quiero hablar con un humano", "quiero un humano", "pasame con una persona", "paseme con una persona", "hablar con una persona"]},
+  Phrases{kind: Machine, said: ["eres un robot", "eres robot", "eres un bot", "eres bot", "eres una ia", "eres ia", "eres un programa", "eres una maquina", "eres inteligencia artificial", "eres una inteligencia artificial", "es usted un robot", "es un robot", "es un bot", "eres chatgpt", "eres chat gpt", "eres gpt", "eres como chatgpt", "usas chatgpt", "usas ia", "usas inteligencia artificial", "que modelo eres", "como te entrenaron", "como funcionas", "como funciona usted", "are you a robot", "are you a bot"]},
+  Phrases{kind: Maker, said: ["quien te creo", "quien te hizo", "quien te programo", "quien te entreno", "quien te desarrollo", "quien lo creo", "quien lo hizo", "quien es dueno", "quien hizo esto", "quien hizo esta pagina", "quien esta detras", "quien esta detras de esto", "de donde vienes", "eres del gobierno", "es del gobierno", "esto es del gobierno"]},
+  Phrases{kind: Able, said: ["que puedes hacer", "que puede hacer", "que haces", "que hace", "que sabes", "que sabe", "que sabes hacer", "en que me puedes ayudar", "en que puedes ayudarme", "en que me puede ayudar", "en que puede ayudarme", "me puedes ayudar", "me puede ayudar", "puedes ayudarme", "puede ayudarme", "ayuda", "ayudame", "ayudeme", "necesito ayuda", "para que sirves", "para que sirve", "para que sirve esto", "que te puedo preguntar", "que le puedo preguntar", "que puedo preguntar", "que puedo preguntarte", "como funciona esto", "como se usa", "como te uso", "help"]},
+  Phrases{kind: Reliable, said: ["eso es mentira", "es mentira", "no te creo", "no le creo", "no es cierto", "eso no es cierto", "eso es falso", "puedo confiar en ti", "puedo confiar en usted", "es confiable", "eres confiable", "esto es confiable", "eres seguro", "te equivocas", "se equivoca", "te puedes equivocar", "dices la verdad", "como se que es verdad", "es verdad", "estas seguro", "esta seguro", "seguro", "te inventas las cosas", "inventas cosas", "te lo inventaste"]},
+  Phrases{kind: Keeping, said: ["guardas lo que escribo", "guardan lo que escribo", "guardas mis preguntas", "guardas mis datos", "guardan mis datos", "quiero borrar mis datos", "borra mis datos", "borren mis datos", "eliminen mis datos", "quiero eliminar mis datos", "tienen mis datos aqui", "tienes mis datos", "guardas la conversacion", "se guarda esto", "se guarda la conversacion", "se guarda lo que escribo", "esto es privado", "es privado", "es anonimo", "esto es anonimo", "me estas grabando", "quien ve esto", "quien lee esto", "quien puede leer esto", "sabes quien soy", "sabe quien soy", "quien soy"]},
+  Phrases{kind: Feeling, said: ["como estas", "como esta", "como esta usted", "como te va", "como le va", "que tal", "que tal estas", "todo bien", "como andas", "como te sientes", "how are you"]},
+  Phrases{kind: Joke, said: ["cuentame un chiste", "cuenteme un chiste", "dime un chiste", "digame un chiste", "un chiste", "hazme reir", "sabes chistes"]},
+  Phrases{kind: Laugh, said: ["ja", "jaja", "jajaja", "jajajaja", "jajajajaja", "jeje", "jejeje", "jiji", "lol", "que gracioso", "que chistoso", "que risa"]},
+  Phrases{kind: Praise, said: ["muy bien", "excelente", "perfecto", "genial", "que bien", "buen trabajo", "me gusta", "me gustas", "eres genial", "eres bueno", "eres muy bueno", "eres inteligente", "eres muy inteligente", "me ayudaste", "me ayudaste mucho", "buena respuesta", "te quiero"]},
+  Phrases{kind: Language, said: ["hablas ingles", "habla ingles", "hablas espanol", "hablas otro idioma", "que idiomas hablas", "en ingles", "puedes hablar ingles", "do you speak english", "english", "in english", "in english please", "speak english", "hello", "hi"]}
+]
+
+/// What some words say to the assistant, or nothing when they ask for something else. Every word must belong to it:
+/// «qué puedes hacer con mis datos» is a question to the registry.
+export fn of(words: &Array[Str]) -> Option[Kind] {
+  let said = words.filter(|word: Str| !FILLING.contains(word)).join(" ")
+  if said.isEmpty() { return None }
+  for one in SPOKEN { if one.said.contains(said) { return Some(one.kind) } }
+  None
+}
