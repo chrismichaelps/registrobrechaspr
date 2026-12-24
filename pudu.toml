@@ -1,0 +1,16 @@
+[package]
+name = "@chrismichaelps/registro-brechas-pr"
+version = "0.1.0"
+description = "Brechas Puerto Rico: public registry of personal-data breaches and cyber incidents"
+license = "LicenseRef-Proprietary"
+keywords = ["breaches", "puerto-rico", "privacy", "pudu"]
+language = ">=0.1.4 <0.2.0"
+source = "src"
+
+[dependencies]
+"@chrismichaelps/pudu-lang-environment" = "=0.1.1"
+"@chrismichaelps/pudu-lang-httpclient" = "=0.1.1"
+"@chrismichaelps/pudu-lang-log" = "=0.1.0"
+"@chrismichaelps/pudu-lang-mediator" = "=0.1.0"
+"@chrismichaelps/pudu-lang-resilience" = "=0.1.0"
+"@chrismichaelps/pudu-lang-validator" = "=0.1.1"

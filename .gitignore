@@ -1,0 +1,39 @@
+# Architectural governance
+fmcf.md
+
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+
+# Database definition: private, never published
+/supabase/
+
+# Registry data, evidence, exports and backups: private, never published
+/data/
+*.sql
+*.csv
+*.dump
+*.bak
+backups/
+
+# Keys and certificates
+*.pem
+*.key
+*.p12
+secrets/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Packages and build output
+deps/
+dist/
+.build/
+.wrangler/
+.runtime/
+.vercel/
+
+# Local tooling
+.claude/
