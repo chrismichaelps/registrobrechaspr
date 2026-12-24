@@ -47,6 +47,7 @@ The site listens on http://localhost:8090 by default.
 - `Constants/` - fixed values: paths, limits, codes, cache policies.
 - `Utils/` - pure helpers for text, dates, numbers, and function types.
 - `Domain/` - the records and rules of the registry.
+- `Validation/` - checks of form fields before a service reads them, between `Domain/` and `Services/`.
 - `Config/` - settings read from `.env` and the environment, then validated.
 - `Api/` - HTTPS client for the database functions.
 - `Services/` - use cases: pages, catalogs, tip intake, questions.
@@ -124,14 +125,39 @@ The site also serves `robots.txt`, `site.webmanifest`, and structured data, incl
 ## Reports
 
 Reports sent at `/avisar` are sealed in the visitor's browser with the public key in `REGISTRO_REPORT_KEY`
-(required). The private key is not on the site or in the database. Its owner must keep a copy: without it,
-reports cannot be read. `scripts/buzon.html` opens reports offline on the owner's computer. See
+(required). The private key is not on the site or in the database. Its owner must keep a copy in
+`secrets/buzon.pem`: without it, reports cannot be read. See
 [wiki/decisions/ADR-0015-reports-closed-in-the-browser.md](wiki/decisions/ADR-0015-reports-closed-in-the-browser.md).
+
+The owner reads the reports with the inbox program, on this computer:
+
+    node scripts/buzon.mjs
+
+The program reads the sealed reports through `scripts/database.sh`, opens them with `secrets/buzon.pem`, and
+serves a page only to this computer, at an address that changes each time. The private key never leaves the
+program. Each report is marked published, dismissed, or missing information, and a mark can be changed back.
+Marking a report as published does not add a case to the registry: that is still done by hand, after checking a
+public source.
+
+Reports are deleted 30 days after they are marked published or dismissed, and in any case 90 days after they
+arrive. The visitor digest is deleted after one day.
+
+### Mail notice
+
+Once an hour at most, the database sends the owner an email saying how many reports wait. It never says what
+they contain, and it is sent only when a new report arrives. It needs two secrets in the database vault:
+
+- `aviso_clave`: the key of the mail service.
+- `aviso_correo`: the address that receives the notice.
+
+Without them no email is sent, and the inbox says so. A notice that the mail service refuses is sent again the
+next hour.
 
 ## Private folders
 
 The folders `supabase/` and `data/` hold the database definition, registry data, evidence, exports,
-and backups. They are listed in `.gitignore` and are never committed or published.
+and backups. The folder `secrets/` holds the owner's private key for reports. All of them are listed in
+`.gitignore` and are never committed or published.
 
 ## Edge deployment
 
@@ -163,3 +189,20 @@ logs are off because an address may hold what a person asked. See
 
 The project wiki starts at [wiki/00-INDEX.md](wiki/00-INDEX.md). It covers architecture, the
 grammar, the database function contract, the domain, decisions, and a page for each source file.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open a pull request. Pull requests target the `dev` branch.
+Corrections and new breaches go through the form at `/avisar`, not through issues. The community standards are in
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+## Security
+
+Report a vulnerability privately, as described in [SECURITY.md](SECURITY.md). The security model of the site is in
+[wiki/architecture/SECURITY.md](wiki/architecture/SECURITY.md).
+
+## License
+
+The source code is licensed under the Apache License, Version 2.0 ([LICENSE](LICENSE)). [NOTICE](NOTICE) lists
+what that license does not cover: the name and brand, the logos of the organizations, and the records of the
+registry.

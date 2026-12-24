@@ -20,6 +20,7 @@ What people ask the registry, and what each answer is made from.
 - `type Memory = { about: Str, after: Str, filters: Filters.Cases }` - what a conversation remembers: the organization (`sobre`), the last intention answered (`tras`), and the filters of the last list (`ano`, `sector`, `causa`). `const NOTHING` is an empty memory.
 - `fn remembered(read: Callback.Transform[Str]) -> Memory` - the memory an address carries; what the site does not know is dropped.
 - `fn params(memory: &Memory) -> Array[Query.Param]` - the memory as address parameters; the form repeats them as hidden fields.
+- `fn isTrail(written: Str) -> Bool` - true for an empty text, or for up to six well-formed organization slugs separated by the list separator: the list a conversation may remember in `antes`.
 - `fn isList(kind: &Kind) -> Bool`, `fn ranked(kind, cases)`, `fn bySize(cases)`, `fn parts(words) -> Array[Array[Str]]` - two questions asked in one breath are split at `y` before a question word.
 - `fn place(words)` is in [[src/Domain/Dialogue]].
 - `type Asked = { text: Str, memory: Memory }` - a question and what the conversation remembers.
@@ -27,7 +28,7 @@ What people ask the registry, and what each answer is made from.
 - `fn sizes(cases: &Array[Case.Exported]) -> Array[Int]` - those numbers, in the order of the cases.
 - `fn intention(name: Str) -> Option[Intention]`.
 - `fn evident(words: &Array[Str]) -> Option[Kind]` - the kinds that are recognised from the words alone, without the model (including the new kinds).
-- `fn isPrivate(text: Str) -> Bool` - true for a text with seven or more digits or an `@`. A number that looks like a year is not counted as a telephone part, but a telephone ending like a year is still refused.
+- `fn isPrivate(text: Str) -> Bool` - true for a text with seven or more digits, or with an address of mail. An address has something before the `@` (or the words «arroba», «(at)», «[at]»), or a domain after it; «@Evertec» alone names an organization and is not refused. A number that looks like a year is not counted as a telephone part, but a telephone ending like a year is still refused.
 
 ## Depends on
 
@@ -41,4 +42,4 @@ What people ask the registry, and what each answer is made from.
 
 ## Referenced by
 
-[[src/Services/Assistant]] · [[src/View/Answers]] · [[src/View/Plainly]] · [[src/View/Pages/Ask]] · [[src/_MOC]] · [[decisions/ADR-0012-records-not-generated-text]]
+[[src/Services/Assistant]] · [[src/Validation/Question]] · [[src/View/Answers]] · [[src/View/Plainly]] · [[src/View/Pages/Ask]] · [[src/_MOC]] · [[decisions/ADR-0012-records-not-generated-text]]

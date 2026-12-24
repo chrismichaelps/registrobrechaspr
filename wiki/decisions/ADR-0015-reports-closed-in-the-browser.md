@@ -22,10 +22,11 @@ administrator should not see one either. The site keeps no account for visitors.
 - `Domain.Tip` is `Tip{sealed, trap}` with `isSealed`. `Services.Tips.submit` refuses anything else.
 - `Problem.Invalid` carries no field errors. The browser checks the fields.
 - The database stores only the sealed text and a daily keyed digest of the address, used for limits
-  (5 an hour per visitor, 500 a day in all). An hourly database task deletes reports after 30 days and
-  digests after one day.
-- Reports are read offline with `scripts/buzon.html`. It takes the private key file and the sealed texts,
-  opens them on that computer, and its policy allows no network address.
+  (5 an hour per visitor, 500 a day in all). An hourly database task deletes reports 30 days after they are
+  settled and at most 90 days after they arrive; digests after one day.
+- Reports are read with the inbox program `scripts/buzon.mjs`, which takes the private key file in `secrets/` and
+  the sealed texts, opens them on that computer, and serves its page only to that computer. See
+  [[decisions/ADR-0025-owner-inbox]].
 - The private key is not on the site or in the database.
 
 ## Rationale

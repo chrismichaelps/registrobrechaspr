@@ -29,6 +29,10 @@ pages; `Feeds/` reads `View/` for links and guidance.
 
 - [[src/Domain/Advice]] · [[src/Domain/Case]] · [[src/Domain/Certainty]] · [[src/Domain/Country]] · [[src/Domain/Deadline]] · [[src/Domain/Filters]] · [[src/Domain/Manner]] · [[src/Domain/Notice]] · [[src/Domain/Problem]] · [[src/Domain/Question]] · [[src/Domain/Registry]] · [[src/Domain/Shapes]] · [[src/Domain/Tally]] · [[src/Domain/Tip]] · [[src/Domain/Vocabulary]]
 
+## Validation (layer 2b)
+
+- [[src/Validation/Check]] · [[src/Validation/Question]] · [[src/Validation/Tip]]
+
 ## Config (layer 3)
 
 - [[src/Config/Settings]]
@@ -68,13 +72,14 @@ Public script (`public/`, not under `src/`), served at the root: [[src/Web/Worke
 ## Tests (`test/`, not part of the layers)
 
 The suites live under `test/`, one folder per layer. They use invented records and a stubbed
-database; no test calls the real database. Nine suites, 191 checks in all: Feeds 7, Domain 24, Conversation 36, Assistant 12, Utils 15, View 22, Services 8, Site 47, English 20.
+database; no test calls the real database. Twelve suites, 266 checks in all.
 
 - Assistant: what questions are taken to mean.
 - Assistant conversation: follow-up questions, memory, and offers, in [[src/Domain/Dialogue]].
 - Domain: filters, problems, and shapes shared through templates.
 - Feeds: the registry in each open format.
 - Services: the memory in front of the database, and tips.
+- Validation: the question form and the sealed report are checked before any service reads them.
 - Utils: dates, numbers, and texts as people read them.
 - View: what pages say when a fact is unknown.
 - Web: the whole site over a stubbed database.

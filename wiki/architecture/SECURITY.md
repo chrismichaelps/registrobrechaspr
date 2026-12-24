@@ -24,10 +24,24 @@ is limited to named functions.
   `sello` (the sealed text) and the trap field. Form fields have no `name`, so without scripts nothing
   readable can be sent. A report is validated and never published. The limits are 5 reports per hour for
   one digest and 500 per day for the whole site.
+- **Sealed report shape.** A report must have the exact sizes of its three parts: a 512-letter closed key, a 16-letter
+  starting value, and a message filled to whole blocks with a mark at its end. Anything else is refused as invalid
+  ([[src/Validation/Tip]]).
+- **Writes come from this site.** A POST must say its origin, which must equal this site's address, and it must carry
+  form fields. Any other origin, or none, is refused.
+- **Edge limits.** The edge refuses an address longer than 8192 characters with 414. It does not remember the addresses
+  of the question page in memory.
 - **No readable report is stored.** The database keeps the sealed text and a daily keyed digest. An hourly
-  task deletes reports after 30 days and digests after one day. Only the owner's private key opens a report.
+  task deletes a report 30 days after it is marked published or dismissed, and in any case 90 days after it
+  arrives; digests are deleted after one day. Only the owner's private key opens a report.
   The key is not on the site or in the database. Losing it makes reports unreadable, so its owner must keep
-  a copy. `scripts/buzon.html` opens reports on the owner's computer; its policy allows no network address.
+  a copy in `secrets/`, which is never committed. The inbox is `scripts/buzon.mjs`, a program on the owner's
+  computer. It opens the reports with the key, serves its page only to that computer at an address that changes
+  each time, and never sends the key anywhere. The page shows only four fields, each cut to a fixed length, with
+  hidden characters removed. The browser checks the report fields before it seals them.
+- **Mail notice without content.** The database emails the owner at most once an hour, and only when a new report
+  arrives. The email says how many reports wait and never what they say. Its key and address are secrets of the
+  database vault, not of the site.
 - **Sender digest.** The address is the last entry of the forwarded header, the one the nearest
   proxy wrote. The digest key changes each day, so one sender cannot be followed from one day to
   the next.
@@ -35,8 +49,12 @@ is limited to named functions.
 - **Structured data escapes every `<`.** The JSON-LD blocks write each `<` as `\u003c`.
 - **Escaped text.** Text from a request or from the database is escaped before it is rendered.
   Untrusted text is never rendered as raw HTML.
-- **Question page.** A text with seven or more digits, or with an `@`, is refused before it is read, so an
-  identity number or a contact address is never stored or repeated. Answers are never cached or stored.
+- **Question page.** Every question is checked by [[src/Validation/Question]] before anything reads it. The text is at
+  most 300 characters and holds no link (`://`, `www.`, `javascript:`, `data:text`). Each hidden field must be well formed:
+  a slug, a list of up to six slugs, or a year. Otherwise the answer is 422, the form again, and what was written. Hidden
+  characters are removed, and look-alike digits and signs are made plain, before the private-data check. A text with
+  seven or more digits, or with an address of mail, is refused before it is read, so an identity number or a contact
+  address is never stored or repeated. The question text is not in the page title. Answers are never cached or stored.
   The access log keeps only the path. A conversation's memory lives only in the address and the form; the
   server stores nothing about it ([[decisions/ADR-0012-records-not-generated-text]]). The conversation of the
   assistant dialog, on every page, lives only in the tab's `sessionStorage` ([[decisions/ADR-0014-assistant-over-every-page]]).

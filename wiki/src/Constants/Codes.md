@@ -1,7 +1,7 @@
 ---
 type: module
 status: ACTIVE
-date: 2026-12-22
+date: 2026-12-23
 tags: [module, constants]
 ---
 
@@ -14,6 +14,7 @@ Stable failure codes and the sentence a person reads for each one.
 ## Interface
 
 - `const UNAVAILABLE`, `INVALID_INPUT`, `RATE_LIMITED`, `NOT_FOUND: Str` - the four codes.
+- `const QUESTION_LONG`, `QUESTION_LINKED`, `BROKEN_ADDRESS: Str` - a question that is too long, one with a link, and a question form whose hidden fields are not well formed ([[src/Validation/Question]]).
 - `const MESSAGES: Map[Str, Str]` - the sentence for each code.
 - `const GENERIC: Str` - the sentence for a failure without its own.
 
@@ -27,4 +28,4 @@ Stable failure codes and the sentence a person reads for each one.
 
 ## Referenced by
 
-[[src/Domain/Problem]] · [[src/_MOC]]
+[[src/Domain/Problem]] · [[src/Validation/Question]] · [[src/_MOC]]

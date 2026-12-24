@@ -32,6 +32,8 @@ date: 2026-12-23
 | [[decisions/ADR-0021-edge-worker-deployment]] | The site also runs on Cloudflare Workers as a WebAssembly program with no network | ACCEPTED |
 | [[decisions/ADR-0022-visitor-limits]] | Crawlers and copying programs are refused; open data stays open to programs | ACCEPTED |
 | [[decisions/ADR-0023-conversation-memory]] | The assistant keeps a short structured memory of the conversation, not the transcript | ACCEPTED |
+| [[decisions/ADR-0024-form-validation]] | Form fields are checked by the Pudu validation library in a Validation layer | ACCEPTED |
+| [[decisions/ADR-0025-owner-inbox]] | The owner reads reports with a local program, and is told by mail from the database | ACCEPTED |
 
 ## Referenced by
 

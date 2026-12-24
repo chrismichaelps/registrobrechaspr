@@ -46,8 +46,10 @@ returns a value that the server decodes into a page type. This page describes th
 
 - `submit_tip` takes `p_sealed` (the closed text) and `p_visitor` (the daily keyed digest of the address).
   It never takes a readable text or the address.
-- The database keeps only the sealed text and the digest. An hourly database task deletes reports after
-  30 days and digests after one day. Applied 2026-12-23.
+- The database keeps only the sealed text and the digest. An hourly database task deletes a report 30 days
+  after it is settled (published or dismissed), and at most 90 days after it arrives; digests are deleted after
+  one day. The owner settles reports with `private.settle_tip`, and the inbox reads them with `private.tip_inbox`.
+  Applied 2026-12-23. See [[decisions/ADR-0025-owner-inbox]].
 - The sealing is described in [[decisions/ADR-0015-reports-closed-in-the-browser]].
 
 ## Rules

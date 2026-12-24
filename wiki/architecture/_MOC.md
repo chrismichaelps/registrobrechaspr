@@ -17,6 +17,7 @@ below it. There are no cycles.
 | 0 | Constants | `Constants/` | paths, limits, codes, cache policies |
 | 1 | Utils, Assistant | `Utils/`, `Assistant/` | pure helpers: text, time, normalization; the question words and the classifier |
 | 2 | Domain | `Domain/` | records and sums of the business, `Problem` |
+| 2b | Validation | `Validation/` | checks of form fields and sealed reports before a service reads them (Check, Question, Tip) |
 | 3 | Config | `Config/` | settings read from the environment and validated |
 | 4 | Api | `Api/` (Gateway, Registry) | HTTPS clients for the database functions |
 | 5 | Services | `Services/` (Runtime, Registry, Tips) | use cases: pages, catalogs, tip intake |
@@ -33,8 +34,8 @@ rules. It moves typed values over HTTPS and maps failures to `Problem`.
 1. A route reaches the router in `Web/`.
 2. A handler turns the request into a mediator message.
 3. The pipeline logs the message and raises alarms for faults and unavailable dependencies, then
-   calls a service. It does not validate or guard. Form validation is in `Services/Tips`, and again
-   in the database function.
+   calls a service. It does not validate or guard. Form fields are checked in `Validation/` before a
+   service reads them, and again in the database function.
 4. The service calls the gateway, which runs one database function.
 5. The result is decoded into a page type.
 6. `View/` produces the HTML and `Web/` adds headers and cache policy. On the way out, the memory keeps
