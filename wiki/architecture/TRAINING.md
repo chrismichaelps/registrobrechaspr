@@ -155,6 +155,32 @@ These papers shaped the design of the question page. They are cited by arXiv ide
   found that answers drift mostly when an early guess is built upon. The design here keeps a short memory and
   says which organization an answer relies on. See [[decisions/ADR-0023-conversation-memory]].
 
+## The document detector
+
+The detector marks the passages of the cited documents that answer a question. It is trained the same way as the
+question model, from the files below.
+
+- `model/data/parrafos.tsv`: 428 hand-written patterns in Spanish and English, with lists, places, and options.
+- `model/src/Corpus.pudu`: makes up to 40 sentences from each pattern, 10,086 in all.
+- `model/src/Fit.pudu`: the regression both trainings share.
+- `model/src/Papers.pudu`: the program.
+- `src/Assistant/Passages.pudu`: reads the sentences the same way in training and on the site.
+- `model/documentos.json`: the trained detector, which the site reads.
+
+Build and run from `model/`:
+
+```
+pudu build src/Papers.pudu --native -o /tmp/documentos
+/tmp/documentos
+```
+
+Results: rehearsal 197 of 208 real sentences; exam 93 of 106 (88 %). In the exam, 32 of the 36 passages pointed
+at were right, and 44 were worth pointing at. A corpus of 22,655 sentences did worse (88 of 106) and was not used.
+
+Limits: the exam sentences come from the same eight documents, and the same author labelled them and wrote the
+patterns. Other documents may do worse. The rehearsal and exam sentences are in the private `data/documentos/`,
+not in the repository. See [[decisions/ADR-0026-documents-read-as-they-open]].
+
 ## Referenced by
 
 [[architecture/_MOC]] · [[00-INDEX]] · [[decisions/ADR-0012-records-not-generated-text]] · [[decisions/ADR-0014-assistant-over-every-page]] · [[decisions/ADR-0023-conversation-memory]]

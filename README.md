@@ -112,6 +112,8 @@ and not adopted; see [wiki/decisions/ADR-0019-joint-embedding-training.md](wiki/
 (1200 by 630 JPEG, each under 80 KB) into `public/assets/brand/`. Every asset address carries `?v=`; raise
 `ASSET_VERSION` in `src/Constants/App.pudu` when those files change.
 
+`python3 scripts/documentos.py fetch` and `python3 scripts/documentos.py read` prepare the cited documents (needs pdftotext, pdftoppm and cwebp).
+
 ## Search Console
 
 1. Publish the site on a public https domain.

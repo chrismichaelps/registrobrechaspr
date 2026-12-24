@@ -34,6 +34,7 @@ date: 2026-12-23
 | [[decisions/ADR-0023-conversation-memory]] | The assistant keeps a short structured memory of the conversation, not the transcript | ACCEPTED |
 | [[decisions/ADR-0024-form-validation]] | Form fields are checked by the Pudu validation library in a Validation layer | ACCEPTED |
 | [[decisions/ADR-0025-owner-inbox]] | The owner reads reports with a local program, and is told by mail from the database | ACCEPTED |
+| [[decisions/ADR-0026-documents-read-as-they-open]] | The cited documents open as page pictures, with the passages marked | ACCEPTED |
 
 ## Referenced by
 
