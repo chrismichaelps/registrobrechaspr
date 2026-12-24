@@ -1,0 +1,57 @@
+/** @App.Pipeline.Behaviors — what every message passes through */
+module App.Pipeline
+
+import Domain.Problem as Problem
+import PuduLangLog.Logger as Logger
+import PuduLangLog.Value as Value
+import PuduLangMediator.Behaviors.Logging as Recording
+import PuduLangMediator.Context as Context
+import PuduLangMediator.Message as Message
+import PuduLangMediator as Messaging
+import PuduLangMediator.Open as Open
+import PuduLangMediator.Registration as Registration
+
+/// The event written for a fault of the application rather than an answer to the visitor.
+export const FAULT: Str = "\{MessageName\} failed unexpectedly: \{Failure\}"
+
+/// The event written when the database could not answer.
+export const UPSTREAM: Str = "\{MessageName\} could not reach a dependency: \{Reason\}"
+
+/** @App.Pipeline.Alarm — reports faults as errors and unreachable dependencies as warnings */
+type Alarm = { logger: Logger.Logger }
+
+impl Open.ExceptionAction for Alarm {
+  /// Writes an error for a crash or a missing route, and a warning for an unavailable dependency.
+  fn onFailure[Q, E](self: &Self, request: &Q, failure: &Messaging.Failure[E], info: &Message.Info, context: Context.Context) -> () {
+    if isFault(failure) {
+      self.logger.error(FAULT, [Value.text(info.name), Value.text(Messaging.describe(failure))])
+    } else if Messaging.describe(failure).contains("Unavailable") {
+      self.logger.warning(UPSTREAM, [Value.text(info.name), Value.text(Messaging.describe(failure))])
+    }
+  }
+}
+
+/// Whether a failure is a fault of the application rather than an answer.
+export fn isFault[E](failure: &Messaging.Failure[E]) -> Bool {
+  match failure {
+    case Messaging.Crashed(_) => true
+    case Messaging.Unhandled(_) => true
+    case Messaging.Mismatched(_) => true
+    case Messaging.Aggregate(parts) => parts.filter(|part: Messaging.Failure[E]| isFault(&part)).length() > 0
+    case _ => false
+  }
+}
+
+/// The registrations every mediator starts with: the recorder outermost, then the alarm.
+export fn registrations(messages: &Logger.Logger) -> Array[Registration.Registration] {
+  [Registration.openBehavior(Recording.of(*messages)), Registration.openExceptionAction(Alarm{logger: *messages})]
+}
+
+/// The problem a mediator failure stands for, so every page answers failures the same way.
+export fn problemOf(failure: &Messaging.Failure[Problem.Problem]) -> Problem.Problem {
+  match failure {
+    case Messaging.Raised(problem) => problem
+    case Messaging.Cancelled(_) => Problem.Unavailable("cancelled")
+    case other => Problem.Unavailable(Messaging.describe(&other))
+  }
+}

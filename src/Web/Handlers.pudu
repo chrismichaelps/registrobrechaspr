@@ -1,0 +1,399 @@
+/** @Web.Handlers.Pages — every page and document of the site */
+module Web.Handlers
+
+import Std.Html.Build {Building}
+import Std.Http as Http
+import Std.Http.Server.Route as Route
+import Std.Option as Option
+import Std.Result as Result
+import Std.Time as Time
+import App.Assembly as Assembly
+import App.Messages as Messages
+import App.Pipeline as Pipeline
+import Assistant.Words as Words
+import Constants.Http as HttpConstants
+import Constants.Limits as Limits
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Country as Country
+import Domain.Deadline as Deadline
+import Domain.Filters as Filters
+import Domain.Inquiry as Inquiry
+import Domain.Problem as Problem
+import Domain.Question as Question
+import Domain.Registry as Registry
+import Domain.Tip as Tip
+import Domain.Vocabulary as Vocabulary
+import Feeds.Crawl as Crawl
+import Feeds.Factory as Feeds
+import Locale.Catalogue as Catalogue
+import PuduLangMediator.Mediator as Mediator
+import Services.Tips as Tips
+import Utils.Query as Query
+import Utils.Text as Text
+import View.Components.Organizations as Tiles
+import View.Embeds as Embeds
+import View.Family as Family
+import View.Guidance as Guidance
+import View.Links as Links
+import View.Pages.Abroad as Abroad
+import View.Pages.Ask as AskPage
+import View.Pages.CaseDetail as CaseDetail
+import View.Pages.Cases as CasesPage
+import View.Pages.Deadlines as Deadlines
+import View.Pages.Gallery as Gallery
+import View.Pages.Guides as Guides
+import View.Pages.Home as Home
+import View.Pages.Inquiry as InquiryPage
+import View.Pages.Offline as Offline
+import View.Pages.Organizations as Organizations
+import View.Pages.Plan as PlanPage
+import View.Pages.Reader as Reader
+import View.Pages.Reports as Reports
+import View.Pages.Research as Research
+import View.Pages.States as States
+import View.Pages.Texts as Texts
+import View.Pages.Tip as TipPage
+import Web.Contracts as Contracts
+import Web.Respond as Respond
+
+/// Sends a message through the mediator and answers its value or problem.
+fn ask[Q, R](app: &Assembly.App, kind: &Messages.Asks[Q, R], message: Q) -> Problem.Answer[R] {
+  Result.mapErr(Mediator.send(&app.mediator, kind, message), |failure| Pipeline.problemOf(&failure))
+}
+
+/// A handler answering a value as a page, or its problem.
+fn shown[R](app: &Assembly.App, request: &Route.Request, answer: Problem.Answer[R], view: Contracts.Showing[R]) -> Http.Response {
+  match answer {
+    case Ok(value) => view(value)
+    case Err(problem) => Respond.problem(app, request.path, &problem)
+  }
+}
+
+/// A query parameter, or nothing.
+fn query(request: &Route.Request, name: Str) -> Str { Option.unwrapOr(Route.queryParam(request, name), "") }
+
+/// The slug a path names, or nothing when it is not well formed.
+fn slugOf(request: &Route.Request) -> Str { Filters.slug(Option.unwrapOr(Route.param(request, "slug"), "")) }
+
+/// The route of a page that depends on nothing but the application.
+fn still(app: &Assembly.App, path: Str, render: Contracts.StillPage) -> Route.Route {
+  on(app, path, |held: &Assembly.App, _request: &Route.Request| Respond.page(held, &render(held.runtime.siteUrl)))
+}
+
+/// The route of a page built from one reading of the registry.
+fn reading[R](app: &Assembly.App, path: Str, kind: &Messages.Asks[(), R], render: Contracts.PageOf[R]) -> Route.Route {
+  let wanted = *kind
+  on(app, path, |held: &Assembly.App, request: &Route.Request| shown(held, request, ask(held, &wanted, ()), |value: R| Respond.page(held, &render(held.runtime.siteUrl, &value))))
+}
+
+/// The route that answers reads of a path.
+fn on(app: &Assembly.App, path: Str, answer: Contracts.Answering) -> Route.Route { Route.get(addressed(app, path), understood(app, answer)) }
+
+/// The route that answers what is posted to a path.
+fn posted(app: &Assembly.App, path: Str, answer: Contracts.Answering) -> Route.Route { Route.post(addressed(app, path), understood(app, answer)) }
+
+/// The address of a page in the language of the application.
+fn addressed(app: &Assembly.App, path: Str) -> Str { if Catalogue.isOriginal(&app.runtime.catalogue) { path } else { Links.told(path) } }
+
+/// An answer that always sees the original address of its page. One written another way moves to its own.
+fn understood(app: &Assembly.App, answer: Contracts.Answering) -> Contracts.Replying {
+  let held = *app
+  if Catalogue.isOriginal(&held.runtime.catalogue) { return |request: Route.Request| answer(&held, &request) }
+  |request: Route.Request| {
+    let path = Option.unwrapOr(Links.counterpart(request.path), request.path)
+    if Links.told(path) != request.path { return Respond.moved(&held, path) }
+    let parts = path.split("/")
+    answer(&held, &Route.Request{..request, path: path, params: request.params.insert("slug", parts[parts.length() - 1])})
+  }
+}
+
+/// Every route of an application. The documents have no language, so only the original one answers them.
+export fn routes(app: &Assembly.App) -> Array[Route.Route] { if Catalogue.isOriginal(&app.runtime.catalogue) { pages(app).concat(documents(app)) } else { pages(app) } }
+
+/// The pages, which exist in every language.
+fn pages(app: &Assembly.App) -> Array[Route.Route] {
+  let held = *app
+  [
+    reading(&held, Routes.HOME, &held.kinds.home, Home.render),
+    on(&held, Routes.BREACHES, listing(Case.BREACH)),
+    on(&held, Routes.INCIDENTS, listing(Case.INCIDENT)),
+    on(&held, Routes.BREACH, detail),
+    on(&held, Routes.INCIDENT, detail),
+    on(&held, Routes.ORGANIZATIONS, directory),
+    on(&held, Routes.ORGANIZATION, organization),
+    still(&held, Routes.FOLLOWING, Organizations.following),
+    on(&held, Routes.FOLLOWED, everyone),
+    on(&held, Routes.SUGGEST, suggest),
+    on(&held, Routes.ASK, question),
+    reading(&held, Routes.PROVIDERS, &held.kinds.providers, Reports.providers),
+    reading(&held, Routes.SANCTIONS, &held.kinds.sanctions, Reports.sanctions),
+    reading(&held, Routes.THREATS, &held.kinds.threats, Reports.threats),
+    reading(&held, Routes.STATISTICS, &held.kinds.statistics, Reports.statistics),
+    on(&held, Routes.COUNTRY, country),
+    on(&held, Routes.SIGNER, signer),
+    on(&held, Routes.STATE, state),
+    reading(&held, Routes.SOURCES, &held.kinds.library, Texts.sources),
+    still(&held, Routes.GUIDES, Guides.index),
+    on(&held, Routes.GUIDE, guide),
+    on(&held, Routes.PLAN, plan),
+    on(&held, Routes.DEADLINES, deadlines),
+    still(&held, Routes.READER, Reader.render),
+    still(&held, Routes.ABROAD, Abroad.render),
+    still(&held, Routes.OFFLINE, Offline.render),
+    still(&held, Routes.MANIFESTO, Texts.manifesto),
+    still(&held, Routes.CRITERIA, Texts.criteria),
+    still(&held, Routes.LEGAL, Texts.legal),
+    still(&held, Routes.RESEARCH, Research.render),
+    still(&held, Routes.GLOSSARY, Texts.glossary),
+    still(&held, Routes.ACCESSIBILITY, Texts.accessibility),
+    still(&held, Routes.DATA, Texts.data),
+    still(&held, Routes.EMBEDS, Gallery.render),
+    on(&held, Routes.EMBED, embed),
+    on(&held, Routes.TIP, tipForm),
+    posted(&held, Routes.TIP, tip)
+  ]
+}
+
+/// What is read by machines, and the addresses people guess.
+fn documents(app: &Assembly.App) -> Array[Route.Route] {
+  let held = *app
+  let site = app.runtime.siteUrl
+  [
+    on(&held, Routes.ORGANIZATION_FEED, organizationFeed),
+    on(&held, Routes.STATE_CSV, stateTable),
+    on(&held, Routes.COUNTRY_CSV, countryTable),
+    on(&held, Routes.DATA_CSV, feed(Feeds.Table)),
+    on(&held, Routes.DATA_JSON, feed(Feeds.Document)),
+    on(&held, Routes.FEED, feed(Feeds.News)),
+    on(&held, Routes.SITEMAP, sitemap),
+    on(&held, Routes.ROBOTS, fixed(HttpConstants.TEXT, Crawl.robots(site))),
+    on(&held, Routes.MANIFEST, fixed(HttpConstants.MANIFEST, Crawl.manifest())),
+    on(&held, Routes.HEALTH, health)
+  ].concat(ownership(&held)).concat(Routes.GUESSED.map(|alias: Routes.Alias| on(&held, alias.guess, moving(alias.page))))
+}
+
+/// The file that proves to a search engine who runs the site, when one is configured.
+fn ownership(app: &Assembly.App) -> Array[Route.Route] {
+  let file = app.runtime.ownershipFile
+  if file.isEmpty() { [] } else { [on(app, "/" + file, fixed(HttpConstants.HTML, "google-site-verification: " + file))] }
+}
+
+/// Answers with a document that never changes while the server runs.
+fn fixed(contentType: Str, body: Str) -> Contracts.Answering { |_app: &Assembly.App, _request: &Route.Request| Respond.document(contentType, body) }
+
+/// Sends a guessed address to the page that answers it.
+fn moving(page: Str) -> Contracts.Answering { |app: &Assembly.App, _request: &Route.Request| Respond.moved(app, page) }
+
+/// Says the server is up.
+fn health(_app: &Assembly.App, _request: &Route.Request) -> Http.Response { Respond.answer(200, HttpConstants.TEXT, "ok", HttpConstants.CACHE_NONE) }
+
+/// One organization.
+fn organization(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  shown(app, request, bySlug(app, &app.kinds.organization, slugOf(request)), |profile: Registry.Profile| Respond.page(app, &Organizations.render(app.runtime.siteUrl, &profile)))
+}
+
+/// The whole country, with what a search finds in any state.
+fn country(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let site = app.runtime.siteUrl
+  let asked = Filters.everywhere(|name: Str| query(request, name))
+  let chosen = Filters.slug(query(request, "estado"))
+  if !chosen.isEmpty() { return Respond.sent(addressed(app, Links.state(chosen))) }
+  shown(app, request, ask(app, &app.kinds.country, ()), |whole: Country.Country| {
+      let measure = Country.measureOf(query(request, "medida"))
+      if asked.query.isEmpty() { return Respond.page(app, &States.index(site, &asked, &measure, &whole, &Result.unwrapOr(ask(app, &app.kinds.signers, ()), []), &None)) }
+      shown(app, request, ask(app, &app.kinds.everywhere, asked), |found: Country.Found| Respond.page(app, &States.index(site, &asked, &measure, &whole, &[], &Some(found))))
+    })
+}
+
+/// The page of the state a two-letter code stands for, or nothing.
+fn abbreviated(app: &Assembly.App, code: Str) -> Option[Str] {
+  let known = Result.unwrapOr(Result.map(ask(app, &app.kinds.country, ()), |whole: Country.Country| whole.states), [])
+  Option.map(Option.fromArray(&known.filter(|found: Country.State| found.code == code.toUpper())), |found: Country.State| Links.state(found.slug))
+}
+
+/// The reports signed with one name.
+fn signer(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  shown(app, request, bySlug(app, &app.kinds.signer, slugOf(request)), |found: Country.Profile| Respond.page(app, &States.signer(app.runtime.siteUrl, &found)))
+}
+
+/// The reports of every state as a table.
+fn countryTable(app: &Assembly.App, request: &Route.Request) -> Http.Response { shown(app, request, ask(app, &app.kinds.table, ""), |found: Country.Export| Respond.file(&Feeds.reports("estados-unidos", &found))) }
+
+/// The reports of one state as a table.
+fn stateTable(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let slug = slugOf(request)
+  shown(app, request, bySlug(app, &app.kinds.table, slug), |found: Country.Export| Respond.file(&Feeds.reports(slug, &found)))
+}
+
+/// A chart for other sites.
+fn embed(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  match Embeds.find(slugOf(request)) {
+    case Some(chart) => shown(app, request, ask(app, &app.kinds.statistics, ()), |report: Registry.Report| Respond.embedded(app, &Embeds.render(app.runtime.siteUrl, &chart, &report)))
+    case None => Respond.problem(app, request.path, &Problem.Missing)
+  }
+}
+
+/// The reports of one state. Those of Puerto Rico are the registry itself.
+fn state(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let written = Option.unwrapOr(Route.param(request, "slug"), "")
+  let slug = Filters.slug(written.toLower())
+  if slug.length() == 2 { if let Some(page) = abbreviated(app, slug) { return Respond.moved(app, page) } }
+  if slug != written && !slug.isEmpty() { return Respond.moved(app, Links.state(slug)) }
+  if slug == "puerto-rico" { return Respond.moved(app, Routes.BREACHES) }
+  if slug.isEmpty() { return Respond.problem(app, request.path, &Problem.Missing) }
+  let asked = Filters.reports(slug, |name: Str| query(request, name))
+  shown(app, request, ask(app, &app.kinds.state, asked), |found: Country.Detail| Respond.page(app, &States.render(app.runtime.siteUrl, &asked, &found)))
+}
+
+/// The form for a tip, about an organization when the link names one.
+fn tipForm(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  Respond.page(app, &TipPage.render(app.runtime.siteUrl, app.runtime.reportKey, query(request, "organizacion").take(Limits.TIP_ORGANIZATION_MAX), &None))
+}
+
+/// Every address, for crawlers.
+fn sitemap(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  shown(app, request, ask(app, &app.kinds.sitemap, ()), |index: Registry.Index| shown(app, request, ask(app, &app.kinds.country, ()), |whole: Country.Country| Respond.document(HttpConstants.XML, Crawl.sitemap(app.runtime.siteUrl, &index, &whole, &Result.unwrapOr(ask(app, &app.kinds.signers, ()), [])))))
+}
+
+/// A record by its slug; a malformed one is missing without asking the database.
+fn bySlug[R](app: &Assembly.App, kind: &Messages.Asks[Str, R], slug: Str) -> Problem.Answer[R] {
+  if slug.isEmpty() { Err(Problem.Missing) } else { ask(app, kind, slug) }
+}
+
+/// A listing of breaches or incidents.
+fn listing(record: Str) -> Contracts.Answering {
+  |app: &Assembly.App, request: &Route.Request| {
+    let asked = Filters.cases(record, |name: Str| query(request, name))
+    let filters = Filters.Cases{..asked, query: Vocabulary.plain(asked.query)}
+    shown(app, request, ask(app, &app.kinds.cases, Messages.Listing{filters: filters, limit: Limits.PAGE_SIZE}), |found: Case.Page| Respond.page(app, &CasesPage.render(app.runtime.siteUrl, &asked, &found, &elsewhere(app, &filters, &found))))
+  }
+}
+
+/// What a search that found nothing finds among the other kind of record.
+fn elsewhere(app: &Assembly.App, asked: &Filters.Cases, found: &Case.Page) -> Array[Case.Card] {
+  if asked.query.isEmpty() || (found.total > 0 && !found.near) { return [] }
+  let other = Filters.Cases{record: if asked.record == Case.BREACH { Case.INCIDENT } else { Case.BREACH }, query: asked.query, year: "", risk: "", sector: "", cause: "", repeated: false, after: ""}
+  match ask(app, &app.kinds.cases, Messages.Listing{filters: other, limit: Limits.PAGE_SIZE}) {
+    case Ok(page) => if page.near { [] } else { page.items }
+    case Err(_) => []
+  }
+}
+
+/// A case; one reached under the wrong address moves to its own.
+fn detail(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  shown(app, request, bySlug(app, &app.kinds.detail, slugOf(request)), |found: Case.Detail| {
+      let address = Links.caseOf(&found.card)
+      if request.path == address { Respond.page(app, &CaseDetail.render(app.runtime.siteUrl, &found)) } else { Respond.moved(app, address) }
+    })
+}
+
+/// The directory of organizations.
+fn directory(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let asked = Filters.organizations(|name: Str| query(request, name))
+  shown(app, request, ask(app, &app.kinds.organizations, asked), |found: Registry.Directory| Respond.page(app, &Organizations.index(app.runtime.siteUrl, &asked, &found)))
+}
+
+/// A question to the registry. Its answer is not kept anywhere: a question may say something about who asks. One written in
+/// the other language goes to the assistant that understands it better.
+fn question(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let text = Text.collapse(query(request, "q")).take(Limits.QUESTION_MAX)
+  let memory = Question.remembered(|name: Str| query(request, name))
+  let sent = |path: Str| Respond.sent(path + Query.render(&[Query.Param{name: "q", value: text}].concat(Question.params(&memory))))
+  let tongue = Inquiry.tongue(&Words.split(text))
+  let year = Deadline.today(Time.toMillis(&Time.currentInstant())).year
+  if !Catalogue.isOriginal(&app.runtime.catalogue) { return if tongue == Inquiry.InSpanish { sent(Routes.ASK) } else { inquiry(app, request, text, memory, year) } }
+  if tongue == Inquiry.InEnglish { return sent(Routes.ENGLISH_ASK) }
+  let exam = AskPage.Exam{asked: app.runtime.model.asked, right: app.runtime.model.right}
+  if text.isEmpty() { return Respond.page(app, &AskPage.opening(app.runtime.siteUrl, &introduced(app, memory.about), exam)) }
+  shown(app, request, ask(app, &app.kinds.question, Question.Asked{text: text, memory: memory, year: year}), |read: Array[Question.Reading]| Respond.uncached(app, 200, &AskPage.answered(app.runtime.siteUrl, &read, exam)))
+}
+
+/// A question in English.
+fn inquiry(app: &Assembly.App, request: &Route.Request, text: Str, memory: Question.Memory, year: Int) -> Http.Response {
+  if text.isEmpty() { return Respond.page(app, &InquiryPage.opening(app.runtime.siteUrl, &memory)) }
+  shown(app, request, ask(app, &app.kinds.inquiry, Inquiry.Asked{text: text, memory: memory, year: year}), |read: Inquiry.Reading| Respond.uncached(app, 200, &InquiryPage.answered(app.runtime.siteUrl, &read)))
+}
+
+/// The organization a conversation opens with, when it has a case to talk about.
+fn introduced(app: &Assembly.App, slug: Str) -> Option[Question.Subject] {
+  match bySlug(app, &app.kinds.organization, slug) {
+    case Ok(profile) => if profile.card.breaches + profile.card.incidents > 0 { Some(Question.Subject{slug: slug, name: profile.card.name}) } else { None }
+    case Err(_) => None
+  }
+}
+
+/// Organizations offered while typing, as a list the script places under the field.
+fn suggest(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let typed = Filters.search(query(request, "q")).take(60)
+  if typed.length() < 2 { return Respond.fragment(app, &Tiles.suggestions("", &[]).html(), HttpConstants.CACHE_NONE) }
+  shown(app, request, ask(app, &app.kinds.suggest, typed), |cards: Array[Registry.OrganizationCard]| Respond.fragment(app, &Tiles.suggestions(typed, &cards).html(), HttpConstants.CACHE_PAGE))
+}
+
+/// Every organization, the same for everyone. The browser keeps the followed ones and never says which.
+fn everyone(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  shown(app, request, ask(app, &app.kinds.everyone, ()), |cards: Array[Registry.OrganizationCard]| Respond.fragment(app, &Tiles.grid(&cards).html(), HttpConstants.CACHE_PAGE))
+}
+
+/// One guide.
+fn guide(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  match Guidance.find(slugOf(request)) {
+    case Some(found) => Respond.page(app, &Guides.render(app.runtime.siteUrl, &found))
+    case None => Respond.problem(app, request.path, &Problem.Missing)
+  }
+}
+
+/// The deadlines, and the dates they fall on when a day is given. Those count from today, so they are not kept.
+fn deadlines(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let asked = Deadline.Asked{body: Deadline.bodyOf(query(request, "entidad")), home: Deadline.homeOf(query(request, "residencia")), day: query(request, "desde").trim().take(10)}
+  let page = Deadlines.render(app.runtime.siteUrl, &asked, Deadline.today(Time.toMillis(&Time.currentInstant())))
+  if asked.day.isEmpty() && asked.home == Deadline.PUERTO_RICO { Respond.page(app, &page) } else { Respond.uncached(app, 200, &page) }
+}
+
+/// A plan of steps for the data chosen. What someone lost is not kept anywhere.
+fn plan(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let chosen = Guidance.all().filter(|found: Guidance.Guide| !query(request, found.slug).isEmpty())
+  let page = PlanPage.render(app.runtime.siteUrl, &Family.find(query(request, "para")), &chosen)
+  if chosen.isEmpty() { Respond.page(app, &page) } else { Respond.uncached(app, 200, &page) }
+}
+
+/// The news feed of one organization: its breaches and incidents, the newest first.
+fn organizationFeed(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  shown(app, request, bySlug(app, &app.kinds.organization, slugOf(request)), |profile: Registry.Profile| shown(app, request, ask(app, &app.kinds.exported, ()), |cases: Array[Case.Exported]| {
+        let own = cases.filter(|found: Case.Exported| found.card.organizationSlug == profile.card.slug).sortBy(|left: Case.Exported, right: Case.Exported| right.card.reportedOn < left.card.reportedOn)
+        let made = Feeds.ofOrganization(app.runtime.siteUrl, profile.card.slug, profile.card.name, &own)
+        Respond.document(made.contentType, made.body)
+      }))
+}
+
+/// The registry in one format. The news feed holds only the newest breaches.
+fn feed(kind: Feeds.Kind) -> Contracts.Answering {
+  |app: &Assembly.App, request: &Route.Request| shown(app, request, ask(app, &app.kinds.exported, ()), |cases: Array[Case.Exported]| {
+      let chosen = if kind == Feeds.News { newest(&cases) } else { cases }
+      Respond.file(&Feeds.make(&kind, app.runtime.siteUrl, &chosen))
+    })
+}
+
+/// The newest breaches first.
+fn newest(cases: &Array[Case.Exported]) -> Array[Case.Exported] {
+  let breaches = cases.filter(|found: Case.Exported| Case.isBreach(&found.card)).sortBy(|left: Case.Exported, right: Case.Exported| right.card.reportedOn < left.card.reportedOn)
+  breaches.slice(0, if breaches.length() < Limits.FEED_SIZE { breaches.length() } else { Limits.FEED_SIZE })
+}
+
+/// The address the nearest proxy saw. Earlier entries are written by the sender, so they are not believed.
+export fn sender(forwarded: &Str) -> Str { Option.unwrapOr(Option.fromArray(&forwarded.split(",").reverse()), "").trim() }
+
+/// A posted tip. A browser posting from another site is refused.
+fn tip(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let site = app.runtime.siteUrl
+  if let Some(origin) = Route.header(request, "origin") {
+    if origin != site { return Respond.problem(app, request.path, &Problem.Invalid) }
+  }
+  let fields = Route.fieldsOf(request)
+  let read = |name: Str| Option.unwrapOr(fields.get(name), "").trim()
+  let address = sender(&Option.unwrapOr(Route.header(request, "x-forwarded-for"), request.peer))
+  match ask(app, &app.kinds.tip, Tips.Sending{tip: Tip.Tip{sealed: read("sello"), trap: read("pagina")}, address: address, now: Time.toMillis(&Time.currentInstant())}) {
+    case Ok(_) => Respond.uncached(app, 200, &TipPage.thanks(site))
+    case Err(problem) => Respond.uncached(app, Problem.status(&problem), &TipPage.render(site, app.runtime.reportKey, "", &Some(problem)))
+  }
+}

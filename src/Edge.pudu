@@ -1,0 +1,95 @@
+/** @Edge.Program.Entry — the site inside an edge host: one request in, one answer out
+ *
+ * The host has the network and this program does not. A reading whose answer is not at hand is written down;
+ * the host fetches what was written down and runs the program again with it.
+ */
+
+module Edge
+
+import Std.Http as Http
+import Std.Http.Server.Route as Route
+import Std.Io as Io
+import Std.Json as Json
+import Std.Option as Option
+import Std.Result as Result
+import Std.Sync as Sync
+import Api.Supabase.Gateway as Gateway
+import App.Assembly as Assembly
+import App.Logging as Logging
+import Assistant.Model as Model
+import Config.Digest as Digest
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Problem as Problem
+import Services.Runtime as Runtime
+import View.Links as Links
+import Web.Router as Router
+
+/// The file the host answers with the request and the answers it has.
+const REQUEST: Str = "request"
+/// Lines of the file before the answers: the request, its headers, and its body.
+const PREAMBLE: Int = 3
+/// What a reading without an answer yet is told.
+const PENDING: Str = "pending"
+
+/** @Edge.Program.Site — what the host knows of the site */
+type Site = { method: Str, target: Str, peer: Str, siteUrl: Str, digestKey: Str, reportKey: Str }
+
+/// Answers the request of the file. A malformed one is refused with a status of 2.
+fn main() -> Int {
+  let Ok(text) = Io.read(REQUEST) else { return 2 }
+  let lines = text.split("\n")
+  if lines.length() < PREAMBLE { return 2 }
+  let parts = lines[0].split("\t")
+  if parts.length() != 6 { return 2 }
+  let site = Site{method: parts[0], target: parts[1], peer: parts[2], siteUrl: parts[3], digestKey: parts[4], reportKey: parts[5]}
+  let wanted: Sync.Cell[Array[Str]] = Sync.cell([])
+  let Ok(app) = assembled(&site, Gateway.Gateway{carry: carrier(&lines.slice(PREAMBLE, lines.length()), wanted)}) else { return 2 }
+  let message = Http.Request{..Http.request(Http.methodFrom(site.method), site.target), headers: headers(lines[1]), body: lines[2]}
+  let response = Route.dispatch(&Router.routes(&[app]), Route.Request{message: message, path: Route.pathOf(site.target), params: mapOf([]), query: Route.queryOf(site.target), peer: site.peer})
+  let missing = Result.unwrapOr(Sync.get(&wanted), [])
+  let _said = Io.writeLine(if missing.isEmpty() { answered(&response) } else { "0\n" + missing.join("\n") })
+  0
+}
+
+/// The application over the answers at hand, in the language of the address. The question model is read only where questions are answered.
+fn assembled(site: &Site, gateway: Gateway.Gateway) -> Result[Assembly.App, Str] {
+  let key = Digest.bytes(site.digestKey)?
+  let model = if Route.pathOf(site.target) == Routes.ASK { Runtime.learned(App.QUESTION_MODEL)? } else { Model.NOTHING }
+  let runtime = Runtime.Runtime{..Runtime.over(gateway, key, site.siteUrl, model), reportKey: site.reportKey}
+  let told = if Links.isEnglish(Route.pathOf(site.target)) { Runtime.speaking(&runtime, Runtime.messages(App.ENGLISH)?) } else { runtime }
+  Assembly.assemble(&told, &Logging.quiet())
+}
+
+/// Answers a call from the lines at hand, or writes it down.
+fn carrier(lines: &Array[Str], wanted: Sync.Cell[Array[Str]]) -> Gateway.Carrier {
+  let known = mapOf(lines.map(|line: Str| line.split("\t")).filter(|fields: Array[Str]| fields.length() == 4).map(|fields: Array[Str]| (fields[0] + "\t" + fields[1], (fields[2], fields[3]))))
+  |asked: Gateway.Call| {
+    let name = asked.function + "\t" + Json.encode(&asked.arguments)
+    match known.get(name) {
+      case Some(found) => answer(found[0], found[1])
+      case None => {
+        let _kept = Sync.set(&wanted, Result.unwrapOr(Sync.get(&wanted), []).push(name))
+        Err(Problem.Unavailable(PENDING))
+      }
+    }
+  }
+}
+
+/// What the database said, as a document or as the problem it names.
+fn answer(status: Str, body: Str) -> Problem.Answer[Json.Json] {
+  let document = Option.unwrapOr(Result.toOption(Json.decode(body)), Json.Null)
+  let code = Option.unwrapOr(status.toInt(), 0)
+  if code >= 200 && code < 300 { Ok(document) } else { Err(Gateway.failure(&document, code)) }
+}
+
+/// Header fields written as name, value, name, value.
+fn headers(line: Str) -> Array[(Str, Str)] {
+  let fields = line.split("\t")
+  var found: Array[(Str, Str)] = []
+  for i in 0..(fields.length() / 2) { found = found.push((fields[i * 2], fields[i * 2 + 1])) }
+  found
+}
+
+/// A finished answer: its status, its header fields, an empty line, and its body.
+fn answered(response: &Http.Response) -> Str { show(response.status.code) + "\n" + response.headers.map(|field: (Str, Str)| field[0] + "\t" + field[1]).join("\n") + "\n\n" + response.body }

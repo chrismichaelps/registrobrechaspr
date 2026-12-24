@@ -1,0 +1,40 @@
+/** @Web.Static.Files — the public folder, and nothing outside it */
+module Web.Static
+
+import Std.Http as Http
+import Std.Http.Server.Reply as Reply
+import Std.Http.Server.Route as Route
+import Std.Io as Io
+import Std.Option as Option
+import Std.Text as StdText
+import Constants.Http as HttpConstants
+import Constants.Routes as Routes
+
+/// Media types by extension. A file of any other type is not served.
+const TYPES: Map[Str, Str] = mapOf([
+    ("css", "text/css; charset=utf-8"), ("js", "text/javascript; charset=utf-8"), ("svg", "image/svg+xml"), ("png", "image/png"),
+    ("webp", "image/webp"), ("jpg", "image/jpeg"), ("ico", "image/x-icon"), ("woff2", "font/woff2"), ("txt", "text/plain; charset=utf-8")
+  ])
+
+/// Characters a served path may hold; anything else, percent signs included, is refused.
+const PATH_CHARS: Str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./"
+
+/// Whether a path names a file of the public folder.
+export fn isServed(path: Str) -> Bool {
+  (path.startsWith(Routes.ASSETS_PREFIX) || path == Routes.FAVICON || path == Routes.WORKER) && !path.contains("..") && StdText.allChars(path, |c: Char| PATH_CHARS.contains(StdText.singleton(c)))
+}
+
+/// Serves files under `root`; every other request goes on.
+export fn middleware(root: Str) -> Route.Middleware {
+  |request: Route.Request, next: Route.Handler| {
+    if !isServed(request.path) { return next(request) }
+    let kind = TYPES.get(Option.unwrapOr(Option.fromArray(&request.path.split(".").reverse()), ""))
+    match (kind, Io.readAllBytes(root + request.path)) {
+      case (Some(contentType), Ok(bytes)) => {
+        let cache = if request.query.containsKey("v") || request.path.endsWith(".woff2") { HttpConstants.CACHE_IMMUTABLE } else { HttpConstants.CACHE_ASSET }
+        Http.Response{..Reply.bytes(200, contentType, &bytes), headers: [("content-type", contentType), ("cache-control", cache)].concat(HttpConstants.SECURITY_HEADERS)}
+      }
+      case _ => next(request)
+    }
+  }
+}

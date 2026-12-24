@@ -1,0 +1,81 @@
+/** @App.Messages.Vocabulary — every request the application answers */
+module App.Messages
+
+import Domain.Case as Case
+import Domain.Country as Country
+import Domain.Filters as Filters
+import Domain.Inquiry as Inquiry
+import Domain.Problem as Problem
+import Domain.Question as Question
+import Domain.Registry as Registry
+import PuduLangMediator.Request as Request
+import Services.Tips as Tips
+
+/** @App.Messages.Listing — a listing of cases and how many it holds per page */
+export type Listing = { filters: Filters.Cases, limit: Int }
+
+/** @App.Messages.Asks — a kind of request, by what it is asked with and what it answers */
+export type Asks[Q, R] = Request.Kind[Q, R, Problem.Problem]
+
+/** @App.Messages.Kinds — every kind of request, made once and shared by the mediator and the routes */
+export type Kinds = {
+  home: Asks[(), Registry.Home],
+  cases: Asks[Listing, Case.Page],
+  detail: Asks[Str, Case.Detail],
+  organizations: Asks[Filters.Organizations, Registry.Directory],
+  organization: Asks[Str, Registry.Profile],
+  suggest: Asks[Str, Array[Registry.OrganizationCard]],
+  everyone: Asks[(), Array[Registry.OrganizationCard]],
+  providers: Asks[(), Array[Registry.Provider]],
+  sanctions: Asks[(), Registry.Sanctions],
+  threats: Asks[(), Registry.Threats],
+  statistics: Asks[(), Registry.Report],
+  country: Asks[(), Country.Country],
+  state: Asks[Filters.Reports, Country.Detail],
+  everywhere: Asks[Filters.Reports, Country.Found],
+  signer: Asks[Str, Country.Profile],
+  signers: Asks[(), Array[Country.Named]],
+  table: Asks[Str, Country.Export],
+  library: Asks[(), Registry.Library],
+  exported: Asks[(), Array[Case.Exported]],
+  inquiry: Asks[Inquiry.Asked, Inquiry.Reading],
+  sitemap: Asks[(), Registry.Index],
+  question: Asks[Question.Asked, Array[Question.Reading]],
+  tip: Asks[Tips.Sending, ()]
+}
+
+/// Tags grouping kinds for behaviors: pages read, commands change state.
+export const READ: Str = "read"
+export const COMMAND: Str = "command"
+
+/// A kind with its name and tag.
+fn kind[Q, R](name: Str, tag: Str) -> Asks[Q, R] { Request.tagged(&Request.kind(name), [tag]) }
+
+/// Every kind, made once.
+export fn kinds() -> Kinds {
+  Kinds {
+    home: kind("registry.home", READ),
+    cases: kind("registry.cases", READ),
+    detail: kind("registry.case", READ),
+    organizations: kind("registry.organizations", READ),
+    organization: kind("registry.organization", READ),
+    suggest: kind("registry.suggest", READ),
+    everyone: kind("registry.everyone", READ),
+    providers: kind("registry.providers", READ),
+    sanctions: kind("registry.sanctions", READ),
+    threats: kind("registry.threats", READ),
+    statistics: kind("registry.statistics", READ),
+    country: kind("registry.country", READ),
+    state: kind("registry.state", READ),
+    everywhere: kind("registry.everywhere", READ),
+    signer: kind("registry.signer", READ),
+    signers: kind("registry.signers", READ),
+    table: kind("registry.table", READ),
+    library: kind("registry.library", READ),
+    exported: kind("registry.exported", READ),
+    inquiry: kind("registry.inquiry", READ),
+    sitemap: kind("registry.sitemap", READ),
+    question: kind("registry.question", READ),
+    tip: kind("tips.submit", COMMAND)
+  }
+}

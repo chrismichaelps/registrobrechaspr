@@ -1,0 +1,10 @@
+/** @Web.Heads.Asked — requests for the headers alone, which link previews and monitors send */
+module Web.Heads
+
+import Std.Http as Http
+import Std.Http.Server.Route as Route
+
+/// Answers a HEAD as the GET of the same address; the server says its length and leaves the body out.
+export fn middleware() -> Route.Middleware {
+  |request: Route.Request, next: Route.Handler| next(if request.message.method == Http.Head { Route.Request{..request, message: Http.Request{..request.message, method: Http.Get}} } else { request })
+}

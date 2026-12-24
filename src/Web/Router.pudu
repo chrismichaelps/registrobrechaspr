@@ -1,0 +1,23 @@
+/** @Web.Router.Table — every route in every language, and a page for anything else */
+module Web.Router
+
+import Std.Http as Http
+import Std.Http.Server.Route as Route
+import App.Assembly as Assembly
+import Domain.Problem as Problem
+import Locale.Catalogue as Catalogue
+import View.Links as Links
+import Web.Handlers as Handlers
+import Web.Respond as Respond
+
+/// The router of the site, over an application for each language. The first one answers what belongs to none.
+export fn routes(apps: &Array[Assembly.App]) -> Route.Router {
+  let held = *apps
+  Route.withFallback(&Route.routing(&held.reduce(|every: Array[Route.Route], app: Assembly.App| every.concat(Handlers.routes(&app)), [])), |request: Route.Request| missing(&held, request.path))
+}
+
+/// The page for an address nobody answers, in its language.
+fn missing(apps: &Array[Assembly.App], path: Str) -> Http.Response {
+  let own = apps.filter(|app: Assembly.App| Links.isEnglish(path) != Catalogue.isOriginal(&app.runtime.catalogue))
+  Respond.problem(if own.isEmpty() { &apps[0] } else { &own[0] }, path, &Problem.Missing)
+}

@@ -1,0 +1,22 @@
+/** @App.Assembly.Composition — the mediator built once over the runtime */
+module App.Assembly
+
+import App.Handlers.Registry as RegistryHandlers
+import App.Logging as Logging
+import App.Messages as Messages
+import App.Pipeline as Pipeline
+import PuduLangMediator.Mediator as Mediator
+import Services.Runtime as Runtime
+
+/** @App.Assembly.App — the runtime, the mediator, its kinds, and the loggers */
+export type App = { runtime: Runtime.Runtime, mediator: Mediator.Mediator, kinds: Messages.Kinds, logs: Logging.Logs }
+
+/// The application over a runtime, or every registration problem at once.
+export fn assemble(runtime: &Runtime.Runtime, logs: &Logging.Logs) -> Result[App, Str] {
+  let kinds = Messages.kinds()
+  let registrations = Pipeline.registrations(&logs.messages).concat(RegistryHandlers.registrations(&kinds, runtime))
+  match Mediator.build(registrations) {
+    case Ok(mediator) => Ok(App{runtime: *runtime, mediator: mediator, kinds: kinds, logs: *logs})
+    case Err(invalid) => Err(Mediator.explain(&invalid))
+  }
+}

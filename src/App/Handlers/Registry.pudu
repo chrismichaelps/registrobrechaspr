@@ -1,0 +1,55 @@
+/** @App.Handlers.Registry.Registrations — each kind of request bound to its use case */
+module App.Handlers.Registry
+
+import Api.Registry as Api
+import App.Messages as Messages
+import Constants.Supabase as Supabase
+import Domain.Filters as Filters
+import Domain.Inquiry as Inquiry
+import Domain.Problem as Problem
+import Domain.Question as Question
+import PuduLangMediator.Context as Context
+import PuduLangMediator as Messaging
+import PuduLangMediator.Registration as Registration
+import Services.Assistant as Assistant
+import Services.Inquiries as Inquiries
+import Services.Registry as Reader
+import Services.Runtime as Runtime
+import Services.Tips as Tips
+import Utils.Callback as Callback
+
+/// A kind bound to the function that answers it. The readings are written where each type is known:
+/// a closure made inside a generic function does not keep that function's decoder.
+fn answers[Q, R](kind: &Messages.Asks[Q, R], use: Callback.TryMapper[Q, R, Problem.Problem]) -> Registration.Registration {
+  Registration.handler(kind, |asked: Q, _context: Context.Context| Messaging.lift(use(asked)))
+}
+
+/// The handlers of the registry.
+export fn registrations(kinds: &Messages.Kinds, runtime: &Runtime.Runtime) -> Array[Registration.Registration] {
+  let held = *runtime
+  [
+    answers(&kinds.home, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.HOME_PAGE))),
+    answers(&kinds.cases, |asked: Messages.Listing| Reader.read(&held, &Api.cases(&asked.filters, asked.limit))),
+    answers(&kinds.detail, |slug: Str| Reader.read(&held, &Api.bySlug(Supabase.CASE_DETAIL, slug))),
+    answers(&kinds.organizations, |asked: Filters.Organizations| Reader.read(&held, &Api.organizations(&asked))),
+    answers(&kinds.organization, |slug: Str| Reader.read(&held, &Api.bySlug(Supabase.ORGANIZATION_DETAIL, slug))),
+    answers(&kinds.suggest, |query: Str| Reader.read(&held, &Api.suggest(query))),
+    answers(&kinds.everyone, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.EVERY_ORGANIZATION))),
+    answers(&kinds.providers, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.PROVIDERS_PAGE))),
+    answers(&kinds.sanctions, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.SANCTIONS_PAGE))),
+    answers(&kinds.threats, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.THREATS_PAGE))),
+    answers(&kinds.statistics, |_asked: ()| Reader.report(&held)),
+    answers(&kinds.country, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.USA_PAGE))),
+    answers(&kinds.state, |asked: Filters.Reports| Reader.read(&held, &Api.reports(&asked))),
+    answers(&kinds.everywhere, |asked: Filters.Reports| Reader.read(&held, &Api.everywhere(&asked))),
+    answers(&kinds.signer, |slug: Str| Reader.read(&held, &Api.bySlug(Supabase.USA_ORGANIZATION, slug))),
+    answers(&kinds.signers, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.USA_ORGANIZATIONS))),
+    answers(&kinds.table, |state: Str| Reader.read(&held, &Api.table(state))),
+    answers(&kinds.library, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.SOURCES_PAGE))),
+    answers(&kinds.exported, |_asked: ()| Reader.everyCase(&held)),
+    answers(&kinds.inquiry, |asked: Inquiry.Asked| Inquiries.answer(&held, &asked)),
+    answers(&kinds.sitemap, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.SITEMAP_ENTRIES))),
+    answers(&kinds.question, |asked: Question.Asked| Assistant.answer(&held, &asked)),
+    answers(&kinds.tip, |sending: Tips.Sending| Tips.submit(&held, &sending))
+  ]
+}

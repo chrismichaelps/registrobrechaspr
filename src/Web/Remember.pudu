@@ -1,0 +1,47 @@
+/** @Web.Remember.Pages — finished pages kept for a minute, since they are the same for every visitor */
+module Web.Remember
+
+import Std.Http as Http
+import Std.Http.Server.Route as Route
+import Std.Option as Option
+import Std.Result as Result
+import Std.Sync as Sync
+import Std.Time as Time
+import Constants.Http as HttpConstants
+import Constants.Limits as Limits
+import Utils.Callback as Callback
+
+/** @Web.Remember.Kept — a finished answer and when it was made */
+type Kept = { madeAt: Int, response: Http.Response }
+
+/// The cache policies of answers that hold nothing about the visitor.
+const SHARED: Array[Str] = [HttpConstants.CACHE_PAGE, HttpConstants.CACHE_REFERENCE, HttpConstants.CACHE_ASSET, HttpConstants.CACHE_IMMUTABLE]
+
+/// Whether the visitor reads compressed answers: each form is kept apart.
+fn compressed(request: &Route.Request) -> Bool { Option.unwrapOr(Route.header(request, "accept-encoding"), "").toLower().contains("gzip") }
+
+/// Whether an answer may be given to someone else.
+export fn isShared(response: &Http.Response) -> Bool { response.status.code == 200 && SHARED.contains(Option.unwrapOr(Http.header(&response.headers, "cache-control"), "")) }
+
+/// Answers repeated reads of an address from memory, by a clock in milliseconds. A full memory starts again.
+export fn middleware(clock: Callback.Thunk[Int]) -> Route.Middleware {
+  let memory: Sync.Cell[Map[Str, Kept]] = Sync.cell(mapOf([]))
+  |request: Route.Request, next: Route.Handler| {
+    if request.message.method != Http.Get { return next(request) }
+    let address = (if compressed(&request) { "gzip " } else { "" }) + request.message.target
+    let now = clock()
+    if let Some(found) = Result.unwrapOr(Sync.get(&memory), mapOf([])).get(address) {
+      if now - found.madeAt < Limits.FRESH_MILLIS { return found.response }
+    }
+    let response = next(request)
+    if isShared(&response) {
+      let held = Result.unwrapOr(Sync.get(&memory), mapOf([]))
+      let room = if held.size() >= Limits.REMEMBERED_MAX { mapOf([]) } else { held }
+      let _kept = Sync.set(&memory, room.insert(address, Kept{madeAt: now, response: response}))
+    }
+    response
+  }
+}
+
+/// The clock of the running site.
+export fn elapsed() -> Int { Time.elapsed() }

@@ -1,0 +1,77 @@
+/** @Web.Respond.Answers — responses with their headers and cache policy */
+module Web.Respond
+
+import Std.Html as Html
+import Std.Http as Http
+import Std.Http.Server.Reply as Reply
+import App.Assembly as Assembly
+import Constants.Http as HttpConstants
+import Domain.Problem as Problem
+import Feeds.Factory as Feeds
+import Locale.Catalogue as Catalogue
+import View.Links as Links
+import View.Pages.Texts as Texts
+import View.Telling as Telling
+
+/// Characters of a failure's reason kept for the log.
+const REASON_MAX: Int = 380
+
+/// A view in the language of the application.
+fn told(app: &Assembly.App, view: &Html.Html) -> Html.Html { Telling.page(&app.runtime.catalogue, app.runtime.siteUrl, view) }
+
+/// A page, the same for every visitor.
+export fn page(app: &Assembly.App, view: &Html.Html) -> Http.Response { answer(200, HttpConstants.HTML, Html.document(&told(app, view)), HttpConstants.CACHE_PAGE) }
+
+/// A page answered with a status and never stored.
+export fn uncached(app: &Assembly.App, status: Int, view: &Html.Html) -> Http.Response { answer(status, HttpConstants.HTML, Html.document(&told(app, view)), HttpConstants.CACHE_NONE) }
+
+/// A piece of a page, for the script.
+export fn fragment(app: &Assembly.App, view: &Html.Html, cache: Str) -> Http.Response { answer(200, HttpConstants.HTML, Html.render(&told(app, view)), cache) }
+
+/// A document read by machines.
+export fn document(contentType: Str, body: Str) -> Http.Response { answer(200, contentType, body, HttpConstants.CACHE_REFERENCE) }
+
+/// A document kept under a name, when it has one.
+export fn file(made: &Feeds.Feed) -> Http.Response {
+  let response = document(made.contentType, made.body)
+  if made.fileName.isEmpty() { response } else { Http.Response{..response, headers: response.headers.push(("content-disposition", "attachment; filename=\"" + made.fileName + "\""))} }
+}
+
+/// A body with its type, cache policy, and the security headers.
+export fn answer(status: Int, contentType: Str, body: Str, cache: Str) -> Http.Response {
+  Http.Response{..Reply.text(status, body), headers: [("content-type", contentType), ("cache-control", cache)].concat(HttpConstants.SECURITY_HEADERS)}
+}
+
+/// A page other sites may show inside theirs.
+export fn embedded(app: &Assembly.App, view: &Html.Html) -> Http.Response {
+  let response = page(app, view)
+  let own = response.headers.filter(|header: (Str, Str)| header[0] != HttpConstants.POLICY_HEADER && header[0] != HttpConstants.FRAME_HEADER)
+  Http.Response{..response, headers: own.push((HttpConstants.POLICY_HEADER, HttpConstants.EMBED_POLICY))}
+}
+
+/// A permanent move inside the site, to a page in the language of the application.
+export fn moved(app: &Assembly.App, original: Str) -> Http.Response {
+  let path = if Catalogue.isOriginal(&app.runtime.catalogue) { original } else { Links.told(original) }
+  Http.Response{..Reply.empty(301), headers: [("location", path), ("cache-control", HttpConstants.CACHE_REFERENCE)].concat(HttpConstants.SECURITY_HEADERS)}
+}
+
+/// A passing move that nobody keeps, to an address as it is written: it may hold what someone asked, or lead to the other language.
+export fn sent(path: Str) -> Http.Response { Http.Response{..Reply.empty(303), headers: [("location", path), ("cache-control", HttpConstants.CACHE_NONE)].concat(HttpConstants.SECURITY_HEADERS)} }
+
+/// The page for a problem. The reason of an unreachable dependency goes to the log, never to the page.
+export fn problem(app: &Assembly.App, path: Str, found: &Problem.Problem) -> Http.Response {
+  let response = uncached(app, Problem.status(found), &Texts.problem(app.runtime.siteUrl, path, found))
+  match found {
+    case Problem.Unavailable(reason) => Http.Response{..response, headers: response.headers.push((HttpConstants.REASON_HEADER, reasonLine(reason))).push(("retry-after", "30"))}
+    case _ => response
+  }
+}
+
+/// A reason as one short line, safe for a header.
+export fn reasonLine(reason: Str) -> Str { reason.replace("\r", " ").replace("\n", " ").trim().take(REASON_MAX) }
+
+/// The reason a response carries for the log, and the response without it.
+export fn takeReason(response: Http.Response) -> (Str, Http.Response) {
+  let reason = Http.headerValues(&response.headers, HttpConstants.REASON_HEADER).join(" ")
+  (reason, Http.Response{..response, headers: response.headers.filter(|header: (Str, Str)| header[0] != HttpConstants.REASON_HEADER)})
+}

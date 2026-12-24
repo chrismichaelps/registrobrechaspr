@@ -1,0 +1,23 @@
+/** @Web.Contracts.Types — the roles of the functions that answer the web, named once for every route */
+module Web.Contracts
+
+import Std.Html as Html
+import Std.Http as Http
+import Std.Http.Server.Route as Route
+import App.Assembly as Assembly
+import Utils.Callback as Callback
+
+/** @Web.Contracts.Answering — answers a request with the application at hand */
+export type Answering = Callback.BiMapper[&Assembly.App, &Route.Request, Http.Response]
+
+/** @Web.Contracts.Replying — answers a request on its own */
+export type Replying = Callback.Mapper[Route.Request, Http.Response]
+
+/** @Web.Contracts.Showing — turns a value that was read into an answer */
+export type Showing[R] = Callback.Mapper[R, Http.Response]
+
+/** @Web.Contracts.PageOf — a page drawn from the site's address and a value */
+export type PageOf[R] = Callback.BiMapper[Str, &R, Html.Html]
+
+/** @Web.Contracts.StillPage — a page that depends on nothing but the site's address */
+export type StillPage = Callback.Mapper[Str, Html.Html]

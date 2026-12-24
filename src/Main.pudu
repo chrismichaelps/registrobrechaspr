@@ -1,0 +1,64 @@
+/** @Main.Server.Entry — the site on a socket */
+module Main
+
+import Std.Compress.Gzip as Gzip
+import Std.Http.Server as Server
+import Std.Io as Io
+import Std.Result as Result
+import App.Assembly as Assembly
+import App.Logging as Logging
+import Config.Settings as Settings
+import Constants.App as App
+import Constants.Limits as Limits
+import PuduLangLog.Logger as Logger
+import PuduLangLog.Value as Value
+import Services.Runtime as Runtime
+import Web.Access as Access
+import Web.Heads as Heads
+import Web.Remember as Remember
+import Web.Router as Router
+import Web.Static as Static
+
+/// The only folder whose files are served.
+const PUBLIC_ROOT: Str = "public"
+
+/// The connection limit of a server that runs until it is stopped: the limit counts every connection
+/// ever accepted, not those open at once.
+const UNTIL_STOPPED: Int = 0
+
+/// Serves the site until stopped.
+fn main() -> Int {
+  let settings = match Settings.load() {
+    case Ok(found) => found
+    case Err(problem) => { return stopped(problem) }
+  }
+  let logs = Logging.logs(&settings)
+  let apps = match assembled(&settings, &logs) {
+    case Ok(built) => built
+    case Err(problem) => { return stopped(problem) }
+  }
+  match Server.start(settings.host, settings.port) {
+    case Ok(live) => {
+      logs.requests.information("Listening on \{Url\}", [Value.text("http://" + settings.host + ":" + show(Server.portOf(&live)))])
+      // The first step is the outermost: every answer is logged, and memory keeps it already compressed.
+      let served = Server.server(&Router.routes(&apps)).withLimits(Limits.BODY_BYTES_MAX, Limits.BODY_BYTES_MAX).using(Access.middleware(&logs.requests)).using(Heads.middleware()).using(Remember.middleware(Remember.elapsed)).using(Gzip.middleware(&Gzip.config())).using(Static.middleware(PUBLIC_ROOT))
+      let ran = Server.run(&served, &live, UNTIL_STOPPED)
+      let _stopped = Server.stop(&live)
+      Logger.close(&logs.requests)
+      if Result.isOk(&ran) { 0 } else { 1 }
+    }
+    case Err(_) => stopped("could not listen on " + settings.host + ":" + show(settings.port))
+  }
+}
+
+/// The application in each language, the original first.
+fn assembled(settings: &Settings.Settings, logs: &Logging.Logs) -> Result[Array[Assembly.App], Str] {
+  let runtime = Runtime.create(settings)?
+  Ok([Assembly.assemble(&runtime, logs)?, Assembly.assemble(&Runtime.speaking(&runtime, Runtime.messages(App.ENGLISH)?), logs)?])
+}
+
+/// A start-up failure, said on standard error.
+fn stopped(reason: Str) -> Int {
+  let _said = Io.writeErrorLine("The site could not start: " + reason)
+  1
+}
