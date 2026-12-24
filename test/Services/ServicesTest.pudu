@@ -2,12 +2,16 @@
 module Services.ServicesTest
 
 import Std.Json as Json
+import Std.Option as Option
 import Std.Sync as Sync
 import Std.Test as Test
 import Api.Registry as Api
+import Assistant.Passages as Passages
 import Constants.Limits as Limits
+import Domain.Paper as Paper
 import Domain.Problem as Problem
 import Domain.Tip as Tip
+import Services.Papers as Papers
 import Services.Registry as Reader
 import Services.Runtime as Runtime
 import Services.Tips as Tips
@@ -24,8 +28,22 @@ fn remembering(readAt: Int) -> Runtime.Runtime {
 /// What a reading answers at an instant.
 fn recalled(runtime: &Runtime.Runtime, now: Int) -> Problem.Answer[Json.Json] { Reader.recall(runtime, &Api.plain("home_page"), now) }
 
+/// An index with one document, and the file of another of two pages.
+const LISTED: Str = "# nota\nprueba\thttps://fuente.test/a.pdf\tAviso\tAgencia\t1\t2\t1000\tabc\t2026-02-04\n"
+const WRITTEN: Str = "1300 1400\n1\t10 20 30 40\tUno\n2\t1 2 3 4;5 6 7 8\tTres\n2\t1 2 3 4\tCuatro\n2\t1 2 3 4\tCinco\n"
+
+/// The passages of the second page when its sentences tell two matters, by how many places each takes.
+fn joined() -> Array[(Str, Int)] {
+  let found = [("hechos", 0.9), ("hechos", 0.8), ("datos", 0.7)].map(|one: (Str, Float)| Passages.Found{matter: one[0], likelihood: one[1]})
+  match Paper.sheet(WRITTEN, 2) {
+    case Some(sheet) => Paper.passages(&sheet.sentences, &found).map(|one: Paper.Passage| (one.matter, one.boxes.length()))
+    case None => []
+  }
+}
+
 /// Runs the suite.
 fn main() -> Int {
+  let keeping = Runtime.Runtime{..Fixtures.runtime(Fixtures.answering(503, "\{\}")), papers: Paper.index(LISTED)}
   let tip = Tip.Tip{sealed: Fixtures.sealed(), trap: ""}
   let held = remembering(1000)
   let sent = |written: Tip.Tip| Tips.submit(&Fixtures.runtime(Fixtures.answering(500, "\{\}")), &Tips.Sending{tip: written, address: "1.2.3.4", now: 0})
@@ -40,6 +58,12 @@ fn main() -> Int {
         Test.that("a visitor's digest changes each day and never shows the address", {
             let first = Tips.digest(&held, "1.2.3.4", 0)
             first != Tips.digest(&held, "1.2.3.4", 86400000) && first == Tips.digest(&held, "1.2.3.4", 5) && first.length() == 64
-          })
+          }),
+        Test.equals("a document nobody keeps is missing, whatever its name", &["nada", "../../secreto", ""].filter(|slug: Str| Papers.read(&keeping, &Paper.Asked{slug: slug, page: 1}) != Err(Problem.Missing)), &[]),
+        Test.that("a document whose sentences are gone is not told as missing", match Papers.read(&keeping, &Paper.Asked{slug: "prueba", page: 1}) { case Err(Problem.Unavailable(_)) => true case _ => false }),
+        Test.equals("a page has its height and its own sentences", &Option.map(Paper.sheet(WRITTEN, 2), |sheet: Paper.Sheet| (sheet.height, sheet.sentences.map(|one: Paper.Sentence| one.text))), &Some((1400, ["Tres", "Cuatro", "Cinco"]))),
+        Test.equals("a page a document does not have is nothing", &[0, 3].filter(|page: Int| Option.isSome(&Paper.sheet(WRITTEN, page))), &[]),
+        Test.equals("sentences that follow on a matter are one passage", &joined(), &[("hechos", 3), ("datos", 1)]),
+        Test.equals("a document is found by the address of its source", &Paper.among(&keeping.papers, &["https://otra.test/", "https://fuente.test/a.pdf"]).map(|one: Paper.Paper| one.slug), &["prueba"])
       ]))
 }

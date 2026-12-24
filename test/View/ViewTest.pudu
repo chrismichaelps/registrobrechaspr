@@ -9,6 +9,7 @@ import Domain.Advice as Advice
 import Domain.Case as Case
 import Domain.Country as Country
 import Domain.Notice as Notice
+import Domain.Paper as Paper
 import Domain.Registry as Registry
 import Support.Fixtures as Fixtures
 import Utils.Query as Query
@@ -18,9 +19,11 @@ import View.Components.Cases as Cases
 import View.Components.Charts as Charts
 import View.Components.CountryMap as CountryMap
 import View.Components.Icons as Icons
+import View.Components.Sources as Evidence
 import View.Family as Family
 import View.Guidance as Guidance
 import View.Letter as Letter
+import View.Pages.Document as Document
 import View.Pages.Plan as Plan
 import View.Pages.Reader as Reader
 import View.Pages.Research as Research
@@ -35,7 +38,7 @@ fn main() -> Int {
   let chart = Html.render(&Charts.columns(&Charts.Heading{title: "Prueba", note: ""}, "caso", "casos", &[Charts.Bar{label: "2024", amount: 0, address: "/a", tone: ""}, Charts.Bar{label: "2025", amount: 1, address: "/b", tone: Charts.QUIET}, Charts.Bar{label: "2026", amount: 5, address: "/c", tone: Charts.STRONG}]).html())
   let source = Registry.Reference{publisher: "Agencia", title: "Portal", url: "https://example.org/", kind: "registro-oficial", official: true, publishedOn: None, accessedOn: "2026-12-22", note: None, archive: Some("https://web.archive.org/web/20260101000000/https://example.org/"), document: Some(Case.Document{format: "PDF", bytes: 1386192, pages: Some(12), sha256: "ab12"}), fields: [], cases: [Registry.Citation{slug: "uno", record: "brecha", title: "Caso uno"}, Registry.Citation{slug: "dos", record: "incidente", title: "Caso dos"}], sanctions: true, threats: false}
   let author = Html.render(&Texts.criteria("https://example.org"))
-  let library = Html.render(&Texts.sources("https://example.org", &Registry.Library{updatedOn: None, sources: [source], notes: []}))
+  let library = Html.render(&Texts.sources("https://example.org", &Registry.Library{updatedOn: None, sources: [source], notes: []}, &[]))
   let reader = Html.render(&Reader.render("https://example.org"))
   let state = |code: Str, name: Str, listed: Int| Country.State{code: code, slug: name.toLower(), name: name, population: 1000000, listed: listed, investigating: 0}
   let country = Country.Country{readOn: "2026-12-23", states: [state("TX", "Texas", 60), state("FL", "Florida", 30), state("PR", "Puerto Rico", 10)]}
@@ -44,6 +47,10 @@ fn main() -> Int {
   let settings = Adjustments.GROUPS.reduce(|every: Array[Adjustments.Setting], group: Adjustments.Group| every.concat(group.settings), [])
   let offered = |wanted: Query.Param| !settings.filter(|setting: Adjustments.Setting| setting.name == wanted.name && !setting.choices.filter(|choice: Adjustments.Choice| choice.value == wanted.value).isEmpty()).isEmpty()
   let accessible = Html.render(&Texts.accessibility("https://example.org"))
+  let paper = Paper.Paper{slug: "prueba", url: "https://example.org/", title: "Aviso", publisher: "Agencia", official: true, pages: 2, bytes: 73000, sha256: "abc", readOn: "2026-12-22"}
+  let box = Paper.Box{left: 10, top: 20, width: 30, height: 40}
+  let opened = Html.render(&Document.render("https://example.org", &Paper.Reading{paper: paper, page: 2, height: 1400, passages: [Paper.Passage{matter: "hechos", boxes: [box]}, Paper.Passage{matter: "datos", boxes: [box, box]}]}))
+  let cited = Registry.sourceOf(&source)
   Fixtures.finish(&Test.suite("view", &[
         Test.that("a profile asks only for settings the panel offers, and draws an icon that exists", Adjustments.PROFILES.filter(|profile: Adjustments.Profile| !Icons.has(profile.icon) || profile.chosen.filter(offered).length() < profile.chosen.length()).isEmpty()),
         Test.that("every setting is in the page about accessibility, at first as the site was drawn", settings.filter(|setting: Adjustments.Setting| !accessible.contains("name=\"" + setting.name + "\"")).isEmpty() && !accessible.contains("type=\"checkbox\" checked")),
@@ -69,6 +76,9 @@ fn main() -> Int {
         Test.that("and only a health organization", !Letter.text(&Case.Card{..Fixtures.card(), sectorSlug: "banca"}).contains("HIPAA")),
         Test.equals("every clue of a letter leads to a guide", &Notice.DATA.concat(Notice.ALARMS).filter(|clue: Notice.Clue| Guidance.find(clue.guide) == None).length(), &0),
         Test.equals("a minor gets other steps, an older adult gets more", &(planned("menor").contains("Congele el crédito del menor"), planned("mayor").contains("800-633-4227"), planned("").contains("Medicare")), &(true, true, false)),
-        Test.that("the page of the letter says it is not sent, and names no field to send", reader.contains("no se envía ni se guarda") && !reader.contains("name=\"carta\""))
+        Test.that("the page of the letter says it is not sent, and names no field to send", reader.contains("no se envía ni se guarda") && !reader.contains("name=\"carta\"")),
+        Test.that("a document shows its page, a mark for each passage, and where to keep the file", ["/assets/documentos/prueba/2.webp", "viewBox=\"0 0 1000 1400\"", "id=\"pasaje-2-0\"", "id=\"pasaje-2-1\"", "href=\"#pasaje-2-1\"", "/assets/documentos/prueba.pdf", "download=\"prueba.pdf\"", "noindex"].filter(|piece: Str| !opened.contains(piece)).isEmpty()),
+        Test.that("a matter that is not on the page is hidden", opened.contains("data-matter=\"plazo\" hidden")),
+        Test.that("a source with a document kept opens the reader, another does not", Html.render(&Evidence.evidence(&cited, &[paper]).html()).contains("href=\"/documento/prueba\"") && !Html.render(&Evidence.evidence(&cited, &[]).html()).contains("/documento/"))
       ]))
 }

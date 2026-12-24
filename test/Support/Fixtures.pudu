@@ -140,6 +140,14 @@ export fn sealed() -> Str {
 /// The runtime over a stub.
 export fn runtime(send: Handler.Send) -> Runtime.Runtime { Runtime.over(Carriage.stubbed(send, "https://base.test", "sb_publishable_test"), Bytes.fromText("0123456789abcdef0123456789abcdef"), SITE, understanding()) }
 
+/// The model that reads documents, as the site runs with it.
+export fn detector() -> Model.Model {
+  match Runtime.learned(App.PAPER_MODEL) {
+    case Ok(model) => model
+    case Err(problem) => panic(problem)
+  }
+}
+
 /// The question model the site runs with.
 export fn understanding() -> Model.Model {
   match Runtime.learned(App.QUESTION_MODEL) {
