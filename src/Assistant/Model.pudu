@@ -1,0 +1,79 @@
+/** @Assistant.Model.Classifier — a trained softmax regression that says what a question is after */
+module Assistant.Model
+
+import Std.Char as Char
+import Std.Json as Json
+import Std.Math.Float as Float
+import Std.Option as Option
+import Std.Text as StdText
+import Assistant.Words as Words
+
+/** @Assistant.Model.Model — what training leaves
+ *
+ * One small whole number per place and intention, each worth `step`; the everyday words training saw, so none
+ * is taken for a name; and how many questions of the exam it got right. The numbers are written as one letter
+ * each, `zero` being how far the letter of nothing is from the first: the file is read again for every question,
+ * and a text is read at once where a list of numbers is read one by one.
+ */
+
+export type Model = { intentions: Array[Str], step: Float, bias: Array[Int], weights: Str, zero: Int, ordinary: Array[Str], asked: Int, right: Int } derives Json.Decode, Json.Encode
+
+/// The first letter a number may be written with, the one that is skipped because the file would write it as two, and how many there are.
+const FIRST: Int = 35
+const SKIPPED: Int = 92
+export const LETTERS: Int = 91
+
+/// A number, counted from the first letter, as its letter.
+export fn letter(place: Int) -> Str {
+  let code = FIRST + place
+  match Char.fromCode(if code >= SKIPPED { code + 1 } else { code }) {
+    case Some(char) => StdText.singleton(char)
+    case None => panic("a weight has no letter")
+  }
+}
+
+/// The number a letter stands for, counted from the first.
+fn placeOf(code: Int) -> Int { if code > SKIPPED { code - FIRST - 1 } else { code - FIRST } }
+
+/// A model that learned nothing, where no question is answered.
+export const NOTHING: Model = Model{intentions: [], step: 0.0, bias: [], weights: "", zero: 0, ordinary: [], asked: 0, right: 0}
+
+/** @Assistant.Model.Guess — an intention and how likely it is, from 0 to 1 */
+export type Guess = { intention: Str, likelihood: Float }
+
+/// How likely the first guess must be to be believed. Below this the site offers its best guesses instead.
+export const SURE: Float = 0.45
+
+/// The model of a file's text, refused when its parts do not fit together.
+export fn read(text: Str) -> Result[Model, Str] {
+  match Json.decode(text) {
+    case Ok(document) => match Model.decode(&document) {
+      case Ok(model) => if model.weights.length() == Words.BUCKETS * model.intentions.length() && model.bias.length() == model.intentions.length() { Ok(model) } else { Err("the question model does not match its vocabulary") }
+      case Err(problem) => Err("the question model could not be read: " + Json.explainDecode(&problem))
+    }
+    case Err(problem) => Err("the question model could not be read: " + Json.explain(&problem))
+  }
+}
+
+/// Every intention of masked words said after an intention, or after nothing, the likeliest first.
+export fn guesses(model: &Model, words: &Array[Str], after: Str) -> Array[Guess] {
+  let lit = Words.features(words, after)
+  let share = Words.share(lit.length())
+  let count = model.intentions.length()
+  let weights = model.weights.toBytes()
+  let nothing = model.zero * lit.length()
+  var scores: Array[Float] = []
+  var highest = -1000000.0
+  for i in 0..count {
+    var sum = 0
+    for place in lit { sum = sum + placeOf(Option.unwrapOr(convertInteger[Int](Option.unwrapOr(weights.at(place * count + i), 0u8)), 0)) }
+    let score = (Float.fromInt(sum - nothing) * share + Float.fromInt(model.bias[i])) * model.step
+    if score > highest { highest = score }
+    scores = scores.push(score)
+  }
+  var whole = 0.0
+  for score in scores { whole = whole + Float.exp(score - highest) }
+  var found: Array[Guess] = []
+  for i in 0..count { found = found.push(Guess{intention: model.intentions[i], likelihood: Float.exp(scores[i] - highest) / whole}) }
+  found.sortBy(|left: Guess, right: Guess| left.likelihood > right.likelihood)
+}

@@ -1,0 +1,94 @@
+/** @Assistant.Subject.Finder — the organization a question is about */
+module Assistant.Subject
+
+import Std.Diff as Diff
+import Assistant.Words as Words
+
+/** @Assistant.Subject.Named — an organization by its slug and name */
+export type Named = { slug: Str, name: Str }
+
+/** @Assistant.Subject.Found — the organizations a question may mean, and the words that name them */
+export type Found = { organizations: Array[Named], span: Words.Span }
+
+/// Everyday words, for looking up.
+export type Ordinary = Map[Str, Bool]
+
+/// The place of each word that could be part of a name: not an everyday word, not a year.
+export fn strangers(words: &Array[Str], ordinary: &Ordinary) -> Array[Int] {
+  var places: Array[Int] = []
+  for i in 0..words.length() { if words[i].length() > 2 && !ordinary.containsKey(words[i]) && Words.years(&[words[i]]).isEmpty() { places = places.push(i) } }
+  places
+}
+
+/// Whether a word is an everyday one with a typing error. A different ending makes another word: «Hacienda» is not «haciendo».
+export fn isSlip(word: Str, ordinary: &Ordinary) -> Bool {
+  let ending = word.slice(word.length() - 1, word.length())
+  for known in ordinary.keys() {
+    let apart = known.length() - word.length()
+    if known.length() > 3 && apart <= 1 && apart >= -1 && known.slice(known.length() - 1, known.length()) == ending { if Diff.levenshtein(word, known) <= 1 { return true } }
+  }
+  false
+}
+
+/// Where a name of several words is written whole, even if each of them is an everyday word.
+fn whole(words: &Array[Str], parts: &Array[Str]) -> Option[Int] {
+  if parts.length() < 2 { return None }
+  for from in 0..(words.length() - parts.length() + 1) { if words.slice(from, from + parts.length()) == *parts { return Some(from) } }
+  None
+}
+
+/// The organization a question names whole, or those that share the most unusual words with it, or none.
+export fn find(words: &Array[Str], ordinary: &Ordinary, organizations: &Array[Named]) -> Found {
+  let places = strangers(words, ordinary)
+  var best: Array[Named] = []
+  var most = 0
+  var span = Words.NOWHERE
+  for organization in *organizations {
+    let parts = Words.split(organization.name)
+    if let Some(from) = whole(words, &parts) { return Found{organizations: [organization], span: Words.Span{from: from, to: from + parts.length()}} }
+    let hits = places.filter(|place: Int| parts.contains(words[place]))
+    if !hits.isEmpty() {
+      // Unusual words decide; everyday ones only settle a tie.
+      let score = hits.length() * 100 + words.filter(|word: Str| word.length() > 3 && parts.contains(word)).length()
+      if score > most {
+        most = score
+        best = [organization]
+        span = around(words, hits[0], &parts)
+      } else if score == most { best = best.push(organization) }
+    }
+  }
+  Found{organizations: best, span: span}
+}
+
+/// Letters a word must have before one of them may be wrong.
+const SURE_LETTERS: Int = 5
+
+/// The organization a question names with one letter wrong: «inmdiata». Two that fit are none.
+export fn nearly(words: &Array[Str], ordinary: &Ordinary, organizations: &Array[Named]) -> Found {
+  var found: Array[Named] = []
+  var span = Words.NOWHERE
+  for place in strangers(words, ordinary) {
+    let word = words[place]
+    if word.length() >= SURE_LETTERS {
+      for organization in *organizations {
+        let close = Words.split(organization.name).filter(|part: Str| part.length() >= SURE_LETTERS && part.take(1) == word.take(1) && !ordinary.containsKey(part) && Diff.levenshtein(word, part) == 1)
+        if !close.isEmpty() && !found.contains(organization) {
+          found = found.push(organization)
+          span = Words.Span{from: place, to: place + 1}
+        }
+      }
+    }
+  }
+  if found.length() == 1 { Found{organizations: found, span: span} } else { Found{organizations: [], span: Words.NOWHERE} }
+}
+
+/// The run of words around a place that belong to a name.
+export fn around(words: &Array[Str], place: Int, parts: &Array[Str]) -> Words.Span {
+  var from = place
+  var to = place + 1
+  while from > 0 && parts.contains(words[from - 1]) { from = from - 1 }
+  while to < words.length() && parts.contains(words[to]) { to = to + 1 }
+  // «lo de la Cruz»: a little word before the name is not part of it.
+  while from < place && words[from].length() < 4 { from = from + 1 }
+  Words.Span{from: from, to: to}
+}

@@ -1,0 +1,92 @@
+/** @Assistant.Words.Features — a question as the numbers the model reads; training and the site share this file, so both see the same thing */
+module Assistant.Words
+
+import Std.Math.Float as Float
+import Std.Option as Option
+import Std.Text as StdText
+
+/// Places in the model's vocabulary. Words are hashed into them, so no list of words is kept.
+export const BUCKETS: Int = 4096
+
+/// The word that stands for any organization, so the model never learns a name.
+export const ORGANIZATION: Str = "xorg"
+
+/// The word that stands for any year.
+export const YEAR: Str = "xano"
+
+/// Letters with their plain form.
+const PLAIN: Map[Str, Str] = mapOf([("á", "a"), ("é", "e"), ("í", "i"), ("ó", "o"), ("ú", "u"), ("ü", "u"), ("ñ", "n")])
+
+/// Characters a word is made of.
+const LETTERS: Str = "abcdefghijklmnopqrstuvwxyz0123456789"
+
+/// The words of a question: lower case, without accents or punctuation.
+export fn split(text: Str) -> Array[Str] {
+  let written = StdText.foldChars(text.toLower(), |done: Str, c: Char| {
+      let letter = StdText.singleton(c)
+      let plain = match PLAIN.get(letter) { case Some(found) => found case None => letter }
+      done + (if LETTERS.contains(plain) { plain } else { " " })
+    }, "")
+  StdText.words(written)
+}
+
+/// The years a question names, as they were written.
+export fn years(words: &Array[Str]) -> Array[Str] { words.filter(|word: Str| isYear(word)) }
+
+/// Whether a word is a year the registry could hold.
+fn isYear(word: Str) -> Bool {
+  match word.toInt() {
+    case Some(value) => word.length() == 4 && value >= 2000 && value <= 2100
+    case None => false
+  }
+}
+
+/** @Assistant.Words.Span — the words from one place up to, but not including, another */
+export type Span = { from: Int, to: Int }
+
+/// A question that names no organization.
+export const NOWHERE: Span = Span{from: 0, to: 0}
+
+/// The words with the organization's name and every year replaced by what stands for them.
+export fn masked(words: &Array[Str], name: Span) -> Array[Str] {
+  var kept: Array[Str] = []
+  for i in 0..words.length() {
+    if i < name.from || i >= name.to { kept = kept.push(if isYear(words[i]) { YEAR } else { words[i] }) } else if i == name.from { kept = kept.push(ORGANIZATION) }
+  }
+  kept
+}
+
+/// Words up to which a question leans on the one before it: «¿y cuántos?». A longer one says by itself what it asks.
+const LEANING: Int = 6
+
+/// The places a question lights up: its words, its pairs of words, and three-letter pieces that survive a typing error.
+/// A short one also lights each word together with the intention answered before it, so the model learns what it follows.
+export fn features(words: &Array[Str], after: Str) -> Array[Int] {
+  var lit: Array[Int] = []
+  var before = "^"
+  for word in *words {
+    var pieces = ["w" + word, "p" + before + " " + word]
+    let framed = "<" + word + ">"
+    if word != ORGANIZATION && word != YEAR && word.length() > 3 {
+      for start in 0..(framed.length() - 2) { pieces = pieces.push("t" + framed.drop(start).take(3)) }
+    }
+    for piece in pieces {
+      let place = bucket(piece)
+      if !lit.contains(place) { lit = lit.push(place) }
+    }
+    before = word
+  }
+  if !after.isEmpty() && words.length() <= LEANING {
+    for piece in ["c" + after].concat(words.map(|word: Str| "c" + after + " " + word)) {
+      let place = bucket(piece)
+      if !lit.contains(place) { lit = lit.push(place) }
+    }
+  }
+  lit
+}
+
+/// What each of `count` lit places adds, so a long question weighs as much as a short one.
+export fn share(count: Int) -> Float { 1.0 / Option.unwrapOr(Float.sqrt(Float.fromInt(if count == 0 { 1 } else { count })), 1.0) }
+
+/// The place of a piece of text.
+fn bucket(piece: Str) -> Int { StdText.foldChars(piece, |sum: Int, c: Char| (sum * 131 + c.code()) % 1000003, 7) % BUCKETS }
