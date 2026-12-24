@@ -139,7 +139,7 @@ int fputc(int value, FILE *to) { unsigned char byte = (unsigned char)value; edge
 
 /* ---- Files: those the host named before the run, each read in whole. ---- */
 
-#define FILES 4
+#define FILES 8
 #define FIRST_DESCRIPTOR 3
 static struct edge_held { const char *name; const unsigned char *bytes; size_t length, at; } edge_files[FILES];
 static size_t edge_file_count;

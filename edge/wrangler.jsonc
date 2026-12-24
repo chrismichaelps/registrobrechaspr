@@ -9,10 +9,10 @@
   // visit holds the whole address, questions included, so it stays off.
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
   // Files of the public folder are answered without starting the program.
-  "assets": { "directory": "../public", "html_handling": "none", "not_found_handling": "none" },
+  "assets": { "directory": "../public", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none" },
   "rules": [
     { "type": "Data", "globs": ["**/*.tsv"], "fallthrough": true },
-    { "type": "Data", "globs": ["**/preguntas.json"], "fallthrough": true }
+    { "type": "Data", "globs": ["**/preguntas.json", "**/documentos.json"], "fallthrough": true }
   ],
   "version_metadata": { "binding": "VERSION" },
   // Requests a minute from one address: pages, searches and downloads, and reports.

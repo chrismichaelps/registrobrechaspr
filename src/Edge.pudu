@@ -52,11 +52,14 @@ fn main() -> Int {
   0
 }
 
-/// The application over the answers at hand, in the language of the address. The question model is read only where questions are answered.
+/// The application over the answers at hand, in the language of the address. A model is read only where it is used: questions, and documents.
 fn assembled(site: &Site, gateway: Gateway.Gateway) -> Result[Assembly.App, Str] {
   let key = Digest.bytes(site.digestKey)?
   let model = if Route.pathOf(site.target) == Routes.ASK { Runtime.learned(App.QUESTION_MODEL)? } else { Model.NOTHING }
-  let runtime = Runtime.Runtime{..Runtime.over(gateway, key, site.siteUrl, model), reportKey: site.reportKey}
+  let path = Route.pathOf(site.target)
+  let isPaper = Option.unwrapOr(Links.counterpart(path), path).startsWith(Routes.PAPER_PREFIX) || path.startsWith(Routes.PAPER_PREFIX)
+  let detector = if isPaper { Runtime.learned(App.PAPER_MODEL)? } else { Model.NOTHING }
+  let runtime = Runtime.Runtime{..Runtime.over(gateway, key, site.siteUrl, model), reportKey: site.reportKey, papers: Runtime.papers()?, detector: detector}
   let told = if Links.isEnglish(Route.pathOf(site.target)) { Runtime.speaking(&runtime, Runtime.messages(App.ENGLISH)?) } else { runtime }
   Assembly.assemble(&told, &Logging.quiet())
 }

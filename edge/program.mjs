@@ -21,7 +21,9 @@ export function run(program, files) {
     new Uint8Array(exports.memory.buffer, at, bytes.length).set(bytes);
     return at;
   };
-  for (const [name, bytes] of files) exports.edge_file(placed(encoder.encode(`${name}\0`)), placed(bytes), bytes.length);
+  for (const [name, bytes] of files) {
+    if (exports.edge_file(placed(encoder.encode(`${name}\0`)), placed(bytes), bytes.length) !== 0) throw new Error(`the program has no room for ${name}`);
+  }
   const failed = exports.edge_run();
   if (failed !== 0) throw new Error(`the program answered ${failed}`);
   const decoder = new TextDecoder();

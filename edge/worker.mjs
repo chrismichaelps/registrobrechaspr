@@ -4,11 +4,15 @@
 import program from "../.build/edge.wasm";
 import messages from "../locale/en.tsv";
 import model from "../model/preguntas.json";
+import detector from "../model/documentos.json";
+import index from "../model/documentos.tsv";
 import expected from "./readings.json";
 import { run, told } from "./program.mjs";
 import { hurried, isOpen, refused, rules } from "./visitors.mjs";
 
 const BODY_MAX = 65536;
+/** Where the program looks for the sentences of a document. */
+const PAPERS = "public/assets/documentos/";
 /** Rounds of readings before giving up. A page needs two or three. */
 const ROUNDS_MAX = 6;
 /** How long a page is given again as it is, and how long while a new one is made behind it. */
@@ -29,6 +33,8 @@ const MARKS = /^(utm_.*|fbclid|gclid|msclkid|igshid|mc_[ce]id)$/;
 
 const catalogue = new Uint8Array(messages);
 const questions = new Uint8Array(model);
+const passages = new Uint8Array(detector);
+const papers = new Uint8Array(index);
 /* Public answers of the database, by call. Nothing here belongs to a visitor. */
 const answers = new Map();
 /* The readings each address needed last time, so the next page asks for them at once. */
@@ -40,8 +46,15 @@ const ADDRESS_MAX = 8192;
 const ASKED = new Set(["/preguntar", "/en/ask"]);
 const isEnglish = (path) => path === "/en" || path.startsWith("/en/");
 
-function files(path, request, found) {
-  const own = [["request", told(request, found)]];
+/** Whether an address is of the reader, which needs the model that reads documents even to say there is none. */
+const isPaper = (path) => /^\/(?:documento|en\/document)\//.test(path);
+/** The name of the document an address opens, or nothing. */
+const paperOf = (path) => /^\/(?:documento|en\/document)\/([a-z0-9-]{1,120})$/.exec(path)?.[1];
+
+function files(path, request, found, sentences = null) {
+  const own = [["request", told(request, found)], ["model/documentos.tsv", papers]];
+  if (isPaper(path)) own.push(["model/documentos.json", passages]);
+  if (sentences) own.push([`${PAPERS}${paperOf(path)}.tsv`, sentences]);
   if (isEnglish(path)) own.push(["locale/en.tsv", catalogue]);
   if (path === "/preguntar") own.push(["model/preguntas.json", questions]);
   return own;
@@ -50,7 +63,7 @@ function files(path, request, found) {
 /* The first runs are compiled as they go and cost several times the later ones. They happen while the isolate
  * starts, which has an allowance of its own, and not in someone's visit. */
 const NOBODY = { method: "GET", peer: "", site: "https://example.org", digestKey: "0".repeat(64), reportKey: "", headers: [], body: "" };
-for (const target of ["/criterios", "/en/criteria", "/en/breaches", "/en/statistics", "/brecha/a", "/preguntar?q=a"]) run(program, files(target.split("?")[0], { ...NOBODY, target }, new Map()));
+for (const target of ["/criterios", "/en/criteria", "/en/breaches", "/en/statistics", "/brecha/a", "/preguntar?q=a", "/documento/a"]) run(program, files(target.split("?")[0], { ...NOBODY, target }, new Map()));
 
 /** What an address is known to need: from the last time, or from the shape of the address. */
 function foreseen(url) {
@@ -91,15 +104,24 @@ async function read(env, reading) {
   }
 }
 
+/** The sentences of the document an address opens. They are a file of the site, read only then. */
+async function sentencesOf(env, url) {
+  const name = paperOf(url.pathname);
+  if (!name) return null;
+  const file = await env.ASSETS.fetch(new URL(`/assets/documentos/${name}.tsv`, url.origin));
+  return file.ok ? new Uint8Array(await file.arrayBuffer()) : null;
+}
+
 /** The page of an address, made now. */
 async function made(env, url, request) {
+  const sentences = await sentencesOf(env, url);
   const found = new Map();
   let wanted = foreseen(url);
   const needed = new Set();
   for (let round = 0; round < ROUNDS_MAX; round += 1) {
     const missing = [...new Set(wanted)].filter((reading) => !found.has(reading));
     await Promise.all(missing.map(async (reading) => { found.set(reading, await read(env, reading)); needed.add(reading); }));
-    const answer = run(program, files(url.pathname, request, found));
+    const answer = run(program, files(url.pathname, request, found, sentences));
     if (answer.status !== 0) {
       if (request.method === "GET" && !ASKED.has(url.pathname) && needed.size > 0 && answer.status === 200) keep(learned, url.pathname + url.search, [...needed]);
       return new Response(answer.body, { status: answer.status, headers: answer.headers.filter(([name]) => name !== "x-registro-failure") });

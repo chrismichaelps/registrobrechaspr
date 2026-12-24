@@ -11,6 +11,7 @@ const settings = Object.fromEntries(text(".env").split("\n").filter((line) => /^
 const program = new WebAssembly.Module(readFileSync(new URL(".build/edge.wasm", root)));
 const catalogue = readFileSync(new URL("locale/en.tsv", root));
 const questions = readFileSync(new URL("model/preguntas.json", root));
+const papers = readFileSync(new URL("model/documentos.tsv", root));
 
 /* One address of each kind; the part in braces is any other. */
 const FIXED = [
@@ -41,7 +42,7 @@ async function readings(target) {
   const found = new Map();
   const request = { method: "GET", target, peer: "", site: "https://example.org", digestKey: "0".repeat(64), reportKey: "", headers: [], body: "" };
   for (;;) {
-    const answer = run(program, [["request", told(request, found)], ["locale/en.tsv", catalogue], ["model/preguntas.json", questions]]);
+    const answer = run(program, [["request", told(request, found)], ["locale/en.tsv", catalogue], ["model/preguntas.json", questions], ["model/documentos.tsv", papers]]);
     if (answer.status === 200) return [...found.keys()];
     if (answer.status !== 0) throw new Error(`${target} answered ${answer.status}`);
     for (const reading of answer.wanted) found.set(reading, await read(reading));
