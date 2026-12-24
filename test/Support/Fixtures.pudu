@@ -133,8 +133,8 @@ export fn translated() -> Handler.Send {
 /// A text with the shape of a sealed one.
 export fn sealed() -> Str {
   var long = ""
-  for _turn in 0..75 { long = long + "Ab0_-xyz" }
-  long + ".Ab0_." + long
+  for _turn in 0..174 { long = long + "Ab0_-xyz" }
+  long.take(512) + "." + long.take(16) + "." + long.take(1387)
 }
 
 /// The runtime over a stub.

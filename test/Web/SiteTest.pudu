@@ -46,7 +46,7 @@ fn main() -> Int {
   let page = Fixtures.get(found, "/brecha/ejemplo-2026")
   let outage = Fixtures.get(down, "/brecha/ejemplo-2026")
   let wrong = Fixtures.get(found, "/incidente/ejemplo-2026")
-  let refused = Fixtures.visit(down, posted("/avisar", "organizacion=%3Cscript%3E&detalle=Recibi+una+carta+sobre+mis+datos", ""))
+  let refused = Fixtures.visit(down, posted("/avisar", "organizacion=%3Cscript%3E&detalle=Recibi+una+carta+sobre+mis+datos", Fixtures.SITE))
   let listed = Fixtures.answering(200, Fixtures.listing())
   let filtered = Fixtures.get(listed, "/brechas?utm=x&sector=&ano=2026&q=%3Cb%3E&desde=2026-01-01.4")
   let plain = Fixtures.get(listed, "/brechas")
@@ -82,7 +82,14 @@ fn main() -> Int {
         Test.equals("a wrong tip is refused", &refused.status.code, &422),
         Test.that("the form cannot send what is written in it", ["organizacion", "enlace", "detalle", "contacto"].filter(|id: Str| refused.body.contains("name=\"" + id + "\"")).isEmpty()),
         Test.that("an organization in the link is written escaped", Fixtures.get(down, "/avisar?organizacion=%3Cscript%3E").body.contains("value=\"&lt;script&gt;\"")),
-        Test.equals("a closed tip is received", &Fixtures.visit(found, posted("/avisar", "sello=" + Fixtures.sealed(), "")).status.code, &200),
+        Test.equals("every field of the report says what it asks, hidden until it is not met", &(Fixtures.get(down, "/avisar").body.split(" data-demand=").length() - 1), &8),
+        Test.equals("a closed tip is received", &Fixtures.visit(found, posted("/avisar", "sello=" + Fixtures.sealed(), Fixtures.SITE)).status.code, &200),
+        Test.equals("a tip that does not say its site, or is no form, is refused", &[posted("/avisar", "sello=" + Fixtures.sealed(), ""), Http.withHeader(&Http.withBody(&Http.request(Http.Post, "/avisar"), "sello=" + Fixtures.sealed()), "origin", Fixtures.SITE)].map(|sent: Http.Request| Fixtures.visit(found, sent).status.code), &[422, 422]),
+        Test.that("a question with a link comes back with what to put right, escaped and never kept", {
+            let back = Fixtures.get(down, "/preguntar?q=%3Cscript%3Ehttps%3A%2F%2Fmalo.test&sobre=triple-s")
+            back.status.code == 422 && back.body.contains("id=\"reparo\"") && back.body.contains("&lt;script&gt;https://malo.test</textarea>") && !back.body.contains("<script>https") && Http.header(&back.headers, "cache-control") == Some(HttpConstants.CACHE_NONE)
+          }),
+        Test.that("the English form answers in English", Fixtures.get(down, "/en/ask?q=www.malo.test").body.contains("The question cannot include links.")),
         Test.equals("another site may not post a tip", &Fixtures.visit(found, posted("/avisar", "sello=" + Fixtures.sealed(), "https://otro.test")).status.code, &422),
         Test.equals("only the nearest proxy is believed", &Handlers.sender(&"9.9.9.9, 1.2.3.4"), &"1.2.3.4"),
         Test.that("a filtered view is shared by its own clean address", filtered.body.contains("rel=\"canonical\" href=\"https://registro.test/brechas?q=%3Cb%3E&amp;ano=2026\"") && filtered.body.contains("og:title\" content=\"Brechas: ")),

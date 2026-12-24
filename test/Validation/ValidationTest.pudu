@@ -1,0 +1,63 @@
+/** @Test.Validation.Suite — what the forms refuse, tried with the tricks of someone who means harm */
+module Validation.ValidationTest
+
+import Std.Option as Option
+import Std.Result as Result
+import Std.Test as Test
+import Constants.Codes as Codes
+import Constants.Limits as Limits
+import Domain.Question as Question
+import Domain.Tip as Tip
+import Support.Fixtures as Fixtures
+import Validation.Question as Asking
+import Validation.Tip as Sealed
+
+/// What the question form says when one of its fields holds a value.
+fn verdict(name: Str, value: Str) -> Str {
+  match Asking.check(Asking.form(|asked: Str| if asked == name { value } else { "" })) {
+    case Ok(_) => "ok"
+    case Err(code) => code
+  }
+}
+
+/// The text of a question as it is read.
+fn read(text: Str) -> Str { Asking.form(|name: Str| if name == "q" { text } else { "" }).text }
+
+/// A character by its number.
+fn mark(code: Int) -> Str { Option.unwrapOr(Option.map(charFromCode(code), |found: Char| found.toText()), "") }
+
+/// A text said many times.
+fn times(text: Str, count: Int) -> Str {
+  var whole = ""
+  for _turn in 0..count { whole = whole + text }
+  whole
+}
+
+/// Whether a sealed text is accepted.
+fn passes(text: Str) -> Bool { Result.isOk(&Sealed.check(&Tip.Tip{sealed: text, trap: ""})) }
+
+/// Runs the suite.
+fn main() -> Int {
+  let whole = Fixtures.sealed()
+  let parts = whole.split(".")
+  Fixtures.finish(&Test.suite("validation", &[
+        Test.equals("a question of the longest size passes and one letter more does not", &(verdict("q", times("a", Limits.QUESTION_MAX)), verdict("q", times("a", Limits.QUESTION_MAX + 1))), &("ok", Codes.QUESTION_LONG)),
+        Test.equals("spaces do not count for the size", &verdict("q", "hola" + times(" ", 900) + "mundo"), &"ok"),
+        Test.equals("a question carries no link", &["mire https://malo.test", "HTTP://malo.test", "entre a www.malo.test", "JavaScript:alert(1)", "ht" + mark(8203) + "tps://malo.test"].map(|text: Str| verdict("q", text)), &[Codes.QUESTION_LINKED, Codes.QUESTION_LINKED, Codes.QUESTION_LINKED, Codes.QUESTION_LINKED, Codes.QUESTION_LINKED]),
+        Test.equals("the name of an organization with a dot is no link", &verdict("q", "¿Qué pasó con Adsuar, S.R.L. en 2025?"), &"ok"),
+        Test.equals("nothing hidden is read", &read("Triple" + mark(8203) + "-S" + mark(8238) + " " + mark(65279) + "multa" + mark(0) + mark(917601)), &"Triple-S multa"),
+        Test.equals("letters keep their accents and lose what is piled on them", &read("¿Qué pasó, señor? a" + times(mark(769), 40)), &"¿Qué pasó, señor? a"),
+        Test.equals("look-alike digits and signs become the plain ones", &read(mark(65297) + mark(1634) + mark(120785) + mark(65312)), &"123@"),
+        Test.equals("a number or an address written to slip by is still private", &[times(mark(65297), 9), times(mark(1634), 9), "ana" + mark(65312) + "correo.test", "ana @correo.test", "ana arroba correo.test", "ana(at)correo.test"].filter(|text: Str| !Question.isPrivate(read(text))), &[]),
+        Test.equals("an organization named with its sign is not private", &["¿Qué pasó con @Evertec?", "brechas de 2024 y 2025"].filter(|text: Str| Question.isPrivate(read(text))), &[]),
+        Test.equals("hidden fields are believed no more than the text", &["sobre", "antes", "tras", "ano", "sector", "causa"].map(|name: Str| verdict(name, "' or 1=1 --")), &[Codes.BROKEN_ADDRESS, Codes.BROKEN_ADDRESS, Codes.BROKEN_ADDRESS, Codes.BROKEN_ADDRESS, Codes.BROKEN_ADDRESS, Codes.BROKEN_ADDRESS]),
+        Test.equals("what the site writes in them passes", &[verdict("sobre", "triple-s"), verdict("antes", "evertec.triple-s"), verdict("tras", "que-paso"), verdict("ano", "2024"), verdict("sector", "salud"), verdict("causa", "externo")], &["ok", "ok", "ok", "ok", "ok", "ok"]),
+        Test.equals("a conversation remembers no more than it could have written", &(verdict("antes", "a.b.c.d.e.f"), verdict("antes", "a.b.c.d.e.f.g"), verdict("sobre", times("a", Limits.SLUG_MAX + 1))), &("ok", Codes.BROKEN_ADDRESS, Codes.BROKEN_ADDRESS)),
+        Test.that("a closed report passes", passes(whole)),
+        Test.equals("a report with a part of another size, another letter, or none does not", &[
+            parts[0].drop(1) + "." + parts[1] + "." + parts[2], parts[0] + "." + parts[1] + "A." + parts[2], parts[0] + "." + parts[1] + "." + parts[2].drop(1),
+            parts[0] + "." + parts[1] + "." + parts[2].drop(1) + "+", parts[0] + "." + parts[1] + ".", whole + "\n", ""
+          ].filter(passes), &[]),
+        Test.that("a report over the size is refused", !passes(parts[0] + "." + parts[1] + "." + times("Ab0_", 6000)))
+      ]))
+}
