@@ -421,6 +421,113 @@
     });
   }
 
+  /* A document opens over the page, and over the assistant. The server reads each of its pages when it is asked for,
+     so what it finds shows page by page while the rest is still being read. */
+  const reading = (box, isOpen) => {
+    const { address } = box.dataset;
+    const pages = Number(box.dataset.pages);
+    const first = Number(box.dataset.page);
+    const sheets = one(".sheets", box);
+    const state = one(".reading-state", box);
+    const visits = {};
+    state.setAttribute("role", "status");
+    const pager = one(".sheet-pages", box);
+    if (pager) pager.remove();
+    const passages = (matter) => all(`.passage[data-matter="${matter}"]`, sheets);
+    const count = () => all("[data-matter]", one(".matters", box)).forEach((item) => {
+      const found = passages(item.dataset.matter).length;
+      item.hidden = found === 0;
+      one(".matter-count", item).textContent = found;
+    });
+    const holders = new Map();
+    for (let page = 1; page <= pages; page += 1) {
+      if (page === first) { holders.set(page, one(".sheet", sheets)); continue; }
+      const holder = document.createElement("div");
+      holder.className = "sheet-wait";
+      holder.textContent = say(`Página ${page}`, `Page ${page}`);
+      holders.set(page, holder);
+    }
+    sheets.replaceChildren(...holders.values());
+    one(".matters", box).addEventListener("click", (event) => {
+      const item = event.target.closest("[data-matter]");
+      if (!item || plain(event)) return;
+      event.preventDefault();
+      const found = passages(item.dataset.matter);
+      const at = (visits[item.dataset.matter] ?? -1) + 1;
+      visits[item.dataset.matter] = at % found.length;
+      all(".passage.shown", sheets).forEach((other) => other.classList.remove("shown"));
+      const chosen = found[at % found.length];
+      chosen.classList.add("shown");
+      chosen.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
+      state.textContent = say(`${one(".matter-name", item).textContent}: pasaje ${(at % found.length) + 1} de ${found.length}, página ${chosen.closest(".sheet").dataset.sheet}.`, `${one(".matter-name", item).textContent}: passage ${(at % found.length) + 1} of ${found.length}, page ${chosen.closest(".sheet").dataset.sheet}.`);
+    });
+    const go = async () => {
+      let missed = 0;
+      for (let page = 1; page <= pages; page += 1) {
+        if (page === first) continue;
+        if (!isOpen()) return;
+        if (!Object.keys(visits).length) state.textContent = say(`Leyendo la página ${page} de ${pages}…`, `Reading page ${page} of ${pages}…`);
+        try {
+          const sheet = one(".sheet", await pageAt(`${address}?${new URLSearchParams({ pagina: page })}`));
+          sheet.classList.add("fresh");
+          holders.get(page).replaceWith(sheet);
+          count();
+        } catch {
+          missed += 1;
+          holders.get(page).textContent = say(`No fue posible leer la página ${page}. Está en el PDF.`, `Page ${page} could not be read. It is in the PDF.`);
+        }
+      }
+      if (Object.keys(visits).length) return;
+      const found = all(".passage", sheets).length;
+      const done = pages - missed;
+      state.textContent = found
+        ? say(`${done} ${done === 1 ? "página leída" : "páginas leídas"}, ${found} ${found === 1 ? "pasaje detectado" : "pasajes detectados"}. Seleccione un tema para verlo.`, `${done} ${done === 1 ? "page" : "pages"} read, ${found} ${found === 1 ? "passage" : "passages"} found. Choose a topic to see it.`)
+        : say("No se detectaron pasajes relevantes en el documento.", "No relevant passage was found in the document.");
+    };
+    go();
+  };
+  const opened = one("main .reading");
+  if (opened) reading(opened, () => true);
+  document.addEventListener("click", async (event) => {
+    const link = event.target.closest("a[data-paper]");
+    if (!link || plain(event) || !window.HTMLDialogElement) return;
+    event.preventDefault();
+    touch(TOUCH.tap);
+    const frame = document.createElement("dialog");
+    frame.className = "reader";
+    const head = document.createElement("header");
+    head.className = "assistant-head";
+    const name = document.createElement("div");
+    const title = document.createElement("h2");
+    title.id = "documento-abierto";
+    title.textContent = say("Abriendo el documento", "Opening the document");
+    name.append(title);
+    const shut = document.createElement("button");
+    shut.type = "button";
+    shut.className = "assistant-tool";
+    shut.textContent = say("Cerrar", "Close");
+    head.append(name, shut);
+    const body = document.createElement("div");
+    body.className = "reader-body";
+    frame.append(head, body);
+    frame.setAttribute("aria-labelledby", title.id);
+    document.body.append(frame);
+    shut.addEventListener("click", () => frame.close());
+    frame.addEventListener("click", (pressed) => { if (pressed.target === frame) frame.close(); });
+    frame.addEventListener("close", () => { frame.remove(); link.focus({ preventScroll: true }); });
+    frame.showModal();
+    try {
+      const page = await pageAt(link.href);
+      const box = one(".reading", page);
+      if (!box) throw new Error("no document");
+      title.textContent = one("h1", page).textContent;
+      body.append(box);
+      reading(box, () => frame.open);
+    } catch {
+      if (frame.open) location.assign(link.href);
+    }
+  });
+
   const ready = (from) => { suggesting(from); sharing(from); };
   ready(document);
 

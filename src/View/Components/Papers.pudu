@@ -1,0 +1,37 @@
+/** @View.Components.Papers.Evidence — a document of the registry beside what it supports: its first page, and how to open and keep it */
+module View.Components.Papers
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Constants.App as App
+import Domain.Paper as Paper
+import Utils.Numbers as Numbers
+import View.Components.Icons as Icons
+import View.Links as Links
+
+/// The picture of a page.
+export fn picture(paper: &Paper.Paper, page: Int) -> Str { Links.paperFile(paper.slug) + "/" + show(page) + ".webp?v=" + App.ASSET_VERSION }
+
+/// The link that opens the reader. The script shows it over the page.
+export fn opening(paper: &Paper.Paper, content: Array[H.Node]) -> H.Node { H.a().href(Links.paper(paper.slug)).data("paper", paper.slug).holding(content) }
+
+/// The link that keeps the original file.
+export fn keeping(paper: &Paper.Paper) -> H.Node {
+  H.a().href(Links.paperFile(paper.slug) + ".pdf").at("download", paper.slug + ".pdf").holding([Icons.sized("download", 18), H.words("Descargar PDF")])
+}
+
+/// How long and how large a document is.
+export fn extent(paper: &Paper.Paper) -> Str { "PDF, " + Numbers.counted(paper.pages, "página", "páginas") + ", " + Numbers.size(paper.bytes) }
+
+/// The documents behind an answer.
+export fn cards(papers: &Array[Paper.Paper]) -> H.Node {
+  if papers.isEmpty() { return H.nothing() }
+  H.div().class("papers").holding(papers.map(|paper: Paper.Paper| H.div().class("paper").holding([
+          opening(&paper, [H.img().src(picture(&paper, 1)).alt("").at("width", "120").at("height", "155").at("loading", "lazy").at("decoding", "async")]).class("paper-cover").at("tabindex", "-1").at("aria-hidden", "true"),
+          H.div().holding([
+              H.p().class("paper-title").says(paper.title),
+              H.p().class("muted").holding([H.words(paper.publisher), H.words(" · "), H.span().says(extent(&paper))]),
+              H.p().class("documents").holding([opening(&paper, [Icons.sized("search", 18), H.words("Ver y analizar")]).class("document"), keeping(&paper).class("document")])
+            ])
+        ])))
+}

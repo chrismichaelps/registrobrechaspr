@@ -23,6 +23,7 @@ import Utils.Numbers as Numbers
 import Utils.Query as Query
 import Validation.Question as Asking
 import View.Components.Icons as Icons
+import View.Components.Papers as Papers
 import View.Components.Parts as Parts
 import View.Glossary as Glossary
 import View.Guidance as Guidance
@@ -313,6 +314,7 @@ fn turn(read: &Inquiry.Reading, reply: &Reply) -> H.Node {
           H.div().holding(reply.said.map(|line: Array[Str]| H.p().holding(line.map(|piece: Str| H.words(piece))))),
           if reply.points.isEmpty() { H.nothing() } else { H.ul().class("facts-told").holding(reply.points.map(|point: Point| H.li().holding([H.strong().says(point.name), H.span().holding(point.said.map(|piece: Str| H.words(piece)))]))) },
           if reply.cases.isEmpty() { H.nothing() } else { H.ol().class("found").holding(reply.cases.map(|one: Case.Exported| H.li().holding([H.a().href(Links.caseOf(&one.card)).says(one.card.title), H.span().holding([H.words(Dates.knownShort(one.card.reportedOn, one.card.datePrecision)), H.words(" · " + people(&one.card))])]))) },
+          if Inquiry.isOfCase(&read.topic) { Papers.cards(&read.papers) } else { H.nothing() },
           if reply.links.isEmpty() { H.nothing() } else { H.ul().class("ways").holding(reply.links.map(|link: Routes.Link| H.li().holding([Parts.onward(link.path, link.label)]))) }
         ]),
       if reply.asks.isEmpty() { H.nothing() } else { choices(&reply.asks, &read.kept) }

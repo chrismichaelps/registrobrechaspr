@@ -13,6 +13,7 @@ import Domain.Deadline as Deadline
 import Domain.Dialogue as Dialogue
 import Domain.Filters as Filters
 import Domain.Manner as Manner
+import Domain.Paper as Paper
 import Domain.Question as Question
 import Domain.Registry as Registry
 import Utils.Callback as Callback
@@ -36,10 +37,10 @@ export type Fact = { name: Str, text: Str }
 /** @View.Answers.Reply — an answer ready to be drawn
  *
  * `about` names the organization when the question did not, so a wrong guess can be seen. It says the answer first, then its parts, a list of records, and what they mean for the reader. The addresses it
- * rests on, the pages that say more, what it offers next, and questions to go on with come after.
+ * rests on, the documents kept of them, the pages that say more, what it offers next, and questions to go on with come after.
  */
 
-export type Reply = { about: Str, said: Array[Str], facts: Array[Fact], items: Array[Item], closing: Array[Str], sources: Array[Str], links: Array[Routes.Link], invite: Str, asks: Array[Routes.Link] }
+export type Reply = { about: Str, said: Array[Str], facts: Array[Fact], items: Array[Item], closing: Array[Str], sources: Array[Str], papers: Array[Paper.Paper], links: Array[Routes.Link], invite: Str, asks: Array[Routes.Link] }
 
 /// Lines of a list, and cases told one by one.
 const LISTED: Int = 5
@@ -48,7 +49,7 @@ const TOLD: Int = 3
 const CITED: Int = 3
 
 /// An answer that says something and nothing else.
-fn saying(said: Array[Str]) -> Reply { Reply{about: "", said: said, facts: [], items: [], closing: [], sources: [], links: [], invite: "", asks: []} }
+fn saying(said: Array[Str]) -> Reply { Reply{about: "", said: said, facts: [], items: [], closing: [], sources: [], papers: [], links: [], invite: "", asks: []} }
 
 /// The first of a list.
 fn first[T](items: &Array[T], most: Int) -> Array[T] { items.slice(0, if items.length() < most { items.length() } else { most }) }
@@ -169,7 +170,7 @@ fn particular(read: &Question.Reading, one: &Question.Subject) -> Reply {
   let rest = if read.cases.length() > TOLD { ["Los demás figuran en su ficha."] } else { [] }
   let dated = |tell: Callback.Mapper[Case.Exported, Str]| told.map(|found: Case.Exported| Fact{name: capital(Dates.known(found.card.reportedOn, found.card.datePrecision)), text: tell(found)})
   let next = |names: Array[Str]| examples(names, &Some(*one))
-  let base = Reply{..cited(&told), links: told.map(|found: Case.Exported| Routes.Link{path: Links.caseOf(&found.card), label: if many { found.card.title } else { "Ver el caso completo" }}).concat(if many { [Routes.Link{path: Links.organization(one.slug), label: "Ver la ficha de " + one.name}] } else { [] })}
+  let base = Reply{..cited(&told), papers: read.papers, links: told.map(|found: Case.Exported| Routes.Link{path: Links.caseOf(&found.card), label: if many { found.card.title } else { "Ver el caso completo" }}).concat(if many { [Routes.Link{path: Links.organization(one.slug), label: "Ver la ficha de " + one.name}] } else { [] })}
   match read.kind {
     case Question.People => Reply{..base, said: if many { lead } else { [people(&latest)] }, facts: if many { dated(|found: Case.Exported| people(&found)) } else { [] }, closing: rest.concat(proportion(&told[0], &read.sizes)), asks: next(["datos", "me-afecta", "que-hacer"])}
     case Question.Exposed => Reply{..base, said: if many { lead } else { [exposed(&latest)] }, facts: if many { dated(|found: Case.Exported| exposed(&found)) } else { dangers(&latest) }, closing: rest, asks: next(["que-hacer", "personas", "causa"])}

@@ -12,7 +12,7 @@ import Constants.Routes as Routes
 
 /// Media types by extension. A file of any other type is not served.
 const TYPES: Map[Str, Str] = mapOf([
-    ("css", "text/css; charset=utf-8"), ("js", "text/javascript; charset=utf-8"), ("svg", "image/svg+xml"), ("png", "image/png"),
+    ("css", "text/css; charset=utf-8"), ("js", "text/javascript; charset=utf-8"), ("svg", "image/svg+xml"), ("png", "image/png"), ("pdf", "application/pdf"),
     ("webp", "image/webp"), ("jpg", "image/jpeg"), ("ico", "image/x-icon"), ("woff2", "font/woff2"), ("txt", "text/plain; charset=utf-8")
   ])
 

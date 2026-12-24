@@ -12,6 +12,7 @@ import Utils.Query as Query
 import Validation.Question as Asking
 import View.Answers as Answers
 import View.Components.Icons as Icons
+import View.Components.Papers as Papers
 import View.Components.Parts as Parts
 import View.Layout as Layout
 import View.Seo as Seo
@@ -75,6 +76,7 @@ fn said(reply: &Answers.Reply) -> H.Node {
       if reply.items.isEmpty() { H.nothing() } else { H.ol().class("found").holding(reply.items.map(|item: Answers.Item| H.li().holding([H.a().href(item.link.path).says(item.link.label), H.span().says(item.note)]))) },
       H.div().holding(reply.closing.map(|line: Str| H.p().says(line))),
       if reply.sources.isEmpty() { H.nothing() } else { H.p().class("origins").holding([H.words("Fuentes: ")].concat(reply.sources.map(|address: Str| Parts.external(address, host(address))))) },
+      Papers.cards(&reply.papers),
       if reply.links.isEmpty() { H.nothing() } else { H.ul().class("ways").holding(reply.links.map(|link: Routes.Link| H.li().holding([Parts.onward(link.path, link.label)]))) }
     ])
 }

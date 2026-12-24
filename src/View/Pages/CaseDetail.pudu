@@ -10,6 +10,7 @@ import Constants.Routes as Routes
 import Domain.Advice as Advice
 import Domain.Case as Case
 import Domain.Certainty as Certainty
+import Domain.Paper as Paper
 import Utils.Dates as Dates
 import Utils.Numbers as Numbers
 import View.Components.Cases as Rows
@@ -24,7 +25,7 @@ import View.Links as Links
 import View.Seo as Seo
 
 /// The page of a case.
-export fn render(siteUrl: Str, detail: &Case.Detail) -> Html.Html {
+export fn render(siteUrl: Str, detail: &Case.Detail, papers: &Array[Paper.Paper]) -> Html.Html {
   let card = detail.card
   let breach = Case.isBreach(&card)
   let meta = Seo.Meta{..Seo.meta(card.title, card.summary, Links.caseOf(&card)), about: card.organizationSlug, structured: [Seo.article(siteUrl, detail), Seo.trail(siteUrl, &[if Case.isBreach(&card) { Routes.Link{path: Routes.BREACHES, label: "Brechas"} } else { Routes.Link{path: Routes.INCIDENTS, label: "Incidentes"} }, Routes.Link{path: Links.caseOf(&card), label: card.title}])]}
@@ -54,7 +55,7 @@ export fn render(siteUrl: Str, detail: &Case.Detail) -> Html.Html {
                   penalties(&detail.sanctions),
                   if breach { Letter.block(&card) } else { H.nothing() },
                   timeline(&detail.events),
-                  sources(&detail.sources),
+                  sources(&detail.sources, papers),
                   cite(siteUrl, detail),
                   history(detail)
                 ]),
@@ -144,10 +145,10 @@ fn timeline(events: &Array[Case.Moment]) -> H.Node {
 const FIELDS: Map[Str, Str] = mapOf([("que-paso", "qué ocurrió"), ("fechas", "fechas"), ("personas", "personas"), ("datos", "tipos de datos"), ("respuesta", "respuesta")])
 
 /// The sources, each with the parts of the case it supports.
-fn sources(items: &Array[Case.Source]) -> H.Node { Parts.section("Fuentes", [H.ol().class("sources").holding(items.map(|item: Case.Source| source(&item)))]) }
+fn sources(items: &Array[Case.Source], papers: &Array[Paper.Paper]) -> H.Node { Parts.section("Fuentes", [H.ol().class("sources").holding(items.map(|item: Case.Source| source(&item, papers)))]) }
 
 /// One source.
-export fn source(item: &Case.Source) -> H.Node {
+export fn source(item: &Case.Source, papers: &Array[Paper.Paper]) -> H.Node {
   let supports = item.fields.map(|field: Str| match FIELDS.get(field) {
       case Some(name) => name
       case None => field
@@ -160,7 +161,7 @@ export fn source(item: &Case.Source) -> H.Node {
       Evidence.title(item),
       H.p().class("muted").says(item.publisher + dated + ". Consultado el " + Dates.long(item.accessedOn) + "." + (if supports.isEmpty() { "" } else { " Respalda: " + supports + "." })),
       note(&item.note),
-      Evidence.evidence(item)
+      Evidence.evidence(item, papers)
     ])
 }
 

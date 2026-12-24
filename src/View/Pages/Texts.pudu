@@ -9,6 +9,7 @@ import Constants.App as App
 import Constants.Routes as Routes
 import Domain.Case as Case
 import Domain.Certainty as Certainty
+import Domain.Paper as Paper
 import Domain.Problem as Problem
 import Domain.Registry as Registry
 import Utils.Dates as Dates
@@ -147,7 +148,7 @@ fn support(item: &Registry.Reference) -> H.Node {
 }
 
 /// One source with what it supports.
-fn reference(item: &Registry.Reference) -> H.Node {
+fn reference(item: &Registry.Reference, papers: &Array[Paper.Paper]) -> H.Node {
   let dated = match item.publishedOn {
     case Some(day) => "Publicado el " + Dates.long(day) + ". "
     case None => ""
@@ -159,13 +160,13 @@ fn reference(item: &Registry.Reference) -> H.Node {
         case Some(found) => H.p().class("source-note").says(found)
         case None => H.nothing()
       },
-      Evidence.evidence(&Registry.sourceOf(item)),
+      Evidence.evidence(&Registry.sourceOf(item), papers),
       support(item)
     ])
 }
 
 /// Where every fact comes from, what was left out, and what cannot be known.
-export fn sources(siteUrl: Str, library: &Registry.Library) -> Html.Html {
+export fn sources(siteUrl: Str, library: &Registry.Library, papers: &Array[Paper.Paper]) -> Html.Html {
   let of = |kind: Str| library.notes.filter(|note: Registry.Note| note.kind == kind)
   let named = |note: Registry.Note| H.li().holding([
       H.p().class("source-title").says(Option.unwrapOr(note.name, "")), H.p().class("muted").says(Option.unwrapOr(note.detail, "")), H.p().says(note.reason)
@@ -181,7 +182,7 @@ export fn sources(siteUrl: Str, library: &Registry.Library) -> Html.Html {
                     ])).push(H.li().holding([H.a().href("#limites").says("Límites de la información")])).push(H.li().holding([H.a().href("#pendientes").says("Sin verificar y excluidos")])))]),
           H.div().class("library-main").holding(groups.map(|kind: (Str, Str, Str)| H.section().class("block").id(kind[0]).holding([
                   H.h2().says(kind[1]), H.p().class("block-lede").says(kind[2]),
-                  H.ol().class("sources").holding(library.sources.filter(|item: Registry.Reference| item.kind == kind[0]).sortBy(|left: Registry.Reference, right: Registry.Reference| left.cases.length() > right.cases.length()).map(|item: Registry.Reference| reference(&item)))
+                  H.ol().class("sources").holding(library.sources.filter(|item: Registry.Reference| item.kind == kind[0]).sortBy(|left: Registry.Reference, right: Registry.Reference| left.cases.length() > right.cases.length()).map(|item: Registry.Reference| reference(&item, papers)))
                 ])).concat([
                 H.section().class("block").id("limites").holding([H.h2().says("Límites de la información"), H.ul().class("plain").holding(of("limitacion").map(|note: Registry.Note| H.li().says(note.reason)))]),
                 H.section().class("block").id("pendientes").holding([H.h2().says("Sin verificar"), H.p().class("block-lede").says("Existen indicios, pero no son suficientes para publicar un caso."), H.ul().class("sources").holding(of("pendiente").map(named))]),

@@ -1317,3 +1317,23 @@ Describa lo ocurrido.	Describe what happened.
 La descripción debe tener al menos {} caracteres.	The description must have at least {} characters.
 Quite los números de Seguro Social y de tarjeta.	Remove Social Security and card numbers.
 Escriba un correo electrónico válido, como nombre@ejemplo.com.	Write a valid email address, such as name@example.com.
+
+// Documents kept as evidence
+Ver y analizar	View and analyze
+Descargar PDF	Download PDF
+Abrir el original	Open the original
+Detectado en el texto	Found in the text
+Datos involucrados	Data involved
+Medidas tomadas	What was done
+Qué puede hacer	What you can do
+Fechas límite	Deadlines
+Multas y pagos	Fines and payments
+Contacto	Contact
+En esta página no se detectaron pasajes relevantes.	No relevant passage was found on this page.
+Seleccione un tema para ver el pasaje resaltado.	Choose a topic to see its highlighted passage.
+Detección automática, hecha al abrir cada página. Puede omitir o confundir un pasaje: la referencia es el documento.	Automatic detection, done as each page opens. It can miss or mistake a passage: the document is the reference.
+Página {} del documento. El texto se puede leer en el PDF.	Page {} of the document. Its text can be read in the PDF.
+Página {}	Page {}
+Páginas del documento	Pages of the document
+Documento citado como fuente en el registro. Publicado por {*}.	Document cited as a source in the registry. Published by {*}.
+La copia que se muestra es idéntica al archivo publicado en esa fecha.	The copy shown is identical to the file published on that date.

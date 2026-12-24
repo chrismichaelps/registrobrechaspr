@@ -29,7 +29,7 @@ const PAIRS: Array[(Str, Str)] = [
   (guide("seguro-social"), "/en/protection/social-security"), (guide("tarjeta"), "/en/protection/card"), (guide("contrasenas"), "/en/protection/passwords"),
   (guide("informacion-medica"), "/en/protection/medical-information"),
   (Routes.GUIDES + "/", "/en/protection/"), (Routes.EMBED_PREFIX, "/en/embed/"), (Routes.BREACH_PREFIX, "/en/breach/"), (Routes.INCIDENT_PREFIX, "/en/incident/"),
-  (Routes.ORGANIZATION_PREFIX, "/en/organization/"), (Routes.SIGNER_PREFIX, "/en/united-states/organization/"), (Routes.STATE_PREFIX, ENGLISH_STATE)
+  (Routes.PAPER_PREFIX, "/en/document/"), (Routes.ORGANIZATION_PREFIX, "/en/organization/"), (Routes.SIGNER_PREFIX, "/en/united-states/organization/"), (Routes.STATE_PREFIX, ENGLISH_STATE)
 ]
 
 /// Whether an address belongs to the part in English.
@@ -59,6 +59,15 @@ export fn told(address: Str) -> Str {
     case None => address
   }
 }
+
+/// The reader of a document, and one of its pages.
+export fn paper(slug: Str) -> Str { Routes.PAPER_PREFIX + slug }
+
+/// A page of a document. The first one is the address of the document.
+export fn paperPage(slug: Str, page: Int) -> Str { paper(slug) + (if page > 1 { Query.render(&[Query.Param{name: "pagina", value: show(page)}]) } else { "" }) }
+
+/// The files of a document, without their ending.
+export fn paperFile(slug: Str) -> Str { Routes.ASSETS_PREFIX + "documentos/" + slug }
 
 /// The page of an organization.
 export fn organization(slug: Str) -> Str { Routes.ORGANIZATION_PREFIX + slug }

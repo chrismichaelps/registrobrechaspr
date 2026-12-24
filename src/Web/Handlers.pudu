@@ -19,6 +19,7 @@ import Domain.Country as Country
 import Domain.Deadline as Deadline
 import Domain.Filters as Filters
 import Domain.Inquiry as Inquiry
+import Domain.Paper as Paper
 import Domain.Problem as Problem
 import Domain.Question as Question
 import Domain.Registry as Registry
@@ -41,6 +42,7 @@ import View.Pages.Ask as AskPage
 import View.Pages.CaseDetail as CaseDetail
 import View.Pages.Cases as CasesPage
 import View.Pages.Deadlines as Deadlines
+import View.Pages.Document as DocumentPage
 import View.Pages.Gallery as Gallery
 import View.Pages.Guides as Guides
 import View.Pages.Home as Home
@@ -133,7 +135,8 @@ fn pages(app: &Assembly.App) -> Array[Route.Route] {
     on(&held, Routes.COUNTRY, country),
     on(&held, Routes.SIGNER, signer),
     on(&held, Routes.STATE, state),
-    reading(&held, Routes.SOURCES, &held.kinds.library, Texts.sources),
+    on(&held, Routes.SOURCES, sources),
+    on(&held, Routes.PAPER, paper),
     still(&held, Routes.GUIDES, Guides.index),
     on(&held, Routes.GUIDE, guide),
     on(&held, Routes.PLAN, plan),
@@ -284,8 +287,19 @@ fn elsewhere(app: &Assembly.App, asked: &Filters.Cases, found: &Case.Page) -> Ar
 fn detail(app: &Assembly.App, request: &Route.Request) -> Http.Response {
   shown(app, request, bySlug(app, &app.kinds.detail, slugOf(request)), |found: Case.Detail| {
       let address = Links.caseOf(&found.card)
-      if request.path == address { Respond.page(app, &CaseDetail.render(app.runtime.siteUrl, &found)) } else { Respond.moved(app, address) }
+      if request.path == address { Respond.page(app, &CaseDetail.render(app.runtime.siteUrl, &found, &app.runtime.papers)) } else { Respond.moved(app, address) }
     })
+}
+
+/// Every source, with the documents kept of them.
+fn sources(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  shown(app, request, ask(app, &app.kinds.library, ()), |library: Registry.Library| Respond.page(app, &Texts.sources(app.runtime.siteUrl, &library, &app.runtime.papers)))
+}
+
+/// A page of a document. It is read each time it is opened, so the answer is not kept.
+fn paper(app: &Assembly.App, request: &Route.Request) -> Http.Response {
+  let page = Option.unwrapOr(query(request, "pagina").toInt(), 1)
+  shown(app, request, ask(app, &app.kinds.paper, Paper.Asked{slug: slugOf(request), page: page}), |read: Paper.Reading| Respond.uncached(app, 200, &DocumentPage.render(app.runtime.siteUrl, &read)))
 }
 
 /// The directory of organizations.

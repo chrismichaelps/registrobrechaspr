@@ -5,9 +5,11 @@ import Std.Html.Build {Building}
 import Std.Html.Build as H
 import Constants.Routes as Routes
 import Domain.Case as Case
+import Domain.Paper as Paper
 import Utils.Dates as Dates
 import Utils.Numbers as Numbers
 import View.Components.Icons as Icons
+import View.Components.Papers as Papers
 import View.Components.Parts as Parts
 
 /// The title of a source, linked to the original.
@@ -15,15 +17,15 @@ export fn title(item: &Case.Source) -> H.Node {
   H.p().class("source-title").holding([Parts.external(item.url, item.title), if item.official { H.span().class("tag tag-firm").says("Oficial") } else { H.nothing() }])
 }
 
-/// The file as it was read and the archived copy, when there are any.
-export fn evidence(item: &Case.Source) -> H.Node {
-  var parts: Array[H.Node] = []
+/// The file as it was read and the archived copy, when there are any. A document kept here opens in the reader.
+export fn evidence(item: &Case.Source, papers: &Array[Paper.Paper]) -> H.Node {
+  var parts = Paper.among(papers, &[item.url]).map(|paper: Paper.Paper| Papers.opening(&paper, [Icons.sized("search", 18), H.words("Ver y analizar")]).class("document"))
   if let Some(file) = item.document {
     let pages = match file.pages {
       case Some(count) => ", " + Numbers.counted(count, "página", "páginas")
       case None => ""
     }
-    parts = parts.push(H.a().class("document").href(item.url).rel("noopener nofollow").label("Abrir el documento " + file.format + ": " + item.title).holding([Icons.sized("file", 18), H.words(file.format + pages + ", " + size(file.bytes))]))
+    parts = parts.push(H.a().class("document").href(item.url).rel("noopener nofollow").label("Abrir el documento " + file.format + ": " + item.title).holding([Icons.sized("file", 18), H.words(file.format + pages + ", " + Numbers.size(file.bytes))]))
   }
   if let Some(address) = item.archive {
     parts = parts.push(H.a().class("document").href(address).rel("noopener nofollow").label("Copia archivada: " + item.title).holding([Icons.sized("archive", 18), H.words("Copia archivada")]))
@@ -37,6 +39,3 @@ export fn evidence(item: &Case.Source) -> H.Node {
       }
     ])
 }
-
-/// A file size as people say it.
-export fn size(bytes: Int) -> Str { if bytes >= 1000000 { show(bytes / 1000000) + "." + show((bytes % 1000000) / 100000) + " MB" } else { show((bytes + 999) / 1000) + " KB" } }

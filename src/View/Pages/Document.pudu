@@ -1,0 +1,100 @@
+/** @View.Pages.Document.Page — a document as evidence: its page as it was published, with what the detector just found on it */
+module View.Pages.Document
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Std.Option as Option
+import Constants.Routes as Routes
+import Domain.Paper as Paper
+import Utils.Dates as Dates
+import View.Components.Papers as Papers
+import View.Components.Parts as Parts
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/// What each matter is called.
+const NAMES: Map[Str, Str] = mapOf([
+    ("hechos", "Qué ocurrió"), ("datos", "Datos involucrados"), ("respuesta", "Medidas tomadas"), ("pasos", "Qué puede hacer"), ("plazo", "Fechas límite"), ("dinero", "Multas y pagos"),
+    ("contacto", "Contacto")
+  ])
+
+/// The name of the place of a passage, by its page and its order there.
+fn anchor(page: Int, order: Int) -> Str { "pasaje-" + show(page) + "-" + show(order) }
+
+/// The page of the reader. The script brings the other pages of the document after this one.
+export fn render(siteUrl: Str, reading: &Paper.Reading) -> Html.Html {
+  let paper = reading.paper
+  let lede = "Documento citado como fuente en el registro. Publicado por " + paper.publisher + "."
+  let meta = Seo.Meta{..Seo.meta(paper.title, lede, Links.paperPage(paper.slug, reading.page)), indexable: false}
+  Layout.page(siteUrl, &meta, [
+      Parts.introUnder(H.p().class("crumbs").holding([H.a().href(Routes.SOURCES).says("Fuentes")]), paper.title, lede),
+      H.section().class("reading").data("reading", paper.slug).data("page", show(reading.page)).data("pages", show(paper.pages)).data("address", Links.paper(paper.slug)).holding([
+          H.p().class("documents").holding([Papers.keeping(&paper).class("button"), Parts.external(paper.url, "Abrir el original"), H.span().class("muted").says(Papers.extent(&paper))]),
+          summary(reading),
+          H.div().class("sheets").holding([sheet(reading)]),
+          pager(reading),
+          proof(&paper)
+        ])
+    ])
+}
+
+/// What was found, by matter. Those not found are there for the script to count as it reads on.
+fn summary(reading: &Paper.Reading) -> H.Node {
+  let passages = reading.passages
+  let item = |matter: Str| {
+    var own = 0
+    var first = 0
+    for i in 0..passages.length() {
+      if passages[i].matter == matter {
+        if own == 0 { first = i }
+        own = own + 1
+      }
+    }
+    let line = H.li().data("matter", matter).holding([H.a().class("matter matter-" + matter).href("#" + anchor(reading.page, first)).holding([H.span().class("matter-name").says(Option.unwrapOr(NAMES.get(matter), matter)), H.span().class("matter-count").says(show(own))])])
+    if own == 0 { line.at("hidden", "") } else { line }
+  }
+  H.div().class("detected").holding([
+      H.h2().says("Detectado en el texto"),
+      H.p().class("reading-state").says(if passages.isEmpty() { "En esta página no se detectaron pasajes relevantes." } else { "Seleccione un tema para ver el pasaje resaltado." }),
+      H.ul().class("matters").holding(Paper.MATTERS.map(item)),
+      H.p().class("muted").says("Detección automática, hecha al abrir cada página. Puede omitir o confundir un pasaje: la referencia es el documento.")
+    ])
+}
+
+/// A page as it was published, under the marks of its passages.
+fn sheet(reading: &Paper.Reading) -> H.Node {
+  let paper = reading.paper
+  let mark = |passage: Paper.Passage, order: Int| H.tag("g").id(anchor(reading.page, order)).class("passage passage-" + passage.matter).data("matter", passage.matter).holding([H.tag("title").says(Option.unwrapOr(NAMES.get(passage.matter), ""))].concat(passage.boxes.map(|box: Paper.Box| H.tag("rect").at("x", show(box.left - 4)).at("y", show(box.top - 1)).at("width", show(box.width + 8)).at("height", show(box.height + 2)))))
+  var marks: Array[H.Node] = []
+  for i in 0..reading.passages.length() { marks = marks.push(mark(reading.passages[i], i)) }
+  H.tag("figure").class("sheet").data("sheet", show(reading.page)).holding([
+      H.div().class("sheet-page").holding([
+          H.img().src(Papers.picture(&paper, reading.page)).alt("Página " + show(reading.page) + " del documento. El texto se puede leer en el PDF.").at("width", "1000").at("height", show(reading.height)).at("decoding", "async"),
+          H.tag("svg").at("viewBox", "0 0 1000 " + show(reading.height)).at("aria-hidden", "true").holding(marks)
+        ]),
+      H.tag("figcaption").says("Página " + show(reading.page) + " de " + show(paper.pages))
+    ])
+}
+
+/// The other pages, for a browser without scripts.
+fn pager(reading: &Paper.Reading) -> H.Node {
+  if reading.paper.pages < 2 { return H.nothing() }
+  var links: Array[H.Node] = []
+  for page in 1..reading.paper.pages + 1 {
+    let link = H.a().href(Links.paperPage(reading.paper.slug, page)).label("Página " + show(page)).says(show(page))
+    links = links.push(H.li().holding([if page == reading.page { link.at("aria-current", "page") } else { link }]))
+  }
+  H.nav().class("sheet-pages").label("Páginas del documento").holding([H.ul().holding(links)])
+}
+
+/// How to check that the copy is the published file.
+fn proof(paper: &Paper.Paper) -> H.Node {
+  H.tag("details").class("print").holding([
+      H.tag("summary").says("Huella del archivo consultado"),
+      H.p().holding([H.tag("code").says(paper.sha256)]),
+      H.p().class("muted").says("SHA-256, " + Dates.long(paper.readOn) + "."),
+      H.p().class("muted").says("La copia que se muestra es idéntica al archivo publicado en esa fecha.")
+    ])
+}
