@@ -1,0 +1,31 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "brechas-puerto-rico",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Problems are written down by the program itself, without what a visitor asked. The automatic record of each
+  // visit holds the whole address, questions included, so it stays off.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false }, "traces": { "enabled": false } },
+  // Files of the public folder are answered without starting the program.
+  "assets": { "directory": "../public", "html_handling": "none", "not_found_handling": "none" },
+  "rules": [
+    { "type": "Data", "globs": ["**/*.tsv"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/preguntas.json"], "fallthrough": true }
+  ],
+  "version_metadata": { "binding": "VERSION" },
+  // Requests a minute from one address: pages, searches and downloads, and reports.
+  "ratelimits": [
+    { "name": "PAGES", "namespace_id": "7101", "simple": { "limit": 150, "period": 60 } },
+    { "name": "SEARCHES", "namespace_id": "7102", "simple": { "limit": 60, "period": 60 } },
+    { "name": "REPORTS", "namespace_id": "7103", "simple": { "limit": 6, "period": 60 } }
+  ],
+  // All of these are public. The digest key is not: wrangler secret put REGISTRO_DIGEST_KEY
+  "vars": {
+    "SITE_URL": "https://brechas-puerto-rico.chrisperezsantiago1.workers.dev",
+    "SUPABASE_URL": "https://qemabxnzksumgqwhcgtl.supabase.co",
+    "SUPABASE_KEY": "sb_publishable_Ee9VFg5Hkgq_LAZAFLU8Ig_YLOUxbGg",
+    "REPORT_KEY": "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAto0mahG0b7clvH4xyGBg0WbJznR/IAvajno0wzR6OVPWUweT1IVzD9GliH1sBTcOcgMVyTU8lmaQmXkQy0BHbJ+9eHe+nrNUohAubAhBxX1iOCJ4j7qA/WXyYbwBHE1+b6RAx2XPBEO05sxNqzPdeuRqszbD565wQ93AqKJGzbI79GU8WoJM1PlZC5WH5v7DSNEauncU63Y4Mcu02NwGBK1k1yq069nZB958j4thr08Uo+a9Z4csbtOgbijgbICcjirALMPRYlm2oucYQNkuUeQu8pBqDoAsQ5syA/xp2lhjgOXu4Vg8fICIAC6ysRHDeDqcW9iTGmmmFgAmrY/yzEufDVaiKUJgLAFn3toWvSJtDAzJH2CiOtWVU/of1n4c+Q9noEEq1Sql+WMLL0gdWU3Bk8RTAdFyMlnTOTVnbh8QlP066XgRKlJ1NsqOW+UqAMh3GhSuAno0oCGf2vK6dmF95n6LyQFHg+nwPk1ctUyMGExvPyXjF0ly07um+0ARAgMBAAE="
+  }
+}

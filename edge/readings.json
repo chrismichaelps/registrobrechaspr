@@ -1,0 +1,128 @@
+{
+  "/": [
+    "home_page\t{}"
+  ],
+  "/brechas": [
+    "list_cases\t{\"p_record\":\"brecha\",\"p_query\":null,\"p_year\":null,\"p_risk\":null,\"p_sector\":null,\"p_cause\":null,\"p_repeat\":false,\"p_after\":null,\"p_limit\":25}"
+  ],
+  "/incidentes": [
+    "list_cases\t{\"p_record\":\"incidente\",\"p_query\":null,\"p_year\":null,\"p_risk\":null,\"p_sector\":null,\"p_cause\":null,\"p_repeat\":false,\"p_after\":null,\"p_limit\":25}"
+  ],
+  "/organizaciones": [
+    "list_organizations\t{\"p_query\":null,\"p_sector\":null,\"p_repeat\":false,\"p_after\":null,\"p_limit\":48}"
+  ],
+  "/proveedores": [
+    "providers_page\t{}"
+  ],
+  "/sanciones": [
+    "sanctions_page\t{}"
+  ],
+  "/amenazas": [
+    "threats_page\t{}"
+  ],
+  "/estadisticas": [
+    "statistics_page\t{}",
+    "export_cases\t{\"p_after\":0,\"p_limit\":500}",
+    "usa_page\t{}"
+  ],
+  "/estados-unidos": [
+    "usa_page\t{}",
+    "usa_organizations\t{}"
+  ],
+  "/fuentes": [
+    "sources_page\t{}"
+  ],
+  "/en": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"home_page\",\"p_arguments\":{}}"
+  ],
+  "/en/breaches": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"list_cases\",\"p_arguments\":{\"p_record\":\"brecha\",\"p_query\":null,\"p_year\":null,\"p_risk\":null,\"p_sector\":null,\"p_cause\":null,\"p_repeat\":false,\"p_after\":null,\"p_limit\":25}}"
+  ],
+  "/en/incidents": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"list_cases\",\"p_arguments\":{\"p_record\":\"incidente\",\"p_query\":null,\"p_year\":null,\"p_risk\":null,\"p_sector\":null,\"p_cause\":null,\"p_repeat\":false,\"p_after\":null,\"p_limit\":25}}"
+  ],
+  "/en/organizations": [
+    "list_organizations\t{\"p_query\":null,\"p_sector\":null,\"p_repeat\":false,\"p_after\":null,\"p_limit\":48}"
+  ],
+  "/en/providers": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"providers_page\",\"p_arguments\":{}}"
+  ],
+  "/en/penalties": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"sanctions_page\",\"p_arguments\":{}}"
+  ],
+  "/en/threats": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"threats_page\",\"p_arguments\":{}}"
+  ],
+  "/en/statistics": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"statistics_page\",\"p_arguments\":{}}",
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"export_cases\",\"p_arguments\":{\"p_after\":0,\"p_limit\":500}}",
+    "usa_page\t{}"
+  ],
+  "/en/united-states": [
+    "usa_page\t{}",
+    "usa_organizations\t{}"
+  ],
+  "/en/sources": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"sources_page\",\"p_arguments\":{}}"
+  ],
+  "/sitemap.xml": [
+    "sitemap_entries\t{}",
+    "usa_page\t{}",
+    "usa_organizations\t{}"
+  ],
+  "/rss.xml": [
+    "export_cases\t{\"p_after\":0,\"p_limit\":500}"
+  ],
+  "/datos/brechas.csv": [
+    "export_cases\t{\"p_after\":0,\"p_limit\":500}"
+  ],
+  "/datos/brechas.json": [
+    "export_cases\t{\"p_after\":0,\"p_limit\":500}"
+  ],
+  "/datos/estados-unidos.csv": [
+    "usa_export\t{\"p_slug\":null}"
+  ],
+  "/brecha/{slug}": [
+    "case_detail\t{\"p_slug\":\"{slug}\"}"
+  ],
+  "/incidente/{slug}": [
+    "case_detail\t{\"p_slug\":\"{slug}\"}"
+  ],
+  "/organizacion/{slug}": [
+    "organization_detail\t{\"p_slug\":\"{slug}\"}"
+  ],
+  "/estados-unidos/{slug}": [
+    "usa_state\t{\"p_slug\":\"{slug}\",\"p_query\":null,\"p_year\":null,\"p_page\":1}"
+  ],
+  "/insertar/{slug}": [
+    "statistics_page\t{}",
+    "export_cases\t{\"p_after\":0,\"p_limit\":500}",
+    "usa_page\t{}"
+  ],
+  "/en/breach/{slug}": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"case_detail\",\"p_arguments\":{\"p_slug\":\"{slug}\"}}"
+  ],
+  "/en/incident/{slug}": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"case_detail\",\"p_arguments\":{\"p_slug\":\"{slug}\"}}"
+  ],
+  "/en/organization/{slug}": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"organization_detail\",\"p_arguments\":{\"p_slug\":\"{slug}\"}}"
+  ],
+  "/en/embed/{slug}": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"statistics_page\",\"p_arguments\":{}}",
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"export_cases\",\"p_arguments\":{\"p_after\":0,\"p_limit\":500}}",
+    "usa_page\t{}"
+  ],
+  "/preguntar?q": [
+    "usa_page\t{}",
+    "statistics_page\t{}",
+    "export_cases\t{\"p_after\":0,\"p_limit\":500}",
+    "sanctions_page\t{}"
+  ],
+  "/en/ask?q": [
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"statistics_page\",\"p_arguments\":{}}",
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"export_cases\",\"p_arguments\":{\"p_after\":0,\"p_limit\":500}}",
+    "in_language\t{\"p_language\":\"en\",\"p_function\":\"sanctions_page\",\"p_arguments\":{}}",
+    "usa_page\t{}"
+  ]
+}
