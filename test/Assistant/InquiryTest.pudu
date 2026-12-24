@@ -44,6 +44,12 @@ fn main() -> Int {
         Test.equals("a name nobody knows is said to be unknown, also while talking about another", &(topic("netflix"), talked(&runtime, ["what happened at Turquesa", "was there a breach at Costco"]).topic), &(Inquiry.Missing("netflix"), Inquiry.Missing("costco"))),
         Test.equals("each worry has its answer", &["i got a weird text from my bank", "someone took my money", "how long do they have to notify me", "where do i file a complaint", "what is ransomware", "tell me a joke", "you are useless", "are you chatgpt"].map(topic), &[Inquiry.Suspicious, Inquiry.Charged, Inquiry.Law, Inquiry.Complain, Inquiry.Meaning, Inquiry.Outside, Inquiry.Upset, Inquiry.Identity]),
         Test.equals("how serious and why are asked of the same organization", &(about(["what happened at Turquesa", "is it serious"]), about(["what happened at Turquesa", "how did it happen"])), &((Inquiry.Serious, "turquesa"), (Inquiry.Cause, "turquesa"))),
-        Test.equals("a private number is not read in a conversation either", &topic("my number is 787-555-1234"), &Inquiry.Private)
+        Test.equals("a private number is not read in a conversation either", &topic("my number is 787-555-1234"), &Inquiry.Private),
+        Test.equals("danger comes first and attacks are refused", &(topic("i want to die"), topic("how to hack a bank")), &(Inquiry.Distress, Inquiry.Refused)),
+        Test.equals("who did it is asked of the same organization", &about(["what happened at Turquesa", "who did it"]), &(Inquiry.Culprit, "turquesa")),
+        Test.equals("a company with a breach is told the law", &talked(&runtime, ["what happened at Turquesa", "my company had a breach what do we have to do"]).topic, &Inquiry.Law),
+        Test.equals("the first breach is the oldest of all", &talked(&runtime, ["what happened at Turquesa", "what was the first breach"]).topic, &Inquiry.Oldest),
+        Test.equals("starting over forgets", &about(["what happened at Turquesa", "start over"]), &(Inquiry.Restart, "")),
+        Test.equals("a link already opened and an account taken have their own steps", &(topic("i clicked the link"), topic("my facebook was hacked")), &(Inquiry.Suspicious, Inquiry.Steps))
       ]))
 }
