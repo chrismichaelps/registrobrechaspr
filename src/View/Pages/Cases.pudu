@@ -1,0 +1,78 @@
+/** @View.Pages.Cases.Page — the listings of breaches and incidents */
+module View.Pages.Cases
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Std.Text as StdText
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Filters as Filters
+import Domain.Vocabulary as Vocabulary
+import View.Answers as Answers
+import View.Components.Cases as Rows
+import View.Components.Filters as Bar
+import View.Components.Parts as Parts
+import View.Components.Sharing as Sharing
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/// Words from which a search reads like a question.
+const SENTENCE: Int = 4
+
+/// A listing of cases with its filters. The address holds everything the page shows, so a link opens the same view.
+export fn render(siteUrl: Str, asked: &Filters.Cases, page: &Case.Page, other: &Array[Case.Card]) -> Html.Html {
+  let breach = asked.record == Case.BREACH
+  let path = if breach { Routes.BREACHES } else { Routes.INCIDENTS }
+  let title = if breach { "Brechas de datos" } else { "Incidentes" }
+  let lede = if breach { "Casos en los que quedaron expuestos datos personales, del más reciente al más antiguo." } else { "Ataques o fallas en los que no se ha demostrado la exposición de datos personales. Se presentan por separado y no se suman a las brechas." }
+  let chosen = Filters.params(asked)
+  let naming = Bar.caseNaming(&page.filters)
+  let named = Bar.titled(if breach { "Brechas" } else { "Incidentes" }, &chosen, naming)
+  let view = Filters.address(path, &chosen, "")
+  let meta = if chosen.isEmpty() { Seo.meta(title, lede, path) } else { Seo.meta(named, result(asked, page) + ". " + names(&page.items), view) }
+  Layout.page(siteUrl, &Seo.Meta{..meta, indexable: chosen.isEmpty() && asked.after.isEmpty()}, [
+      Parts.intro(title, lede),
+      H.div().id("listado").data("live", path).holding([
+          Bar.cases(path, asked, &page.filters),
+          Bar.applied(path, &chosen, naming),
+          H.p().class("result").says(result(asked, page)),
+          asksFor(asked.query),
+          if page.items.isEmpty() && other.isEmpty() { H.div().holding([Parts.empty("No se encontraron casos", "La ausencia de una organización no demuestra que no haya tenido una brecha: es posible que no se haya publicado."), Parts.elsewhere(asked.query)]) } else if page.items.isEmpty() { H.nothing() } else { H.div().holding([H.h2().class("sr").says("Resultados"), Rows.list(&page.items)]) },
+          if asked.query.isEmpty() || page.items.isEmpty() && other.isEmpty() { H.nothing() } else { H.p().class("elsewhere").holding([Parts.onward(Links.everywhere(asked.query), "Buscar «" + asked.query + "» en Estados Unidos")]) },
+          if other.isEmpty() { H.nothing() } else { Parts.section(if breach { "Resultados en incidentes" } else { "Resultados en brechas" }, [H.p().class("block-lede").says(if breach { "Hubo un ataque o una falla, pero no se ha demostrado la exposición de datos personales." } else { "En estos casos quedaron expuestos datos personales." }), Rows.list(other)]) },
+          H.nav().class("pager").label("Páginas").holding([
+              if asked.after.isEmpty() { H.nothing() } else { H.a().class("button button-quiet").href(view).says("Volver al inicio") },
+              match page.next {
+                case Some(cursor) => H.a().class("button").rel("next").href(Filters.address(path, &chosen, cursor)).says("Ver más antiguos")
+                case None => H.nothing()
+              }
+            ]),
+          if page.items.isEmpty() && other.isEmpty() { H.nothing() } else { Sharing.buttons(named + ". Consulte la lista:", siteUrl + view) }
+        ])
+    ])
+}
+
+/// The first organizations of a listing, for the preview of a shared link.
+fn names(cards: &Array[Case.Card]) -> Str {
+  var found: Array[Str] = []
+  for card in *cards { if found.length() < 4 && !found.contains(card.organization) { found = found.push(card.organization) } }
+  if found.isEmpty() { "" } else { found.join(", ") + (if cards.length() > found.length() { " y más." } else { "." }) }
+}
+
+/// What was found, and whether the match was only by a similar name.
+fn result(asked: &Filters.Cases, page: &Case.Page) -> Str {
+  let breach = asked.record == Case.BREACH
+  let found = Bar.total(page.total, if breach { "brecha" } else { "incidente" }, if breach { "brechas" } else { "incidentes" })
+  if page.near && page.total > 0 { "No hay coincidencias exactas con «" + asked.query + "». Nombres similares: " + found + "." } else { found }
+}
+
+/// Links to the pages a search seems to ask for, and the words it was understood as.
+fn asksFor(query: Str) -> H.Node {
+  let understood = Vocabulary.plain(query)
+  let topics = Vocabulary.topics(query).concat(if StdText.words(query).length() >= SENTENCE { [Routes.Link{path: Answers.asking(query, ""), label: "Consultarlo con el asistente del registro"}] } else { [] })
+  let said = if understood == query { H.nothing() } else { H.p().class("muted").says("Se muestran resultados de «" + understood + "», el término que utiliza el registro.") }
+  if topics.isEmpty() { return said }
+  H.div().class("asks").holding([said, H.p().says("Páginas relacionadas"), H.ul().holding(topics.map(|topic: Routes.Link| H.li().holding([Parts.onward(topic.path, topic.label)])))])
+}

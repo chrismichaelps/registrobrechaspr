@@ -1,0 +1,209 @@
+/** @View.Pages.Home.Page — the front of the registry */
+module View.Pages.Home
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Advice as Advice
+import Domain.Case as Case
+import Domain.Registry as Registry
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import View.Components.Cases as Cases
+import View.Components.Charts as Charts
+import View.Components.Figures as Figures
+import View.Components.Filters as Filters
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Guidance as Guidance
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/// The home page.
+export fn render(siteUrl: Str, home: &Registry.Home) -> Html.Html {
+  let meta = Seo.Meta{..Seo.meta("¿Sus datos fueron expuestos?", App.DESCRIPTION, Routes.HOME), structured: [Seo.website(siteUrl), Seo.dataset(siteUrl)]}
+  Layout.page(siteUrl, &meta, [hero(), urgent(), scale(&home.totals), exposed(&home.series.data), latest(home), worst(&home.worst), country(), guides(), context(home), incidents(&home.incidents), evidence(&home.totals)])
+}
+
+/// The question everyone asks, and the search that answers it.
+fn hero() -> H.Node {
+  Parts.banner("hero", [
+      H.h1().says("¿Sus datos fueron expuestos?"),
+      H.p().class("lede").says(App.TAGLINE),
+      H.form().class("filters hero-search").action(Routes.BREACHES).method("get").role("search").holding([
+          Filters.search("", "Banco, hospital, agencia…"),
+          H.button().submit().class("button button-red").says("Buscar")
+        ])
+    ])
+}
+
+/// The way out for someone who already got the letter.
+fn urgent() -> H.Node {
+  H.div().class("urgent").holding([H.div().class("band-inner").holding([
+          H.p().says("¿Recibió una carta que dice que sus datos fueron expuestos?"),
+          H.div().class("buttons").holding([H.a().class("button button-red").href(Routes.READER).says("Entender mi carta"), H.a().class("button button-quiet").href(Links.guide("seguro-social")).says("Congelar mi crédito sin costo")])
+        ])])
+}
+
+/// The people counted in breaches against the people who live here, as two bars of one scale.
+fn scale(totals: &Registry.Totals) -> H.Node {
+  let most = if totals.people > App.POPULATION { totals.people } else { App.POPULATION }
+  let bar = |kind: Str, amount: Int, label: Str| H.div().class("scale-row scale-" + kind).holding([
+      H.p().holding([H.strong().says(Numbers.grouped(amount)), H.span().says(label)]),
+      H.tag("svg").class("scale-bar").at("width", "100%").at("height", "28").at("aria-hidden", "true").holding([H.tag("rect").at("width", show(Numbers.percent(amount, most)) + "%").at("height", "28")])
+    ])
+  let title = if totals.people > App.POPULATION { "Más personas afectadas que habitantes" } else { "Personas afectadas y población" }
+  Parts.band("plain", [
+      H.h2().class("shout").says(title),
+      H.div().class("scale-rows").holding([
+          bar("exposed", totals.people, "personas afectadas en " + Numbers.grouped(totals.breaches) + " brechas desde 2010"),
+          bar("living", App.POPULATION, "habitantes de Puerto Rico")
+        ]),
+      H.p().class("fine").holding([
+          H.words("Una misma persona puede figurar en varias brechas y algunos casos incluyen a residentes de otras jurisdicciones. Las brechas sin cifra publicada no se suman. "),
+          H.a().href(Routes.SOURCES).says("Consultar el origen de estas cifras")
+        ])
+    ])
+}
+
+/// The kinds of data people fear losing most, in the order the page shows them.
+const FEARED: Array[Str] = ["ssn", "medica", "licencia", "tarjeta"]
+
+/// What was exposed, and what someone can do with it.
+fn exposed(kinds: &Array[Case.Choice]) -> H.Node {
+  var items: Array[H.Node] = []
+  for slug in FEARED {
+    for kind in *kinds {
+      if kind.slug == slug {
+        let advice = Advice.of(slug)
+        items = items.push(H.li().holding([
+              H.h3().says(kind.name),
+              H.p().class("exposed-count").says("Expuesto en " + Numbers.counted(kind.cases, "brecha", "brechas")),
+              H.p().says(advice.danger),
+              H.a().href(Links.guide(advice.guide)).label("Qué hacer: " + kind.name).says("Qué hacer")
+            ]))
+      }
+    }
+  }
+  if items.isEmpty() { return H.nothing() }
+  Parts.band("navy", [H.h2().class("shout").says("Datos que permiten suplantar su identidad"), H.ul().class("feared").holding(items)])
+}
+
+/// The breaches of the last twelve months that put people at most risk.
+fn worst(cards: &Array[Case.Card]) -> H.Node {
+  if cards.isEmpty() { return H.nothing() }
+  H.section().class("block").holding([
+      H.h2().says("Brechas de mayor riesgo del último año"),
+      H.div().class("features").holding(cards.map(|card: Case.Card| Cases.feature(&card)))
+    ])
+}
+
+/// The tabs, the search, and the newest breaches.
+fn latest(home: &Registry.Home) -> H.Node {
+  let tab = |href: Str, label: Str, count: Int, current: Bool| {
+    let link = H.a().href(href).holding([H.words(label + " "), H.span().class("count").says(Numbers.grouped(count))])
+    if current { link.at("aria-current", "true") } else { link }
+  }
+  H.section().class("block latest").holding([
+      H.h2().says("Brechas más recientes"),
+      H.div().class("tabs").holding([
+          tab(Routes.BREACHES, "Brechas", home.totals.breaches, true),
+          tab(Routes.INCIDENTS, "Incidentes", home.totals.incidents, false),
+          tab(Routes.ORGANIZATIONS, "Organizaciones", home.totals.organizations, false)
+        ]),
+      H.form().class("filters").action(Routes.BREACHES).method("get").label("Filtrar brechas").holding([
+          H.div().class("filter-row").holding([
+              Filters.menu("ano", "Año", "", &home.latest.filters.years),
+              Filters.menu("riesgo", "Riesgo", "", &home.latest.filters.risks),
+              Filters.menu("sector", "Sector", "", &home.latest.filters.sectors),
+              Filters.menu("causa", "Causa", "", &home.latest.filters.causes),
+              Filters.repeated(false),
+              H.button().submit().class("button button-small filter-submit").says("Aplicar")
+            ])
+        ]),
+      Cases.list(&home.latest.items),
+      H.p().class("block-end").holding([H.a().class("button").href(Routes.BREACHES).says("Ver las " + Numbers.grouped(home.totals.breaches) + " brechas")])
+    ])
+}
+
+/// States where many people from Puerto Rico live, by their addresses.
+const NEAR: Array[(Str, Str)] = [("florida", "Florida"), ("nueva-york", "Nueva York"), ("nueva-jersey", "Nueva Jersey"), ("pensilvania", "Pensilvania"), ("massachusetts", "Massachusetts"), ("connecticut", "Connecticut"), ("texas", "Texas")]
+
+/// The way to the breaches of the other states: a search in all of them, the nearest ones, and the map.
+fn country() -> H.Node {
+  Parts.band("country", [
+      H.h2().class("shout").says("Brechas de salud en Estados Unidos"),
+      H.p().says("¿Vive fuera de Puerto Rico o tiene familia allí? Consulte los informes que hospitales, seguros médicos y laboratorios de cada estado presentaron al gobierno federal."),
+      H.form().class("filters country-search").action(Routes.COUNTRY).method("get").role("search").holding([
+          Filters.apart("Buscar una organización en todos los estados"),
+          H.button().submit().class("button").says("Buscar")
+        ]),
+      H.nav().class("chips").label("Ir a un estado").holding(NEAR.map(|state: (Str, Str)| H.a().class("chip").href(Links.state(state[0])).says(state[1])).push(H.a().class("chip chip-all").href(Routes.COUNTRY).says("Ver el mapa y todos los estados")))
+    ])
+}
+
+/// The guides for someone whose data was exposed.
+fn guides() -> H.Node {
+  H.section().class("block").holding([
+      H.h2().says("Qué hacer según el dato expuesto"),
+      H.ul().class("guides").holding(Guidance.all().map(|guide: Guidance.Guide| H.li().holding([
+              Icons.sized(guide.icon, 24),
+              H.h3().holding([H.a().href(Links.guide(guide.slug)).says(guide.title)]),
+              H.p().says(guide.lede)
+            ])).push(H.li().holding([
+              Icons.sized("calendar", 24),
+              H.h3().holding([H.a().href(Routes.DEADLINES).says("Plazos de notificación")]),
+              H.p().says("Tiempo que tiene cada organización para notificar una brecha.")
+            ])))
+    ])
+}
+
+/// Attacks without proven exposure, kept apart from breaches.
+fn incidents(cards: &Array[Case.Card]) -> H.Node {
+  if cards.isEmpty() { return H.nothing() }
+  H.section().class("block").holding([
+      H.h2().says("Incidentes sin exposición de datos demostrada"),
+      H.p().class("block-lede").says("Se presentan por separado y no se suman a las brechas."),
+      Cases.list(cards),
+      H.p().class("block-end").holding([Parts.onward(Routes.INCIDENTS, "Ver todos los incidentes")])
+    ])
+}
+
+/// Kinds of data the home shows.
+const KINDS_SHOWN: Int = 5
+
+/// The registry in figures.
+fn context(home: &Registry.Home) -> H.Node {
+  let choices = home.latest.filters
+  let whole = home.totals.breaches
+  let about = |title: Str, note: Str| Charts.Heading{title: title, note: note}
+  H.section().class("block").holding([
+      H.h2().says("El contexto, en cifras"),
+      Figures.summary(&home.totals, &home.series.years, &choices.risks),
+      Figures.breachesByYear(&home.totals, &home.series.years),
+      H.div().class("pair").holding([
+          Charts.ranking(&about("Cómo se producen", "Las causas más frecuentes. En rojo, los ataques informáticos externos."), whole, &Figures.causes(&choices.causes).slice(0, if choices.causes.length() < KINDS_SHOWN { choices.causes.length() } else { KINDS_SHOWN })),
+          Charts.ranking(&about("Riesgo para las personas", "Según el tipo de dato expuesto."), whole, &Figures.risks(&choices.risks))
+        ]),
+      H.p().class("block-end").holding([H.a().class("button").href(Routes.STATISTICS).says("Ver todas las estadísticas")])
+    ])
+}
+
+/// Where the information comes from and how to take it.
+fn evidence(totals: &Registry.Totals) -> H.Node {
+  Parts.band("red", [
+      H.h2().class("shout").says("Información verificable"),
+      H.p().class("band-lede").says(show(totals.sources) + " fuentes: portales federales, informes del Gobierno, notificaciones de las empresas, tribunales y prensa. Cada una enlaza al documento original e indica qué casos respalda." + (match totals.updatedOn {
+            case Some(day) => " Última revisión: " + Dates.long(day) + "."
+            case None => ""
+          })),
+      H.div().class("buttons").holding([
+          H.a().class("button button-white").href(Routes.SOURCES).says("Ver todas las fuentes"),
+          H.a().class("button button-line").href(Routes.RESEARCH).says("Prensa e investigación"),
+          H.a().class("button button-line").href(Routes.DATA).says("Datos abiertos")
+        ])
+    ])
+}

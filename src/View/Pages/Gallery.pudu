@@ -1,0 +1,44 @@
+/** @View.Pages.Gallery.Page — the charts another site may show, each with the code that brings it */
+module View.Pages.Gallery
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.Routes as Routes
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Embeds as Embeds
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/// What another page writes to show a chart.
+fn code(siteUrl: Str, embed: &Embeds.Embed) -> Str {
+  "<iframe src=\"" + siteUrl + Links.embed(embed.slug) + "\" title=\"" + embed.title + "\" width=\"100%\" height=\"" + show(embed.height) + "\" loading=\"lazy\" style=\"border:0\"></iframe>"
+}
+
+/// One chart as it will look, and its code.
+fn offered(siteUrl: Str, embed: &Embeds.Embed) -> H.Node {
+  let id = "codigo-" + embed.slug
+  Parts.section(embed.title, [
+      H.tag("iframe").class("embed-preview").src(Links.embed(embed.slug)).title(embed.title).at("height", show(embed.height)).at("loading", "lazy"),
+      H.p().class("citation").id(id).says(code(siteUrl, embed)),
+      H.p().class("buttons").holding([
+          H.button().kind("button").class("button button-small").data("copy", id).flag("hidden").holding([Icons.sized("copy", 16), H.span().says("Copiar código")]),
+          H.a().class("button button-small button-quiet").href(Links.embed(embed.slug)).says("Abrir sola")
+        ])
+    ])
+}
+
+/// The page.
+export fn render(siteUrl: Str) -> Html.Html {
+  let lede = "Muestre estas gráficas en su medio o en su página. Se actualizan solas e incluyen la fuente."
+  Layout.page(siteUrl, &Seo.meta("Gráficas para otras páginas", lede, Routes.EMBEDS), [
+      Parts.intro("Gráficas para otras páginas", lede),
+      Parts.section("Cómo usarlas", [H.ol().class("plain").holding([
+              "Copie el código de la gráfica que necesita y péguelo en su página, donde quiera que aparezca.",
+              "Si queda cortada en pantallas estrechas, aumente el valor de «height».",
+              "No elimine la línea de la fuente. Las gráficas no usan cookies ni registran a quien las ve."
+            ].map(|line: Str| H.li().says(line)))])
+    ].concat(Embeds.ALL.map(|embed: Embeds.Embed| offered(siteUrl, &embed))).push(H.p().class("block-end").holding([Parts.onward(Routes.DATA, "Descargar los datos completos")])))
+}

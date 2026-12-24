@@ -1,0 +1,235 @@
+/** @View.Pages.CaseDetail.Page — one case with its evidence */
+module View.Pages.CaseDetail
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Std.Option as Option
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Advice as Advice
+import Domain.Case as Case
+import Domain.Certainty as Certainty
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import View.Components.Cases as Rows
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Components.Sharing as Sharing
+import View.Components.Sources as Evidence
+import View.Glossary as Glossary
+import View.Layout as Layout
+import View.Letter as Letter
+import View.Links as Links
+import View.Seo as Seo
+
+/// The page of a case.
+export fn render(siteUrl: Str, detail: &Case.Detail) -> Html.Html {
+  let card = detail.card
+  let breach = Case.isBreach(&card)
+  let meta = Seo.Meta{..Seo.meta(card.title, card.summary, Links.caseOf(&card)), about: card.organizationSlug, structured: [Seo.article(siteUrl, detail), Seo.trail(siteUrl, &[if Case.isBreach(&card) { Routes.Link{path: Routes.BREACHES, label: "Brechas"} } else { Routes.Link{path: Routes.INCIDENTS, label: "Incidentes"} }, Routes.Link{path: Links.caseOf(&card), label: card.title}])]}
+  Layout.page(siteUrl, &meta, [
+      H.article().class("detail").holding([
+          Parts.banner("detail-head", [
+              H.p().class("crumbs").holding([H.a().href(if breach { Routes.BREACHES } else { Routes.INCIDENTS }).says(if breach { "Brechas" } else { "Incidentes" })]),
+              H.div().class("detail-organization").holding([
+                  Parts.logo(card.organization, &card.logo, "large"),
+                  H.div().holding([H.a().href(Links.organization(card.organizationSlug)).says(card.organization), H.p().says(card.sector)]),
+                  follow(card.organizationSlug, card.organization)
+                ]),
+              H.h1().says(card.title),
+              toll(&card.people),
+              H.p().class("lede").says(card.summary),
+              H.p().class("detail-state").holding([Parts.certainty(card.certainty), H.span().says(Certainty.of(card.certainty).meaning)])
+            ]),
+          H.div().class("detail-body").holding([
+              H.div().class("detail-main").holding([
+                  exposed(&card),
+                  steps(&card),
+                  Parts.section("Qué ocurrió", [Parts.text(detail.whatHappened), note(&detail.scopeNote), note(&detail.dedupNote)]),
+                  match detail.response {
+                    case Some(response) => Parts.section(if card.public { "Respuesta de la agencia" } else { "Respuesta de la organización" }, [Parts.text(response)])
+                    case None => Parts.section(if card.public { "Respuesta de la agencia" } else { "Respuesta de la organización" }, [H.p().class("muted").says("Las fuentes consultadas no lo indican.")])
+                  },
+                  penalties(&detail.sanctions),
+                  if breach { Letter.block(&card) } else { H.nothing() },
+                  timeline(&detail.events),
+                  sources(&detail.sources),
+                  cite(siteUrl, detail),
+                  history(detail)
+                ]),
+              summary(detail)
+            ]),
+          related("Casos del mismo origen", &detail.group),
+          related("Más de " + card.organization, &detail.more)
+        ])
+    ])
+}
+
+/// The button that follows an organization, shown when scripts run.
+export fn follow(slug: Str, name: Str) -> H.Node {
+  H.button().kind("button").class("button button-small button-quiet follow").data("follow", slug).data("name", name).at("aria-pressed", "false").flag("hidden").holding([Icons.sized("bell", 16), H.span().says("Seguir")])
+}
+
+/// A clarification, when there is one.
+fn note(content: &Option[Str]) -> H.Node {
+  match content {
+    case Some(found) => H.p().class("note").says(found)
+    case None => H.nothing()
+  }
+}
+
+/// The exposed data and what each kind allows.
+fn exposed(card: &Case.Card) -> H.Node {
+  if card.data.isEmpty() { return Parts.section("Datos expuestos", [H.p().class("muted").says(if Case.isBreach(card) { "Las fuentes no precisan qué datos quedaron expuestos." } else { "No se ha demostrado la exposición de datos personales." })]) }
+  Parts.section(if Case.isBreach(card) { "Datos expuestos" } else { "Datos posiblemente afectados" }, [
+      H.ul().class("exposed").holding(card.data.map(|kind: Case.DataType| {
+            let advice = Advice.of(kind.slug)
+            H.li().holding([Icons.sized(advice.icon, 22), H.div().holding([H.h3().says(kind.name), H.p().says(advice.danger)])])
+          }))
+    ])
+}
+
+/// The guides for some kinds of data, each once.
+export fn guidesOf(data: &Array[Case.DataType]) -> Array[Str] {
+  var guides: Array[Str] = []
+  for kind in *data {
+    let guide = Advice.of(kind.slug).guide
+    if !guides.contains(guide) { guides = guides.push(guide) }
+  }
+  guides
+}
+
+/// What to do now, one step per kind of data without repeating any.
+fn steps(card: &Case.Card) -> H.Node {
+  if !Case.isBreach(card) && card.data.isEmpty() { return H.nothing() }
+  var seen: Array[Str] = []
+  var items: Array[H.Node] = []
+  for kind in card.data {
+    let advice = Advice.of(kind.slug)
+    if !seen.contains(advice.step) {
+      seen = seen.push(advice.step)
+      items = items.push(H.li().holding([H.p().says(advice.step), H.a().href(Links.guide(advice.guide)).label("Guía: " + kind.name).says("Ver los pasos")]))
+    }
+  }
+  if items.isEmpty() { items = [H.li().holding([H.p().says("Consulte a la organización si sus datos fueron afectados y cuáles son."), H.a().href("#carta").says("Utilizar el modelo de carta")])] }
+  let guides = guidesOf(&card.data)
+  Parts.section("Medidas recomendadas", [H.ol().class("steps").holding(items), if guides.isEmpty() { H.nothing() } else { H.p().class("buttons").holding([H.a().class("button").href(Links.plan("", &guides)).says("Crear mi plan con estos datos")]) }])
+}
+
+/// The sanctions of a case.
+fn penalties(items: &Array[Case.Penalty]) -> H.Node {
+  if items.isEmpty() { return H.nothing() }
+  Parts.section("Sanciones y acuerdos", [penaltyList(items)])
+}
+
+/// Sanctions as a list with their amounts.
+export fn penaltyList(items: &Array[Case.Penalty]) -> H.Node {
+  H.ul().class("penalties").holding(items.map(|item: Case.Penalty| H.li().holding([
+          H.strong().says(match item.amountUsd {
+              case Some(amount) => Numbers.dollars(amount)
+              case None => "Sin multa"
+            }),
+          H.div().holding([H.p().says(item.summary), H.p().class("muted").holding([H.words(item.authority + ", " + Dates.long(item.decidedOn) + ". "), Parts.external(item.url, "Ver fuente")])])
+        ])))
+}
+
+/// The dated steps of a case.
+fn timeline(events: &Array[Case.Moment]) -> H.Node {
+  if events.length() < 2 { return H.nothing() }
+  Parts.section("Cronología", [H.ol().class("timeline").holding(events.map(|event: Case.Moment| H.li().holding([H.tag("time").at("datetime", event.on).says(Dates.long(event.on)), H.p().says(event.text)])))])
+}
+
+/// What each field name of the evidence is called.
+const FIELDS: Map[Str, Str] = mapOf([("que-paso", "qué ocurrió"), ("fechas", "fechas"), ("personas", "personas"), ("datos", "tipos de datos"), ("respuesta", "respuesta")])
+
+/// The sources, each with the parts of the case it supports.
+fn sources(items: &Array[Case.Source]) -> H.Node { Parts.section("Fuentes", [H.ol().class("sources").holding(items.map(|item: Case.Source| source(&item)))]) }
+
+/// One source.
+export fn source(item: &Case.Source) -> H.Node {
+  let supports = item.fields.map(|field: Str| match FIELDS.get(field) {
+      case Some(name) => name
+      case None => field
+    }).join(", ")
+  let dated = match item.publishedOn {
+    case Some(day) => ", " + Dates.long(day)
+    case None => ""
+  }
+  H.li().holding([
+      Evidence.title(item),
+      H.p().class("muted").says(item.publisher + dated + ". Consultado el " + Dates.long(item.accessedOn) + "." + (if supports.isEmpty() { "" } else { " Respalda: " + supports + "." })),
+      note(&item.note),
+      Evidence.evidence(item)
+    ])
+}
+
+/// What each changed field is called.
+const CHANGED: Map[Str, Str] = mapOf([("estado", "estado"), ("certeza", "certeza"), ("registro", "tipo de registro"), ("riesgo", "riesgo"), ("personas", "personas afectadas"), ("titulo", "título"), ("resumen", "resumen"), ("alcance", "alcance")])
+
+/// When the case was last reviewed and what changed since it was published.
+fn history(detail: &Case.Detail) -> H.Node {
+  let changes = detail.changes.map(|change: Case.Change| H.li().says(Dates.long(change.on) + ": " + change.fields.map(|field: Str| match CHANGED.get(field) {
+          case Some(name) => name
+          case None => field
+        }).join(", ") + "."))
+  H.footer().class("reviewed").holding([
+      H.p().holding([H.words("Última revisión: " + Dates.long(detail.reviewedOn) + ". "), H.a().href(Routes.TIP + "?organizacion=" + detail.card.organizationSlug).says("Solicitar una corrección")]),
+      if changes.isEmpty() { H.nothing() } else { H.tag("details").holding([H.tag("summary").says("Cambios en este caso"), H.ul().holding(changes)]) }
+    ])
+}
+
+/// The facts of a case at a glance.
+fn summary(detail: &Case.Detail) -> H.Node {
+  let card = detail.card
+  var facts: Array[H.Node] = []
+  let fact = |name: Str, content: H.Node| H.div().holding([H.dt().says(name), H.dd().holding([content])])
+  if Case.isBreach(&card) {
+    facts = facts.push(fact("Riesgo para las personas", Parts.risk(card.risk)))
+    facts = facts.push(fact("Personas afectadas", match card.people {
+          case Some(count) => H.span().holding([H.strong().class("big").says(Numbers.grouped(count)), match detail.peopleNote {
+                case Some(found) => H.span().class("fact-note").says(found)
+                case None => H.nothing()
+              }])
+          case None => H.words("Sin precisar")
+        }))
+  }
+  let cause = H.a().href((if Case.isBreach(&card) { Routes.BREACHES } else { Routes.INCIDENTS }) + "?causa=" + card.causeSlug).says(card.cause)
+  facts = facts.push(fact("Causa", match Glossary.meaningOf(card.causeSlug) {
+        case Some(meaning) => H.span().holding([cause, H.span().class("fact-note").says(meaning)])
+        case None => cause
+      }))
+  if let Some(when) = detail.occurredText { facts = facts.push(fact("Ocurrió", H.words(when))) }
+  if let Some(day) = detail.detectedOn { facts = facts.push(fact("Se detectó", H.words(Dates.long(day)))) }
+  facts = facts.push(fact("Se informó", H.words(Dates.known(card.reportedOn, card.datePrecision))))
+  if let Some(days) = Case.waited(&card, &detail.detectedOn) {
+    let body = if card.sectorSlug == "salud" { "salud" } else { "" }
+    facts = facts.push(fact("De la detección al informe", H.span().holding([H.words(Numbers.counted(days, "día", "días")), H.span().class("fact-note").holding([H.a().href(Links.deadlinesFrom(body, Option.unwrapOr(detail.detectedOn, ""))).says("Comparar con los plazos legales")])])))
+  }
+  for party in detail.parties {
+    facts = facts.push(fact(if party.role == "proveedor" { "Proveedor" } else { "También afectada" }, H.a().href(Links.organization(party.slug)).says(party.name)))
+  }
+  H.aside().class("facts").label("Resumen").holding([H.h2().says("Resumen"), H.dl().holding(facts)])
+}
+
+/// Other cases, when there are any.
+fn related(title: Str, cards: &Array[Case.Card]) -> H.Node { if cards.isEmpty() { H.nothing() } else { Parts.section(title, [Rows.list(cards)]) } }
+
+/// How many people a case counts, as large as the page allows.
+fn toll(people: &Option[Int]) -> H.Node {
+  match *people {
+    case Some(count) => H.p().class("toll").holding([H.strong().says(Numbers.grouped(count)), H.words(if count == 1 { "persona afectada" } else { "personas afectadas" })])
+    case None => H.nothing()
+  }
+}
+
+/// How to pass a case on and how to quote it in a report or an article.
+fn cite(siteUrl: Str, detail: &Case.Detail) -> H.Node {
+  let card = detail.card
+  let address = siteUrl + Links.caseOf(&card)
+  Parts.section("Compartir o citar", [
+      Sharing.buttons(card.organization + ": " + card.title + ". Consulte si le afecta y qué medidas tomar:", address),
+      H.p().class("citation").id("cita").says(App.SITE_NAME + ". «" + card.title + "». Ficha revisada el " + Dates.long(detail.reviewedOn) + ". " + address),
+      H.p().holding([H.button().kind("button").class("button button-small button-quiet").data("copy", "cita").flag("hidden").holding([Icons.sized("copy", 16), H.span().says("Copiar cita")])])
+    ])
+}

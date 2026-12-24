@@ -1,0 +1,64 @@
+/** @View.Pages.Tip.Page — the form to report a possible breach */
+module View.Pages.Tip
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.Limits as Limits
+import Constants.Routes as Routes
+import Domain.Problem as Problem
+import View.Components.Parts as Parts
+import View.Layout as Layout
+import View.Seo as Seo
+
+/// The form. Its fields have no name, so nothing written in them can travel as it is: the script closes them
+/// with the public key and sends only the result.
+export fn render(siteUrl: Str, key: Str, subject: Str, problem: &Option[Problem.Problem]) -> Html.Html {
+  let lede = "Utilice este formulario para informar una brecha, aportar una fuente o solicitar una corrección."
+  Layout.page(siteUrl, &Seo.meta("Informar una brecha", lede, Routes.TIP), [
+      H.div().class("prose").holding([
+          Parts.intro("Informar una brecha", lede),
+          H.p().class("note note-warning").says("No escriba números de Seguro Social, contraseñas, números de tarjeta ni datos personales de terceros. No envíe archivos filtrados ni enlaces a ellos."),
+          H.tag("noscript").holding([H.p().class("alert").says("Este formulario necesita JavaScript para cifrar el mensaje antes de enviarlo. Actívelo para poder escribir.")]),
+          match problem {
+            case Some(found) => alert().says(Problem.message(&found))
+            case None => alert().flag("hidden")
+          },
+          H.form().class("form").id("informar").action(Routes.TIP).method("post").data("key", key).holding([
+              field("organizacion", "Organización", "", input("text", "organizacion", subject, Limits.TIP_ORGANIZATION_MAX).at("minlength", show(Limits.TIP_ORGANIZATION_MIN)).required()),
+              field("enlace", "Enlace a la fuente (opcional)", "Una noticia, un comunicado de la empresa o un documento oficial.", input("url", "enlace", "", Limits.TIP_URL_MAX).at("pattern", "https?://.+").at("title", "Un enlace completo que comience con https://").placeholder("https://")),
+              field("detalle", "Descripción", "Qué datos, cuándo ocurrió y cómo tuvo conocimiento.", H.tag("textarea").id("detalle").rows(6).at("minlength", show(Limits.TIP_DETAIL_MIN)).at("maxlength", show(Limits.TIP_DETAIL_MAX)).required()),
+              field("contacto", "Correo electrónico (opcional)", "Solo si desea recibir preguntas de seguimiento.", input("email", "contacto", "", Limits.TIP_CONTACT_MAX).at("autocomplete", "email")),
+              H.p().class("trap").at("aria-hidden", "true").holding([H.tag("label").at("for", "pagina").says("No complete este campo"), input("text", "pagina", "", 100).at("tabindex", "-1").at("autocomplete", "off")]),
+              H.button().submit().class("button").flag("disabled").says("Cifrar y enviar")
+            ]),
+          H.p().class("muted").holding([H.words("El mensaje se cifra en su dispositivo antes de enviarse. El sitio y su base de datos no pueden leerlo, y se elimina a los " + show(Limits.TIP_DAYS) + " días. "), H.a().href(Routes.LEGAL).says("Qué información se conserva"), H.words(".")])
+        ])
+    ])
+}
+
+/// Where a failure is said; the script fills it.
+fn alert() -> H.Node { H.p().id("aviso-envio").class("alert").role("alert") }
+
+/// A text input. It has an id and no name.
+fn input(kind: Str, id: Str, value: Str, longest: Int) -> H.Node { H.input().kind(kind).id(id).value(value).at("maxlength", show(longest)) }
+
+/// A labelled control with its hint.
+fn field(id: Str, label: Str, hint: Str, control: H.Node) -> H.Node {
+  H.div().class("field").holding([
+      H.tag("label").at("for", id).says(label),
+      if hint.isEmpty() { H.nothing() } else { H.p().class("hint").id(id + "-ayuda").says(hint) },
+      if hint.isEmpty() { control } else { control.at("aria-describedby", id + "-ayuda") }
+    ])
+}
+
+/// The answer to a received tip.
+export fn thanks(siteUrl: Str) -> Html.Html {
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta("Información recibida", "Gracias por su colaboración.", Routes.TIP), indexable: false}, [
+      H.div().class("prose").holding([
+          Parts.intro("Información recibida", "Gracias por su colaboración. La información será revisada y, si existe una fuente que la respalde, se incorporará al registro."),
+          Parts.text("Si sus datos están en riesgo, no espere a la publicación del caso."),
+          H.p().class("buttons").holding([H.a().class("button").href(Routes.GUIDES).says("Ver las medidas de protección"), H.a().class("button button-quiet").href(Routes.HOME).says("Ir al inicio")])
+        ])
+    ])
+}

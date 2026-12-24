@@ -1,0 +1,104 @@
+/** @View.Pages.Plan.Page — the steps of someone whose data was exposed, in the order they are due */
+module View.Pages.Plan
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.Routes as Routes
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Family as Family
+import View.Guidance as Guidance
+import View.Layout as Layout
+import View.Pages.Guides as Guides
+import View.Seo as Seo
+
+/** @View.Pages.Plan.Stage — the steps due at one time and the name of that time */
+type Stage = { pace: Guidance.Pace, name: Str }
+
+/** @View.Pages.Plan.Choice — a kind of data as it is asked for */
+type Choice = { guide: Str, name: Str }
+
+/** @View.Pages.Plan.Due — a step with the name its mark is kept under */
+type Due = { id: Str, step: Guidance.Step }
+
+/// When steps are due, the first first.
+const STAGES: Array[Stage] = [
+  Stage{pace: Guidance.Today, name: "Hoy"},
+  Stage{pace: Guidance.Week, name: "Esta semana"},
+  Stage{pace: Guidance.Always, name: "De ahora en adelante"},
+  Stage{pace: Guidance.Misused, name: "Solo si alguien usa sus datos"}
+]
+
+/// The data one may have lost, by the guide that helps with it.
+const CHOICES: Array[Choice] = [
+  Choice{guide: "seguro-social", name: "Seguro Social, licencia o pasaporte"},
+  Choice{guide: "tarjeta", name: "Tarjeta o cuenta bancaria"},
+  Choice{guide: "contrasenas", name: "Contraseña o PIN"},
+  Choice{guide: "informacion-medica", name: "Información médica o del seguro médico"},
+  Choice{guide: "phishing", name: "Teléfono, correo electrónico o dirección"}
+]
+
+/// The page: whom it is for, what was exposed and, once chosen, the plan.
+export fn render(siteUrl: Str, person: &Family.Person, chosen: &Array[Guidance.Guide]) -> Html.Html {
+  let lede = "Marque qué datos quedaron expuestos y obtenga los pasos en orden, con enlaces oficiales y teléfonos. Puede crear un plan para cada persona de su familia."
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta(person.title, lede, Routes.PLAN), indexable: chosen.isEmpty()}, [
+      H.div().class("prose").holding([
+          Parts.intro(person.title, lede),
+          saved(),
+          form(person, chosen),
+          if chosen.isEmpty() { H.nothing() } else { plan(person, chosen) },
+          H.p().class("note").says("El registro no guarda lo que usted marca. Los planes, los nombres y los pasos completados se anotan solo en este navegador.")
+        ])
+    ])
+}
+
+/// The plans kept in this browser, which the script lists.
+fn saved() -> H.Node { H.section().class("block").id("planes").flag("hidden").holding([H.h2().says("Planes de mi familia"), H.ul().class("plans")]) }
+
+/// Whom the plan is for and what was exposed. It works without scripts. A name has no field name, so it is never sent.
+fn form(person: &Family.Person, chosen: &Array[Guidance.Guide]) -> H.Node {
+  let option = |choice: Choice| {
+    let box = H.input().kind("checkbox").name(choice.guide).value("1")
+    let icon = match Guidance.find(choice.guide) { case Some(guide) => guide.icon case None => "file" }
+    H.tag("label").holding([if chosen.filter(|guide: Guidance.Guide| guide.slug == choice.guide).isEmpty() { box } else { box.checked() }, Icons.sized(icon, 24), H.span().says(choice.name)])
+  }
+  let someone = |one: Family.Person| {
+    let box = H.input().kind("radio").name("para").value(one.slug)
+    H.tag("label").holding([if one.slug == person.slug { box.checked() } else { box }, H.span().says(one.name)])
+  }
+  H.form().class("form").id("plan-datos").action(Routes.PLAN).method("get").holding([
+      H.tag("fieldset").class("whom").holding([H.tag("legend").says("¿Para quién es el plan?")].concat(Family.PEOPLE.map(someone))),
+      H.div().class("field").id("plan-nombre").flag("hidden").holding([H.tag("label").at("for", "apodo").says("Nombre o apodo (opcional)"), H.input().kind("text").id("apodo").at("maxlength", "30").at("autocomplete", "off").at("aria-describedby", "apodo-ayuda"), H.p().class("hint").id("apodo-ayuda").says("Sirve para distinguir los planes. Se queda en este dispositivo.")]),
+      H.tag("fieldset").class("lost").holding([H.tag("legend").says("¿Qué datos quedaron expuestos?")].concat(CHOICES.map(option))),
+      H.p().class("block-end").holding([H.button().submit().class("button").says(if chosen.isEmpty() { "Crear el plan" } else { "Actualizar el plan" })])
+    ])
+}
+
+/// The steps of the chosen guides, by when they are due.
+fn plan(person: &Family.Person, chosen: &Array[Guidance.Guide]) -> H.Node {
+  var dues: Array[Due] = []
+  for item in Family.own(person) { dues = dues.push(Due{id: person.slug + "-" + show(dues.length() + 1), step: item}) }
+  for guide in *chosen {
+    var place = 0
+    for item in Family.steps(&guide, person) {
+      place = place + 1
+      dues = dues.push(Due{id: guide.slug + "-" + show(place), step: item})
+    }
+  }
+  let stages = STAGES.map(|stage: Stage| {
+      let own = dues.filter(|due: Due| due.step.pace == stage.pace)
+      if own.isEmpty() { H.nothing() } else { Parts.section(stage.name, [H.ul().class("plan-steps").holding(own.map(row))]) }
+    })
+  H.div().id("plan").data("person", person.slug).data("title", person.name).holding([
+      H.p().class("plan-state").role("status").flag("hidden"),
+      H.div().holding(stages),
+      H.p().class("buttons block-end").holding([H.button().kind("button").class("button button-quiet").data("print", "1").flag("hidden").says("Imprimir o guardar en PDF")])
+    ])
+}
+
+/// One step, with a box to mark it that the script shows.
+fn row(due: Due) -> H.Node {
+  let box = H.tag("label").class("done").flag("hidden").holding([H.input().kind("checkbox").label("Completado: " + due.step.heading)])
+  H.li().data("step", due.id).holding([box, H.h3().says(due.step.heading)].concat(Guides.told(&due.step)))
+}

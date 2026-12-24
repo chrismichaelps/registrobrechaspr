@@ -1,0 +1,73 @@
+/** @View.Pages.Research.Page — what the press and researchers need to use and check the registry */
+module View.Pages.Research
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.App as App
+import Constants.Routes as Routes
+import Feeds.Factory as Feeds
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Layout as Layout
+import View.Seo as Seo
+
+/** @View.Pages.Research.Column — a column of the table and what it holds */
+type Column = { name: Str, meaning: Str }
+
+/// What each column of the table holds, in order. A test checks that none is missing.
+const DICTIONARY: Array[Column] = [
+  Column{name: "id", meaning: "Identificador permanente del caso."}, Column{name: "registro", meaning: "brecha o incidente. No deben sumarse."}, Column{name: "certeza", meaning: "confirmado, reportado, disputado o posible."}, Column{name: "titulo", meaning: "Título de la ficha."},
+  Column{name: "organizacion", meaning: "Entidad que custodiaba los datos."}, Column{name: "sector", meaning: "Sector de la organización."}, Column{name: "riesgo", meaning: "Nivel de riesgo según los datos expuestos. Vacío en los incidentes."}, Column{name: "causa", meaning: "Cómo ocurrió."},
+  Column{name: "datos", meaning: "Tipos de datos, separados por punto y coma."}, Column{name: "personas_afectadas", meaning: "Un valor vacío indica que la cifra no se conoce. No equivale a cero."}, Column{name: "nota_personas", meaning: "Alcance de la cifra."},
+  Column{name: "fecha_informe", meaning: "Fecha en que se informó. Es la que ordena el registro."}, Column{name: "precision_fecha", meaning: "dia, mes o ano. Si dice mes o ano, el resto de la fecha es relleno."}, Column{name: "fecha_ocurrido", meaning: "Fecha en que ocurrió, si se conoce."},
+  Column{name: "fecha_detectado", meaning: "Fecha en que se detectó, si se conoce."}, Column{name: "proveedor", meaning: "Empresa contratada donde ocurrió la falla."}, Column{name: "resumen", meaning: "Descripción breve del caso."}, Column{name: "alcance", meaning: "Aclaraciones sobre la información disponible."},
+  Column{name: "ultima_revision", meaning: "Fecha de la última revisión."}, Column{name: "ficha", meaning: "Dirección de la página del caso."}, Column{name: "fuentes", meaning: "Direcciones de los documentos originales, separadas por espacios."}
+]
+
+/// The page for the press and researchers.
+export fn render(siteUrl: Str) -> Html.Html {
+  let lede = "Datos descargables, documentos originales e indicaciones para citar."
+  let go = |path: Str, icon: Str, name: Str, body: Str| H.li().holding([Icons.sized(icon, 24), H.h2().holding([H.a().href(path).says(name)]), H.p().says(body)])
+  let points = |lines: Array[Str]| H.ul().class("plain").holding(lines.map(|line: Str| H.li().says(line)))
+  Layout.page(siteUrl, &Seo.meta("Para prensa e investigación", lede, Routes.RESEARCH), [
+      Parts.intro("Para prensa e investigación", lede),
+      H.ul().class("guides guides-large").holding([
+          go(Routes.SOURCES, "file", "Documentos originales", "Cada fuente con su enlace, su PDF cuando existe, su copia archivada y los casos que respalda."),
+          go(Routes.DATA_CSV, "download", "Tabla completa (CSV)", "Una fila por caso, para cualquier hoja de cálculo."),
+          go(Routes.DATA_JSON, "download", "Registro completo (JSON)", "Con el relato y las fuentes de cada caso."),
+          go(Routes.STATISTICS, "bank", "Estadísticas", "Por año, causa, sector, riesgo y tipo de dato."),
+          go(Routes.COUNTRY, "search", "Brechas de salud en Estados Unidos", "Los informes federales de cada estado, con buscador. No se suman a los de Puerto Rico."),
+          go(Routes.COUNTRY_CSV, "download", "Informes de Estados Unidos (CSV)", "Más de 8,000 informes federales de brechas de salud, uno por fila."),
+          go(Routes.EMBEDS, "copy", "Gráficas para su página", "Con la fuente incluida; se actualizan solas."),
+          go(Routes.SANCTIONS, "file", "Sanciones", "Multas y acuerdos, con la autoridad y el documento de cada uno."),
+          go(Routes.CRITERIA, "check", "Método", "Qué casos se incluyen, cómo se clasifican y cómo se corrigen."),
+          go(Routes.FEED, "feed", "Casos nuevos (RSS)", "Para lectores de noticias.")
+        ]),
+      H.div().class("prose").holding([
+          Parts.section("Antes de publicar una cifra", [points([
+                  "El total de personas suma casos, no personas distintas. Una misma persona puede figurar en varias brechas.",
+                  "Algunos casos incluyen a personas que no residen en Puerto Rico. Consulte la nota de cada ficha.",
+                  "Muchas brechas no tienen cifra pública. El total real es mayor o desconocido: utilice expresiones como «al menos» o «con cifra publicada».",
+                  "El portal federal de salud solo publica casos de 500 personas o más. La proporción de casos de salud refleja también que ese sector está obligado a informar.",
+                  "Un incidente no es una brecha. No debe afirmarse que hubo una filtración si la ficha indica que no se ha demostrado.",
+                  "La ausencia de una organización no demuestra que no haya tenido una brecha."
+                ])]),
+          Parts.section("Cómo verificar un dato", [points([
+                  "Abra la ficha y consulte la sección «Fuentes». Cada una indica qué información respalda: personas, fechas, datos o relato.",
+                  "Abra el documento original. Si cambió o ya no está disponible, utilice la copia archivada cuando exista.",
+                  "Si es un PDF revisado en su totalidad, compare su huella SHA-256 con la del archivo que descargue.",
+                  "Cuando un sitio no permite la lectura automatizada, se indica en la nota de la fuente. Consúltelo directamente antes de citarlo."
+                ])]),
+          Parts.section("Cómo citar", [H.p().says("Cada ficha incluye una cita lista para copiar. Para el registro completo:"), H.p().class("citation").says(App.SITE_NAME + ". Registro de brechas de datos personales. Consultado el [fecha]. " + siteUrl)]),
+          Parts.section("Qué significa cada columna", [H.div().class("table-wrap").holding([H.table().class("table").holding([
+                      H.thead().holding([H.tr().holding([H.th().at("scope", "col").says("Columna"), H.th().at("scope", "col").says("Qué contiene")])]),
+                      H.tbody().holding(DICTIONARY.map(|entry: Column| H.tr().holding([H.th().at("scope", "row").holding([H.tag("code").says(entry.name)]), H.td().data("label", "Contiene").says(entry.meaning)])))
+                    ])])]),
+          Parts.section("Aportar un documento", [H.p().holding([H.words("Una carta de notificación, una demanda o un informe público contribuyen a completar el registro. "), H.a().href(Routes.TIP).says("Enviar el enlace"), H.words(". No envíe datos personales de terceros.")])])
+        ])
+    ])
+}
+
+/// The columns the dictionary leaves out.
+export fn undocumented() -> Array[Str] { Feeds.COLUMNS.filter(|column: Str| DICTIONARY.filter(|entry: Column| entry.name == column).isEmpty()) }

@@ -1,0 +1,151 @@
+/** @View.Pages.Reports.Page — providers, sanctions, threats, and statistics */
+module View.Pages.Reports
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Country as Country
+import Domain.Registry as Registry
+import Domain.Tally as Tally
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import View.Components.Cases as Rows
+import View.Components.Charts as Charts
+import View.Components.CountryMap as CountryMap
+import View.Components.Figures as Figures
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/// Providers through which other organizations' data was exposed.
+export fn providers(siteUrl: Str, items: &Array[Registry.Provider]) -> Html.Html {
+  let lede = "Empresas que administraban datos de otras organizaciones cuando ocurrió el caso. La falla de un solo proveedor puede afectar a muchas."
+  Layout.page(siteUrl, &Seo.meta("Proveedores", lede, Routes.PROVIDERS), [Parts.intro("Proveedores", lede)].concat(items.map(|item: Registry.Provider| H.section().class("block").holding([
+            H.div().class("provider").holding([Parts.logo(item.organization.name, &item.organization.logo, "medium"), H.h2().holding([H.a().href(Links.organization(item.organization.slug)).says(item.organization.name)])]),
+            Rows.list(&item.cases)
+          ]))))
+}
+
+/// Sanctions and settlements with regulators.
+export fn sanctions(siteUrl: Str, page: &Registry.Sanctions) -> Html.Html {
+  let lede = "Multas y acuerdos con autoridades por brechas de organizaciones de Puerto Rico."
+  let row = |item: Registry.Sanction| H.li().class("sanction").holding([
+      Parts.logo(item.organization, &item.logo, "medium"),
+      H.div().holding([
+          H.p().class("case-organization").holding([H.a().href(Links.organization(item.organizationSlug)).says(item.organization)]),
+          H.p().says(item.summary),
+          H.p().class("muted").holding([H.words(item.authority + ", " + Dates.long(item.decidedOn) + ". "), Parts.external(item.url, "Fuente"), match item.caseSlug {
+                case Some(slug) => H.a().href(Routes.BREACH_PREFIX + slug).says("Ver la brecha")
+                case None => H.nothing()
+              }])
+        ]),
+      H.strong().class("sanction-amount").says(match item.amountUsd {
+          case Some(amount) => Numbers.dollars(amount)
+          case None => "Sin multa"
+        })
+    ])
+  Layout.page(siteUrl, &Seo.meta("Sanciones", lede, Routes.SANCTIONS), [
+      Parts.intro("Sanciones", lede),
+      H.dl().class("figures").holding([Parts.figure(Numbers.dollars(page.totalUsd), "en total"), Parts.figure(show(page.items.length()), "sanciones y acuerdos")]),
+      H.ul().class("sanctions").holding(page.items.map(row)),
+      H.p().class("note").says("El acuerdo de la demanda colectiva contra el Hospital Auxilio Mutuo no se incluye en la suma: es un acuerdo civil entre las partes y aún no cuenta con la aprobación final del tribunal.")
+    ])
+}
+
+/// The names of the advisory kinds.
+fn advisoryKind(kind: Str) -> Str {
+  match kind {
+    case "explotada" => "Vulnerabilidad en uso por atacantes"
+    case "medico" => "Equipo médico"
+    case "industrial" => "Sistema industrial"
+    case _ => "Aviso"
+  }
+}
+
+/// Government detections and federal advisories.
+export fn threats(siteUrl: Str, page: &Registry.Threats) -> Html.Html {
+  let lede = "Detecciones de los sistemas del Gobierno de Puerto Rico y avisos federales más recientes."
+  let sum = |month: Registry.Month| month.critical + month.high + month.medium + month.low
+  let bars = page.months.map(|month: Registry.Month| Charts.Bar{label: Dates.monthYear(month.month).take(3), amount: sum(month), address: "", tone: ""})
+  let period = |item: Registry.Period| H.li().holding([
+      H.h3().says(Dates.monthYear(item.startsOn) + " a " + Dates.monthYear(item.endsOn)),
+      H.dl().class("figures figures-small").holding([
+          Parts.figure(Numbers.grouped(item.total), "detecciones"), Parts.figure(show(item.incidents), "incidentes atendidos"), Parts.figure(show(item.alerts), "alertas emitidas")
+        ]),
+      H.ul().class("plain").holding(item.notes.map(|note: Str| H.li().says(note))),
+      Parts.external(item.url, "Informe trimestral de PRITS")
+    ])
+  Layout.page(siteUrl, &Seo.meta("Amenazas", lede, Routes.THREATS), [
+      Parts.intro("Amenazas", lede),
+      H.p().class("note note-warning").says("Una detección es un evento que un sistema registró o bloqueó. No equivale a una brecha ni a una persona afectada."),
+      Parts.section("Detecciones del Gobierno", [Charts.columns(&Charts.Heading{title: "Detecciones por mes en 2026", note: ""}, "detección", "detecciones", &bars), H.ul().class("periods").holding(page.periods.map(period))]),
+      Parts.section("Avisos federales recientes", [
+          H.p().class("block-lede").says("Los publica CISA, la agencia federal de ciberseguridad. Aplican a cualquier organización que use esos productos, no a un caso de Puerto Rico."),
+          H.ul().class("advisories").holding(page.advisories.map(|item: Registry.Advisory| H.li().holding([
+                  H.tag("time").at("datetime", item.publishedOn).says(Dates.short(item.publishedOn)),
+                  H.div().holding([Parts.external(item.url, item.title), H.p().class("muted").says(advisoryKind(item.kind))])
+                ])))
+        ])
+    ])
+}
+
+/// Data kinds a ranking shows.
+const KINDS_SHOWN: Int = 10
+/// States listed beside the map.
+const STATES_SHOWN: Int = 8
+
+/// The registry in numbers.
+export fn statistics(siteUrl: Str, report: &Registry.Report) -> Html.Html {
+  let page = report.statistics
+  let years = page.series.years
+  let breaches = report.cases.filter(|found: Case.Exported| Case.isBreach(&found.card))
+  let whole = page.totals.breaches
+  let lede = "Evolución, causas, sectores y alcance de las brechas publicadas en el registro."
+  let about = |title: Str, note: Str| Charts.Heading{title: title, note: note}
+  let file = |path: Str, label: Str| H.a().class("button button-line").href(path).holding([Icons.sized("download", 18), H.words(label)])
+  Layout.page(siteUrl, &Seo.meta("Estadísticas de brechas de datos en Puerto Rico", lede, Routes.STATISTICS), [
+      Parts.banner("intro", [
+          H.h1().says("Las brechas en Puerto Rico, en cifras"), H.p().class("lede").says(lede),
+          H.div().class("buttons").holding([file(Routes.DATA_CSV, "Descargar CSV"), file(Routes.DATA_JSON, "Descargar JSON")])
+        ]),
+      Figures.summary(&page.totals, &years, &page.filters.risks),
+      Parts.section("Evolución anual", [
+          Figures.breachesByYear(&page.totals, &years),
+          Figures.peopleByYear(&years),
+          H.p().class("note").says("Un aumento anual no implica necesariamente más ataques. Los años anteriores a 2023 reflejan casi exclusivamente casos de salud, porque la autoridad federal de ese sector es la única que publica un archivo histórico.")
+        ]),
+      Parts.section("Cada brecha, según su alcance", [Charts.scattered(&about("Personas afectadas en cada brecha", "Cada punto es una brecha con cifra publicada. Cada línea representa diez veces más personas que la anterior."), &breaches, years[0].year, years[years.length() - 1].year)]),
+      Parts.section("Cómo se producen", [
+          Figures.causesLegend(),
+          Charts.broad(&about("Causa de la brecha", "Porcentaje sobre las " + show(whole) + " brechas publicadas."), whole, &Figures.causes(&page.filters.causes)),
+          H.div().class("pair").holding([
+              Charts.ranking(&about("Origen", "Dónde comenzó cada brecha."), whole, &Figures.counted(&Tally.origins(&breaches), "")),
+              Charts.ranking(&about("Riesgo para las personas", "Según el tipo de dato expuesto."), whole, &Figures.risks(&page.filters.risks))
+            ])
+        ]),
+      Parts.section("A quién afectan", [
+          H.div().class("pair").holding([
+              Charts.ranking(&about("Sector de la organización", ""), whole, &Figures.bars(&page.filters.sectors, "sector")),
+              H.div().holding([
+                  Charts.ranking(&about("Personas afectadas por brecha", ""), whole, &Figures.counted(&Tally.sizes(&breaches), "")),
+                  Charts.ranking(&about("Tipo de organización", ""), whole, &Figures.counted(&Tally.owners(&breaches), ""))
+                ])
+            ]),
+          Charts.broad(&about("Organizaciones con más de una brecha", "Brechas publicadas de cada una."), whole, &Figures.counted(&Tally.repeated(&breaches), Routes.ORGANIZATION_PREFIX))
+        ]),
+      Parts.section("Qué datos quedan expuestos", [
+          Charts.broad(&about("Tipos de datos", "Una brecha puede exponer varios tipos de datos, por lo que los porcentajes suman más de 100."), whole, &Figures.bars(&page.series.data.slice(0, if page.series.data.length() < KINDS_SHOWN { page.series.data.length() } else { KINDS_SHOWN }), ""))
+        ]),
+      Parts.section("Brechas de mayor alcance", [Rows.list(&page.largest)]),
+      Parts.section("El resto del país", [
+          H.p().class("map-lede").says("Brechas de información de salud informadas al gobierno federal en cada estado. Se muestran aparte: no se suman a ninguna otra cifra de esta página."),
+          CountryMap.summary(&report.country, STATES_SHOWN),
+          H.p().class("map-more").holding([Parts.onward(Routes.COUNTRY + "?medida=" + Country.BY_POPULATION + "#mapa", "Compararlos según sus habitantes")])
+        ]),
+      H.p().class("block-end").holding([Parts.onward(Routes.CRITERIA, "Cómo se clasifican los casos")])
+    ])
+}

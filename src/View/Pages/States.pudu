@@ -1,0 +1,232 @@
+/** @View.Pages.States.Page — the federal reports of the whole country on a map, and those of one state one by one */
+module View.Pages.States
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.App as App
+import Constants.Limits as Limits
+import Constants.Routes as Routes
+import Domain.Country as Country
+import Domain.Filters as Filters
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import Utils.Query as Query
+import View.Components.Charts as Charts
+import View.Components.CountryMap as CountryMap
+import View.Components.Filters as Bar
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Components.Sharing as Sharing
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/// Where the figures of residents come from.
+const RESIDENTS: Str = "https://www.census.gov/programs-surveys/popest.html"
+
+/// Where the outlines of the states come from.
+const OUTLINES: Str = "https://www.census.gov/geographies/mapping-files.html"
+
+/// Names shown among those that sign most reports.
+const NAMES_SHOWN: Int = 10
+
+/// What a count of people does and does not mean.
+const PEOPLE: Str = "La cifra de personas incluye a todas las afectadas por cada informe, vivan donde vivan. El estado es el que indicó la organización, no el lugar de residencia de las personas."
+
+/// The whole country, with what a search found when there was one.
+export fn index(siteUrl: Str, asked: &Filters.Reports, measure: &Country.Measure, country: &Country.Country, names: &Array[Country.Named], found: &Option[Country.Found]) -> Html.Html {
+  let chosen = Filters.reportParams(asked)
+  let view = Routes.COUNTRY + Query.render(&chosen)
+  let named = Bar.titled("Brechas de salud en Estados Unidos", &chosen, naming)
+  let lede = "Informes de brechas de información de salud presentados al gobierno federal, estado por estado."
+  let list = |lines: Array[Str]| H.ul().class("plain").holding(lines.map(|line: Str| H.li().says(line)))
+  let results = match found {
+    case Some(page) => [
+      Bar.applied(Routes.COUNTRY, &chosen, naming),
+      H.p().class("result").says(Numbers.counted(page.found, "informe", "informes") + " en todos los estados"),
+      H.h2().class("sr").says("Resultados"), filings(page.found, &page.reports), pager(Routes.COUNTRY, &chosen, asked.page, page.pages),
+      if page.reports.isEmpty() { H.nothing() } else { Sharing.buttons(named + ". Consulte la lista:", siteUrl + view) }
+    ]
+    case None => []
+  }
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta(named, lede, view), indexable: chosen.isEmpty()}, [
+      Parts.intro("Brechas de salud en Estados Unidos", lede),
+      H.div().id("listado").data("live", Routes.COUNTRY).holding([
+          H.form().class("filters").action(Routes.COUNTRY).method("get").role("search").holding([Bar.plain(asked.query, "Buscar una organización en todos los estados")])
+        ].concat(results)),
+      chooser(country),
+      H.section().class("block").id("mapa").holding([
+          H.h2().says("Dónde se informan"),
+          H.p().class("map-lede").says("Cuanto más oscuro es el color, " + (match measure { case Country.Amount => "más informes hay" case Country.Rate => "más informes hay en proporción a sus habitantes" }) + ". Elija un estado para consultar sus informes uno por uno."),
+          H.nav().class("tabs map-tabs").label("Medida del mapa").holding([scale("", "Cantidad", measure == &Country.Amount), scale(Country.BY_POPULATION, "Por 100,000 habitantes", measure == &Country.Rate)]),
+          CountryMap.full("Todos los estados", measure, country)
+        ]),
+      signers(names),
+      H.div().class("prose").holding([
+          Parts.section("Cómo leer estas cifras", [list([
+                  "Solo incluyen información de salud y casos que afectaron a 500 o más personas: son los que la ley federal obliga a publicar.",
+                  "Un estado con más habitantes y más hospitales suele tener más informes. Para compararlos, use la vista por cada 100,000 habitantes.",
+                  "Una proporción alta no significa que un estado proteja peor los datos: allí puede tener su sede una empresa que atiende a personas de todo el país. En un estado pequeño, además, pocos informes bastan para elevarla.",
+                  "Los informes que el portal publica sin indicar un estado no figuran en el mapa.",
+                  "Estas cifras no se suman a las del registro de Puerto Rico, que además reúne casos de otros sectores y otras fuentes."
+                ])]),
+          H.p().class("note").holding([
+              H.words("Lista consultada el " + Dates.long(country.readOn) + ". Fuentes: "), Parts.external(Country.PORTAL, "Departamento de Salud federal"), H.words("; Oficina del Censo, "), Parts.external(RESIDENTS, "estimación de habitantes a julio de 2026"), H.words(" y "), Parts.external(OUTLINES, "contorno de los estados"), H.words(".")
+            ]),
+          H.p().class("buttons").holding([download(Routes.COUNTRY_CSV, "Descargar todos los informes (CSV)"), H.a().class("button button-quiet").href(Routes.EMBEDS).says("Insertar el mapa en otra página")]),
+          H.p().class("block-end").holding([Parts.onward(Routes.ABROAD, "Si vive fuera de Puerto Rico")])
+        ])
+    ])
+}
+
+/// The way to the reports of a state for someone who knows its name.
+fn chooser(country: &Country.Country) -> H.Node {
+  let options = country.states.filter(|state: Country.State| state.code != Country.PUERTO_RICO).sortBy(|left: Country.State, right: Country.State| left.name < right.name)
+    .map(|state: Country.State| H.tag("option").value(state.slug).says(state.name + " (" + Numbers.grouped(state.listed) + ")"))
+  H.form().class("chooser").action(Routes.COUNTRY).method("get").holding([
+      H.tag("label").at("for", "estado").says("Ir a un estado"),
+      H.tag("select").name("estado").id("estado").flag("required").holding([H.tag("option").value("").says("Elija un estado")].concat(options)),
+      H.button().submit().class("button").says("Ver sus informes")
+    ])
+}
+
+/// One of the two measures of the map.
+fn scale(asked: Str, label: Str, chosen: Bool) -> H.Node {
+  let link = H.a().href(Routes.COUNTRY + Query.render(&[Query.Param{name: "medida", value: asked}]) + "#mapa").says(label)
+  if chosen { link.at("aria-current", "true") } else { link }
+}
+
+/// A file to keep.
+fn download(path: Str, label: Str) -> H.Node { H.a().class("button").href(path).holding([Icons.sized("download", 18), H.words(label)]) }
+
+/// The names that sign most reports.
+fn signers(names: &Array[Country.Named]) -> H.Node {
+  if names.isEmpty() { return H.nothing() }
+  let shown = names.slice(0, if names.length() < NAMES_SHOWN { names.length() } else { NAMES_SHOWN })
+  Parts.section("Quiénes informan más de una vez", [
+      Charts.measured(&Charts.Heading{title: "Nombres con más informes", note: Numbers.grouped(names.length()) + " nombres firman más de un informe. Se reúnen por el nombre tal como se escribió."}, Numbers.grouped, &shown.map(|named: Country.Named| Charts.Bar{label: named.name, amount: named.listed, address: Links.signer(named.slug), tone: Charts.QUIET}))
+    ])
+}
+
+/// The reports signed with one name, in any state.
+export fn signer(siteUrl: Str, found: &Country.Profile) -> Html.Html {
+  let path = Links.signer(found.slug)
+  let count = Numbers.counted(found.listed, "informe", "informes")
+  let lede = count + " de brechas de información de salud al gobierno federal, en " + Numbers.counted(found.states, "estado", "estados") + "."
+  let meta = Seo.Meta {
+    ..Seo.meta(found.name + ": brechas de salud en Estados Unidos", found.name + ": " + lede, path),
+    // A single report is already in the page of its state.
+    indexable: found.listed > 1,
+    structured: [Seo.trail(siteUrl, &[Routes.Link{path: Routes.COUNTRY, label: "Estados Unidos"}, Routes.Link{path: path, label: found.name}])]
+  }
+  Layout.page(siteUrl, &meta, [
+      Parts.introUnder(H.p().class("crumbs").holding([H.a().href(Routes.COUNTRY).says("Estados Unidos")]), found.name, lede),
+      H.dl().class("figures").holding([
+          Parts.figure(Numbers.grouped(found.listed), if found.listed == 1 { "informe" } else { "informes" }),
+          Parts.figure(show(found.states), if found.states == 1 { "estado" } else { "estados" }),
+          Parts.figure(if found.people == 0 { "—" } else { Numbers.grouped(found.people) }, "personas, sumando los informes")
+        ]),
+      H.p().class("note").says("Se reúnen aquí los informes firmados con este nombre, tal como se escribió. Dos organizaciones distintas pueden llamarse igual, y una misma puede haber firmado con otros nombres. Una persona puede figurar en varios informes. " + PEOPLE),
+      Parts.section("Los informes", [filings(found.listed, &found.reports), if found.listed > found.reports.length() { H.p().class("muted").says("Se muestran los " + show(found.reports.length()) + " más recientes.") } else { H.nothing() }]),
+      Parts.section("Si esta organización tenía sus datos", [
+          Parts.text("La lista federal no dice quiénes son las personas afectadas: la organización debe avisarles por carta. Si recibió una, léala aquí para saber qué menciona."),
+          H.p().class("buttons").holding([H.a().class("button").href(Routes.READER).says("Entender la carta que recibí"), H.a().class("button button-quiet").href(Routes.PLAN).says("Crear mi plan")])
+        ]),
+      Parts.section("Citar", [H.p().class("citation").says(App.SITE_NAME + ". «" + found.name + "»: " + count + " en la lista federal consultada el " + Dates.long(found.readOn) + ". " + siteUrl + path)]),
+      H.p().class("note").holding([H.words("Fuente: "), Parts.external(Country.PORTAL, "Departamento de Salud federal"), H.words(". Los logotipos pertenecen a sus titulares y solo sirven para identificar a cada organización.")]),
+      H.p().class("block-end").holding([Parts.onward(Links.everywhere(found.name.take(Limits.QUERY_MAX)), "Buscar nombres parecidos")])
+    ])
+}
+
+/// How a filter of the reports is said.
+fn naming(param: Query.Param) -> Str { if param.name == "q" { "«" + param.value + "»" } else { param.value } }
+
+/// The reports of a page, or why there are none.
+fn filings(found: Int, reports: &Array[Country.Report]) -> H.Node {
+  if reports.isEmpty() && found > 0 { return Parts.empty("Esta página no existe", "La lista termina antes. Quite el número de página de la dirección para verla desde el principio.") }
+  if reports.isEmpty() { return Parts.empty("Ningún informe con esos filtros", "Esto no demuestra que la organización no haya tenido una brecha: la lista federal solo incluye las de salud con 500 o más personas afectadas. Los casos de Puerto Rico se consultan en el registro.") }
+  H.ol().class("filings").holding(reports.map(|report: Country.Report| row(&report)))
+}
+
+/// One report of the list.
+fn row(report: &Country.Report) -> H.Node {
+  let place = match report.state {
+    case Some(name) => [name]
+    case None => []
+  }
+  let told = place.concat([Country.entityName(report.entity)]).concat(report.causes.map(|cause: Str| Country.causeName(cause))).concat(if report.associate && report.entity != "asociado" { ["Con un proveedor externo implicado"] } else { [] })
+  H.li().class("filed").holding([
+      Parts.logo(report.name, &report.logo, "medium"),
+      H.div().holding([
+          H.h3().holding([H.a().href(Links.signer(report.slug)).says(report.name)]),
+          H.p().class("muted").says(told.join(" · ")),
+          if report.investigating { H.p().class("filed-open").says("En investigación federal") } else { H.nothing() }
+        ]),
+      match report.people {
+        case Some(people) => H.p().class("filed-people").holding([H.strong().says(Numbers.grouped(people)), H.words(" "), H.span().says(if people == 1 { "persona" } else { "personas" })])
+        case None => H.p().class("filed-people").holding([H.span().says("Personas sin precisar")])
+      },
+      H.tag("time").class("filed-date").at("datetime", report.reportedOn).says(Dates.short(report.reportedOn))
+    ])
+}
+
+/// The way to the pages before and after this one.
+fn pager(path: Str, chosen: &Array[Query.Param], page: Int, pages: Int) -> H.Node {
+  let to = |number: Int, relation: Str, label: Str| H.a().class("button button-quiet").rel(relation).href(path + Query.render(&chosen.push(Query.Param{name: "pagina", value: if number == 1 { "" } else { show(number) }}))).says(label)
+  if pages <= 1 { return H.nothing() }
+  H.nav().class("pager").label("Páginas").holding([
+      if page > 1 && page <= pages { to(page - 1, "prev", "Anteriores") } else { H.nothing() },
+      if page < pages { to(page + 1, "next", "Siguientes") } else { H.nothing() },
+      H.p().class("muted").says("Página " + show(page) + " de " + show(pages))
+    ])
+}
+
+/// The reports of one state.
+export fn render(siteUrl: Str, asked: &Filters.Reports, state: &Country.Detail) -> Html.Html {
+  let path = Links.state(state.slug)
+  let chosen = Filters.reportParams(asked)
+  let title = "Brechas de salud en " + Country.spoken(state.name)
+  let named = Bar.titled(title, &chosen, naming)
+  let view = path + Query.render(&chosen)
+  let found = Numbers.counted(state.found, "informe", "informes")
+  let lede = Numbers.counted(state.listed, "informe", "informes") + " de brechas de información de salud presentados al gobierno federal."
+  let last = state.years.length() - 1
+  let meta = Seo.Meta {
+    ..Seo.meta(named, if chosen.isEmpty() { lede } else { found + " de brechas de salud en " + Country.spoken(state.name) + "." }, view),
+    indexable: chosen.isEmpty() && asked.page == 1,
+    structured: [Seo.trail(siteUrl, &[Routes.Link{path: Routes.COUNTRY, label: "Estados Unidos"}, Routes.Link{path: path, label: state.name}])]
+  }
+  let years = state.years.map(|year: Country.Year| Charts.Bar{label: show(year.year), amount: year.reports, address: "", tone: if year.year == state.years[last].year { Charts.STRONG } else { Charts.QUIET }})
+  let causes = state.causes.map(|cause: Country.Cause| Charts.Bar{label: Country.causeName(cause.slug), amount: cause.reports, address: "", tone: if cause.slug == "ataque" { Charts.STRONG } else { Charts.QUIET }})
+  Layout.page(siteUrl, &meta, [
+      Parts.introUnder(H.p().class("crumbs").holding([H.a().href(Routes.COUNTRY).says("Estados Unidos")]), state.name, lede),
+      H.dl().class("figures").holding([
+          Parts.figure(Numbers.grouped(state.listed), "informes desde " + show(state.years[0].year)),
+          Parts.figure(show(state.years[last].reports), "en " + show(state.years[last].year)),
+          Parts.figure(Numbers.decimal(Country.rate(state.listed, state.population)), "por cada 100,000 habitantes"),
+          Parts.figure(show(state.investigating), "en investigación federal")
+        ]),
+      H.p().class("note").says(PEOPLE),
+      Parts.section("Evolución y causas", [
+          Charts.columns(&Charts.Heading{title: "Informes por año", note: show(state.years[last].year) + " incluye lo publicado hasta el " + Dates.long(state.readOn) + "."}, "informe", "informes", &years),
+          Charts.broad(&Charts.Heading{title: "Causas", note: "Un informe puede indicar más de una causa."}, state.listed, &causes)
+        ]),
+      Parts.section("Los informes", [
+          H.div().id("listado").data("live", path).holding([
+              H.form().class("filters").action(path).method("get").role("search").holding([
+                  Bar.plain(asked.query, "Buscar una organización"),
+                  H.div().class("filter-row").holding([Bar.menu("ano", "Año", asked.year, &Country.yearChoices(&state.years)), H.button().submit().class("button button-small filter-submit").says("Aplicar")])
+                ]),
+              Bar.applied(path, &chosen, naming),
+              H.p().class("result").says(found),
+              filings(state.found, &state.reports),
+              pager(path, &chosen, asked.page, state.pages),
+              if state.reports.isEmpty() { H.nothing() } else { Sharing.buttons(named + ". Consulte la lista:", siteUrl + view) }
+            ])
+        ]),
+      H.p().class("note").holding([H.words("Lista consultada el " + Dates.long(state.readOn) + ". Los nombres figuran como los escribió cada organización. Los logotipos pertenecen a sus titulares, son los actuales y solo sirven para identificarla; si no hay uno confirmado, se muestran sus iniciales. Fuente: "), Parts.external(Country.PORTAL, "Departamento de Salud federal"), H.words(".")]),
+      H.p().class("buttons").holding([download(Links.stateTable(state.slug), "Descargar estos informes (CSV)")]),
+      H.p().class("block-end").holding([Parts.onward(Routes.COUNTRY, "Ver el mapa de Estados Unidos")])
+    ])
+}

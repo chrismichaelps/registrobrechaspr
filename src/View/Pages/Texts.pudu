@@ -1,0 +1,238 @@
+/** @View.Pages.Texts.Page — manifesto, criteria, sources, open data, legal notice, and errors */
+module View.Pages.Texts
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Std.Option as Option
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Certainty as Certainty
+import Domain.Problem as Problem
+import Domain.Registry as Registry
+import Utils.Dates as Dates
+import View.Components.Adjustments as Adjustments
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Components.Sources as Evidence
+import View.Glossary as Glossary
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/// A page of prose.
+fn prose(siteUrl: Str, path: Str, title: Str, lede: Str, content: Array[H.Node]) -> Html.Html {
+  Layout.page(siteUrl, &Seo.meta(title, lede, path), [H.article().class("prose").holding([Parts.intro(title, lede)].concat(content))])
+}
+
+/// Paragraphs under a heading.
+fn chapter(title: Str, paragraphs: Array[Str]) -> H.Node { Parts.section(title, paragraphs.map(|content: Str| Parts.text(content))) }
+
+/** @View.Pages.Texts.Point — a short name and what it means */
+type Point = { name: Str, text: Str }
+
+/// What people can do with the registry.
+const USES: Array[Point] = [
+  Point{name: "Consultar", text: "Si una organización figura en el registro, qué ocurrió y qué datos quedaron expuestos."},
+  Point{name: "Protegerse", text: "Qué hacer según el dato expuesto, con guías gratuitas y un plan propio."},
+  Point{name: "Verificar", text: "De dónde sale cada dato, con enlace a la fuente y el nivel de certeza."},
+  Point{name: "Investigar", text: "Estadísticas, comparaciones y datos abiertos para descargar sin costo."}
+]
+
+/// How the assistant gets from a question to its answer.
+const STEPS: Array[Point] = [
+  Point{name: "Aprendió con ejemplos", text: "Se prepararon más de 3,500 frases de ejemplo en español, con distintas maneras de preguntar lo mismo, y se agruparon en 42 intenciones: qué ocurrió, cuántas personas, qué hacer, entre otras."},
+  Point{name: "Interpreta la consulta", text: "Separa la consulta en palabras y fragmentos, y calcula qué intención es la más probable. Aparte, reconoce el nombre de la organización, el año o el sector."},
+  Point{name: "Recuerda la conversación", text: "Conserva las últimas organizaciones y el último tema. Por eso entiende «¿y cuántas personas?» sin repetir el nombre. Cuando se apoya en ese recuerdo, lo indica."},
+  Point{name: "Busca en el registro", text: "Compone la respuesta con los datos publicados de cada caso y enlaza a sus fuentes. No redacta texto libre ni completa lo que falta."},
+  Point{name: "Pregunta si duda", text: "Si no está seguro, ofrece opciones para elegir. Si un nombre no figura en el registro, lo dice."}
+]
+
+/// Why the registry exists, and how its assistant works.
+export fn manifesto(siteUrl: Str) -> Html.Html {
+  prose(siteUrl, Routes.MANIFESTO, "Acerca del registro", "Reunir en un solo lugar la información pública sobre brechas de datos personales en Puerto Rico.", [
+      chapter("El problema", ["Muchas personas conocen una brecha meses después de ocurrida, mediante una carta que informa que su nombre, su número de Seguro Social o su diagnóstico pudieron quedar expuestos. En otros casos, la notificación no llega."]),
+      chapter("Por qué hace falta", ["Quien no sabe que sus datos quedaron expuestos no puede protegerse a tiempo.", "Un número de Seguro Social no se reemplaza como una tarjeta: quien lo obtiene puede intentar usarlo años después. Saber que hubo una brecha permite congelar el crédito, vigilar las cuentas y desconfiar de llamadas que mencionan datos reales.", "También permite a periodistas, investigadores y autoridades ver lo que un caso aislado no muestra: qué sectores se repiten, qué proveedores afectan a varias organizaciones y cuánto tardan los avisos."]),
+      Parts.section("Para qué sirve", [H.ul().class("facts-told").holding(USES.map(|use: Point| H.li().holding([H.strong().says(use.name), H.span().says(use.text)])))]),
+      chapter("Información pública, pero dispersa", ["Una parte se publica en un portal federal en inglés; otra, en notificaciones presentadas ante autoridades de otros estados; otra, en noticias que pierden visibilidad con rapidez. En Puerto Rico la ley obliga a informar al Departamento de Asuntos del Consumidor (DACO), pero no se localizó un archivo público donde consultar esos informes.", "Este registro reúne esa información en español e indica la fuente de cada dato."]),
+      chapter("Principios", ["Las organizaciones que custodian datos personales son responsables de protegerlos, también cuando la falla ocurre en un proveedor.", "La notificación oportuna permite a las personas tomar medidas de protección.", "Cuando no se conoce el número de personas afectadas, el registro lo indica.", "La información debe poder verificarse. Por ello se distingue entre lo confirmado, lo reportado y lo que está en disputa."]),
+      chapter("Límites", ["El registro no publica datos filtrados ni enlaces a ellos. No da por ciertas las afirmaciones de grupos criminales. Identifica organizaciones, no personas."]),
+      H.section().class("block").id("asistente").holding([
+          H.h2().says("Cómo funciona el asistente"), Parts.text("El asistente utiliza un modelo de inteligencia artificial pequeño, creado desde cero para este registro. No es un producto de otra empresa, y las consultas no se envían a ningún servicio externo de inteligencia artificial."), Parts.text("Se programó y se entrenó en Pudu, el mismo lenguaje en el que está escrito este sitio. Por su tamaño, responde desde el propio servidor del sitio, sin equipos especiales."),
+          H.ol().class("steps").holding(STEPS.map(|step: Point| H.li().holding([H.strong().says(step.name), H.p().says(step.text)]))),
+          Parts.text("No es un asistente general: solo conoce este registro y la manera de proteger los datos personales. El modelo entrenado interpreta consultas en español; en inglés, el asistente reconoce palabras clave y entiende menos maneras de preguntar."), Parts.text("Puede equivocarse al interpretar una consulta. Se evalúa con preguntas que no formaron parte de su entrenamiento, y el resultado se publica en la página del asistente."),
+          H.p().class("block-end").holding([Parts.onward(Routes.ASK, "Consultar al asistente")])
+        ]),
+      H.p().class("buttons").holding([H.a().class("button").href(Routes.BREACHES).says("Ver las brechas"), H.a().class("button button-quiet").href(Routes.CRITERIA).says("Consultar los criterios")])
+    ])
+}
+
+/// Who made the site, and where to find them.
+fn author() -> H.Node {
+  H.section().class("block").id("responsable").holding([
+      H.h2().says("Quién está detrás"),
+      H.p().holding([H.strong().says(App.AUTHOR), H.words(", profesional de desarrollo de software, creó y mantiene este registro como iniciativa ciudadana independiente.")]),
+      Parts.text("No es una página oficial del Gobierno de Puerto Rico ni del Gobierno federal, y no tiene relación con las organizaciones que figuran en ella. No recibe patrocinio ni publica anuncios."),
+      H.p().class("buttons").holding([Parts.external(App.AUTHOR_CODE, "Perfil en GitHub"), Parts.external(App.AUTHOR_PROFILE, "Perfil en LinkedIn")])
+    ])
+}
+
+/// How cases are chosen and rated.
+export fn criteria(siteUrl: Str) -> Html.Html {
+  let level = |risk: Int, body: Str| H.li().holding([Parts.risk(risk), H.p().says(body)])
+  let certainty = |kind: Str| H.li().holding([Parts.certainty(kind), H.p().says(Certainty.of(kind).meaning)])
+  prose(siteUrl, Routes.CRITERIA, "Criterios", "Qué casos se incluyen, cómo se clasifican y cómo se corrigen.", [
+      Parts.section("Brecha o incidente", [Parts.text("Se considera brecha cuando una fuente identificada informa que quedaron expuestos datos personales. Se considera incidente cuando hubo un ataque o una falla, pero no se ha demostrado la exposición de datos. Los incidentes no se suman a las cifras de brechas.")]),
+      Parts.section("Casos incluidos", [Parts.text("Casos que afectan a organizaciones de Puerto Rico o a sus residentes, con al menos una fuente que pueda consultarse. Solo se publican organizaciones: los informes a nombre de una persona natural quedan excluidos.")]),
+      Parts.section("Certeza", [H.ul().class("scale").holding(["confirmado", "reportado", "disputado", "posible"].map(certainty))]),
+      Parts.section("Riesgo", [
+          Parts.text("Mide el uso indebido que podría hacerse de los datos expuestos en cada caso. No es una calificación de la organización."),
+          H.ul().class("scale").holding([
+              level(4, "Información médica o del seguro médico, o una tarjeta que puede utilizarse con su PIN."), level(3, "Seguro Social, identificaciones, tarjetas o datos financieros."),
+              level(2, "Datos de contacto o de perfil."), level(1, "Solo el correo electrónico."), level(0, "Las fuentes no indican qué datos quedaron expuestos.")
+            ])
+        ]),
+      Parts.section("Un hecho, un caso", [Parts.text("Un mismo hecho puede aparecer varias veces en un portal oficial. Se publica una sola vez y la ficha indica qué informes se unificaron. Cuando la falla de un proveedor afecta a varias organizaciones, cada una tiene su ficha y todas enlazan al mismo origen.")]),
+      Parts.section("Fechas y cifras", [Parts.text("Los casos se ordenan por la fecha en que se informaron, no por la fecha del ataque. Si solo se conoce el mes o el año, se muestra ese dato. Si no existe una cifra de personas afectadas, se indica que no se conoce.")]),
+      Parts.section("Correcciones", [H.p().holding([H.words("Cada ficha muestra la fecha de su última revisión y los cambios realizados. Las personas y las organizaciones pueden "), H.a().href(Routes.TIP).says("solicitar una corrección"), H.words(" con una fuente que la respalde.")])]),
+      author()
+    ])
+}
+
+/// How the site is made for everyone, and what it still does not do.
+export fn accessibility(siteUrl: Str) -> Html.Html {
+  prose(siteUrl, Routes.ACCESSIBILITY, "Accesibilidad", "Adapte el sitio a su manera de ver, leer y utilizar una pantalla.", [
+      Adjustments.panel(Routes.ACCESSIBILITY, |text: Str| text),
+      H.div().id(Adjustments.STATEMENT).holding([Parts.section("Funciones disponibles", [H.ul().class("plain").holding([
+                  "Navegar por todo el sitio con el teclado. La tecla / lleva a la búsqueda.", "Abrir las opciones de accesibilidad desde cualquier página, con el botón redondo de la derecha, encima del que abre el asistente.", "Escuchar cualquier página, a la velocidad que prefiera, desde esas mismas opciones.", "Ampliar el texto hasta 200 % sin perder contenido.", "Consultar los valores de los gráficos como texto, también con un lector de pantalla.",
+                  "Detener la bandera y las animaciones desde las opciones. Si el dispositivo ya está configurado para reducir el movimiento, el sitio lo respeta.", "Consultar el contenido sin JavaScript. Lo requieren las opciones de accesibilidad, «Seguir», «Copiar», la lectura en voz alta, el lector de cartas y los planes guardados.",
+                  "Imprimir las guías y las fichas."
+                ].map(|line: Str| H.li().says(line)))])]),
+      chapter("Norma de referencia", ["El sitio toma como objetivo las Pautas de Accesibilidad para el Contenido Web (WCAG) 2.2, nivel AA. La revisión es interna, con pruebas automáticas y manuales. Ninguna entidad externa lo ha certificado.", "Las opciones de accesibilidad son una ayuda adicional: no sustituyen un sitio bien construido ni el lector de pantalla o las herramientas que usted ya utilice."]),
+      chapter("Limitaciones conocidas", ["La lectura en voz alta depende de las voces instaladas en su dispositivo. Los documentos originales enlazados pertenecen a terceros: algunos archivos PDF del Gobierno y de tribunales pueden no ser compatibles con lectores de pantalla, y varios están en inglés. Por ello, cada ficha resume su contenido."]),
+      Parts.section("Informar un problema", [H.p().holding([H.words("Si encuentra una barrera de accesibilidad, "), H.a().href(Routes.TIP + "?organizacion=Accesibilidad").says("indique en qué página ocurre"), H.words(".")])])
+    ])
+}
+
+/// The words of the registry, explained.
+export fn glossary(siteUrl: Str) -> Html.Html {
+  prose(siteUrl, Routes.GLOSSARY, "Glosario", "Definiciones de los términos técnicos utilizados en el registro.", [
+      H.dl().class("glossary").holding(Glossary.TERMS.map(|term: Glossary.Term| H.div().id(term.slug).holding([H.dt().says(term.name), H.dd().says(term.meaning)])))
+    ])
+}
+
+/// What each kind of source is called, in the order the page lists them.
+const KINDS: Array[(Str, Str, Str)] = [
+  ("registro-oficial", "Registros oficiales", "Portales en los que la ley obliga a informar las brechas."),
+  ("informe-oficial", "Informes del Gobierno", "Publicados por agencias."),
+  ("resolucion", "Multas y acuerdos", "Documento o comunicado de la autoridad."),
+  ("bolsa", "Documentos ante la SEC", "Informes de las empresas a sus inversionistas."),
+  ("judicial", "Tribunales", "Avisos y documentos judiciales."),
+  ("aviso-empresa", "Avisos de las organizaciones", "Información publicada por la propia organización."),
+  ("prensa", "Prensa", "Reportajes con autor y fecha."),
+  ("otro", "Otras", "Fuentes secundarias o con interés en el caso. Se indica en cada una.")
+]
+
+/// The cases and pages that rest on a source.
+fn support(item: &Registry.Reference) -> H.Node {
+  var links = item.cases.map(|cited: Registry.Citation| H.li().holding([H.a().href((if cited.record == Case.BREACH { Routes.BREACH_PREFIX } else { Routes.INCIDENT_PREFIX }) + cited.slug).says(cited.title)]))
+  if item.sanctions { links = links.push(H.li().holding([H.a().href(Routes.SANCTIONS).says("Página de sanciones")])) }
+  if item.threats { links = links.push(H.li().holding([H.a().href(Routes.THREATS).says("Página de amenazas")])) }
+  let count = links.length()
+  if count == 0 { return H.nothing() }
+  let list = H.ul().class("cited").holding(links)
+  if count <= 3 { return H.div().class("support").holding([H.p().says("Respalda:"), list]) }
+  H.tag("details").class("support").holding([H.tag("summary").says("Respalda " + show(count) + " fichas"), list])
+}
+
+/// One source with what it supports.
+fn reference(item: &Registry.Reference) -> H.Node {
+  let dated = match item.publishedOn {
+    case Some(day) => "Publicado el " + Dates.long(day) + ". "
+    case None => ""
+  }
+  H.li().holding([
+      Evidence.title(&Registry.sourceOf(item)),
+      H.p().class("muted").says(item.publisher + ". " + dated + "Consultado el " + Dates.long(item.accessedOn) + "."),
+      match item.note {
+        case Some(found) => H.p().class("source-note").says(found)
+        case None => H.nothing()
+      },
+      Evidence.evidence(&Registry.sourceOf(item)),
+      support(item)
+    ])
+}
+
+/// Where every fact comes from, what was left out, and what cannot be known.
+export fn sources(siteUrl: Str, library: &Registry.Library) -> Html.Html {
+  let of = |kind: Str| library.notes.filter(|note: Registry.Note| note.kind == kind)
+  let named = |note: Registry.Note| H.li().holding([
+      H.p().class("source-title").says(Option.unwrapOr(note.name, "")), H.p().class("muted").says(Option.unwrapOr(note.detail, "")), H.p().says(note.reason)
+    ])
+  let groups = KINDS.filter(|kind: (Str, Str, Str)| !library.sources.filter(|item: Registry.Reference| item.kind == kind[0]).isEmpty())
+  let official = library.sources.filter(|item: Registry.Reference| item.official).length()
+  let lede = "La información de este registro proviene de " + show(library.sources.length()) + " fuentes; " + show(official) + " son oficiales. Todas pueden consultarse."
+  Layout.page(siteUrl, &Seo.meta("Fuentes", lede, Routes.SOURCES), [
+      Parts.intro("Origen de la información", lede),
+      H.div().class("library").holding([
+          H.nav().class("library-index").label("Tipos de fuente").holding([H.ul().holding(groups.map(|kind: (Str, Str, Str)| H.li().holding([
+                      H.a().href("#" + kind[0]).holding([H.words(kind[1] + " "), H.span().class("count").says(show(library.sources.filter(|item: Registry.Reference| item.kind == kind[0]).length()))])
+                    ])).push(H.li().holding([H.a().href("#limites").says("Límites de la información")])).push(H.li().holding([H.a().href("#pendientes").says("Sin verificar y excluidos")])))]),
+          H.div().class("library-main").holding(groups.map(|kind: (Str, Str, Str)| H.section().class("block").id(kind[0]).holding([
+                  H.h2().says(kind[1]), H.p().class("block-lede").says(kind[2]),
+                  H.ol().class("sources").holding(library.sources.filter(|item: Registry.Reference| item.kind == kind[0]).sortBy(|left: Registry.Reference, right: Registry.Reference| left.cases.length() > right.cases.length()).map(|item: Registry.Reference| reference(&item)))
+                ])).concat([
+                H.section().class("block").id("limites").holding([H.h2().says("Límites de la información"), H.ul().class("plain").holding(of("limitacion").map(|note: Registry.Note| H.li().says(note.reason)))]),
+                H.section().class("block").id("pendientes").holding([H.h2().says("Sin verificar"), H.p().class("block-lede").says("Existen indicios, pero no son suficientes para publicar un caso."), H.ul().class("sources").holding(of("pendiente").map(named))]),
+                H.section().class("block").holding([H.h2().says("Excluidos"), H.p().class("block-lede").says("Figuran en fuentes oficiales, pero no cumplen los criterios de publicación."), H.ul().class("sources").holding(of("excluido").map(named))])
+              ]))
+        ])
+    ])
+}
+
+/// The open data files.
+export fn data(siteUrl: Str) -> Html.Html {
+  let meta = Seo.Meta{..Seo.meta("Datos abiertos", "El registro completo para descargar, analizar o reutilizar.", Routes.DATA), structured: [Seo.dataset(siteUrl)]}
+  let file = |path: Str, name: Str, body: Str| H.li().holding([Icons.sized(if path == Routes.FEED { "feed" } else if path == Routes.EMBEDS { "copy" } else { "download" }, 24), H.h2().holding([H.a().href(path).says(name)]), H.p().says(body)])
+  Layout.page(siteUrl, &meta, [
+      Parts.intro("Datos abiertos", "El registro completo para descargar, analizar o reutilizar."),
+      H.ul().class("guides guides-large").holding([
+          file(Routes.DATA_CSV, "CSV", "Una fila por caso. Compatible con cualquier hoja de cálculo."),
+          file(Routes.DATA_JSON, "JSON", "Cada caso con sus datos, su descripción y sus fuentes."),
+          file(Routes.COUNTRY_CSV, "Estados Unidos (CSV)", "Los informes federales de brechas de salud de los demás estados. No se suman a los de Puerto Rico."),
+          file(Routes.FEED, "RSS", "Las brechas más recientes, para lectores de noticias."),
+          file(Routes.EMBEDS, "Gráficas", "Para mostrarlas en otra página, con su fuente.")
+        ]),
+      H.div().class("prose").holding([
+          chapter("Qué contiene", ["Brechas e incidentes publicados: organización, sector, certeza, riesgo, causa, tipos de datos, personas afectadas cuando se conoce la cifra, fechas y enlaces a las fuentes. No contiene datos personales."]),
+          chapter("La tabla de Estados Unidos", ["Una fila por informe: código y nombre del estado, organización como firmó, identificador de ese nombre, tipo de organización, personas afectadas, fecha del informe, causas separadas por punto y coma, y si participó un proveedor externo o la investigación sigue abierta. Cada estado ofrece también su propia tabla. Fuente: Departamento de Salud federal."]),
+          chapter("Condiciones de uso", ["Pueden reutilizarse citando a Brechas Puerto Rico y la fecha de descarga. Un valor vacío en «personas» indica que la cifra no se conoce: no equivale a cero. Los incidentes no deben sumarse a las brechas."])
+        ])
+    ])
+}
+
+/// The legal notice.
+export fn legal(siteUrl: Str) -> Html.Html {
+  prose(siteUrl, Routes.LEGAL, "Aviso legal", "Naturaleza del sitio, privacidad y solicitudes de corrección.", [
+      chapter("Naturaleza del registro", ["Es una recopilación informativa de casos publicados por autoridades, organizaciones y prensa. No es una página oficial del Gobierno ni permite realizar trámites: para presentar una querella o una denuncia, acuda a DACO, a la Policía o a la autoridad federal correspondiente. La información no constituye asesoramiento legal."]),
+      chapter("Privacidad", ["El sitio no utiliza cuentas de usuario, publicidad, rastreadores ni cookies. Las organizaciones que usted sigue, los planes de su familia, los nombres que les asigne y el tamaño del texto se guardan únicamente en su navegador. La carta que pega en el lector no se envía ni se guarda. La conversación con el asistente se conserva solo en la pestaña abierta y se borra al cerrarla.", "El formulario para informar una brecha cifra el mensaje en su dispositivo. Se guarda cifrado y solo puede abrirlo el responsable del registro con una clave que no está en el sitio ni en su base de datos. Se elimina a los 30 días.", "Para limitar los envíos repetidos se guarda un código irreversible, distinto cada día, que se borra al cabo de un día. La dirección IP no se guarda junto con el mensaje."]),
+      chapter("Marcas y logotipos", ["Los nombres y logotipos pertenecen a sus titulares. Se utilizan únicamente para identificar a la organización de la que trata cada ficha y no indican relación con ella."]),
+      Parts.section("Correcciones y respuesta", [H.p().holding([H.words("Si una ficha contiene un error, "), H.a().href(Routes.TIP).says("solicite la corrección"), H.words(" con una fuente que pueda consultarse. Las organizaciones pueden solicitar que se incluya su versión.")])])
+    ])
+}
+
+/// The page for a failure.
+export fn problem(siteUrl: Str, path: Str, found: &Problem.Problem) -> Html.Html {
+  let missing = Problem.status(found) == 404
+  let title = if missing { "Página no encontrada" } else { "No fue posible mostrar esta página" }
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta(title, Problem.message(found), path), indexable: false}, [
+      H.div().class("prose problem").holding([
+          Parts.intro(title, Problem.message(found)),
+          H.p().class("buttons").holding([
+              if missing { H.a().class("button").href(Routes.BREACHES).says("Buscar en el registro") } else { H.a().class("button").href(path).says("Reintentar") },
+              H.a().class("button button-quiet").href(Routes.HOME).says("Ir al inicio")
+            ])
+        ])
+    ])
+}

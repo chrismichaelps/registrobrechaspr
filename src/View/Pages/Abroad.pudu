@@ -1,0 +1,61 @@
+/** @View.Pages.Abroad.Page — what changes, and what does not, for someone who left Puerto Rico, with Florida side by side */
+module View.Pages.Abroad
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.Routes as Routes
+import Domain.Deadline as Deadline
+import View.Components.Parts as Parts
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/** @View.Pages.Abroad.Contrast — one point of the law in each place */
+type Contrast = { point: Str, home: Str, florida: Str }
+
+/// The two laws, point by point.
+const CONTRASTS: Array[Contrast] = [
+  Contrast{point: "Aviso a las personas", home: "Lo más rápido posible; la ley no fija un número de días.", florida: "30 días como máximo, con una prórroga posible de 15 días."},
+  Contrast{point: "Aviso a la autoridad", home: "A DACO, en 10 días.", florida: "Al Departamento de Asuntos Legales, en 30 días, si hay 500 o más personas afectadas en Florida."},
+  Contrast{point: "Aviso a las agencias de crédito", home: "La Ley 111-2005 se dirige a DACO y a las personas afectadas.", florida: "Sin demora injustificada, si se notifica a más de 1,000 personas a la vez."},
+  Contrast{point: "Multas", home: "De $500 a $5,000 por cada violación.", florida: "Hasta $500,000 por no notificar, por cada brecha."},
+  Contrast{point: "Demandas", home: "Las personas afectadas pueden reclamar daños ante los tribunales.", florida: "Esta ley no crea por sí misma un derecho a demandar. Pueden existir otras vías legales."}
+]
+
+/// The page.
+export fn render(siteUrl: Str) -> Html.Html {
+  let lede = "Si sus datos estaban en una organización de Puerto Rico, puede protegerse desde cualquier lugar. Compare qué ley le aplica si vive en Florida."
+  let row = |item: Contrast| H.tr().holding([H.th().at("scope", "row").says(item.point), H.td().data("label", "Puerto Rico").says(item.home), H.td().data("label", "Florida").says(item.florida)])
+  let list = |lines: Array[Str]| H.ul().class("plain").holding(lines.map(|line: Str| H.li().says(line)))
+  Layout.page(siteUrl, &Seo.meta("Si vive fuera de Puerto Rico", lede, Routes.ABROAD), [
+      Parts.intro("Si vive fuera de Puerto Rico", lede),
+      H.div().class("prose").holding([
+          Parts.section("Lo que no cambia", [list([
+                  "Congelar su crédito en las tres agencias es gratuito en cualquier estado.", "La ley federal de salud (HIPAA) obliga a hospitales y seguros médicos a avisarle en un máximo de 60 días, también en Puerto Rico.",
+                  "Puede reclamar por escrito a una organización de la isla sin viajar."
+                ])]),
+          Parts.section("Si se mudó, haga esto primero", [list([
+                  "Actualice su dirección en los bancos, hospitales y seguros que dejó en la isla. Si la organización tiene su dirección anterior, es posible que la carta no le llegue.", "Cierre las cuentas que ya no usa y pida confirmación por escrito.",
+                  "Siga a esas organizaciones en este registro para enterarse si se publica un caso nuevo."
+                ]), H.p().class("buttons block-end").holding([H.a().class("button").href(Routes.PLAN).says("Crear mi plan"), H.a().class("button button-quiet").href(Routes.ORGANIZATIONS).says("Buscar una organización")])])
+        ]),
+      Parts.section("Puerto Rico y Florida", [
+          H.div().class("table-wrap").holding([H.table().class("table").holding([
+                  H.thead().holding([H.tr().holding(["", "Puerto Rico", "Florida"].map(|name: Str| if name.isEmpty() { H.td() } else { H.th().at("scope", "col").says(name) }))]), H.tbody().holding(CONTRASTS.map(row))
+                ])]),
+          H.p().class("buttons block-end").holding([H.a().class("button").href(Links.deadlines(Deadline.FLORIDA)).says("Calcular los plazos en Florida")])
+        ]),
+      H.div().class("prose").holding([
+          Parts.section("Dónde reclamar desde Florida", [
+              Parts.text("Comience por la organización, por escrito. Si no responde, puede acudir a la Oficina del Fiscal General de Florida o denunciar ante la Comisión Federal de Comercio. Si el caso es de una organización de Puerto Rico, también puede dirigirse a DACO."),
+              H.p().class("buttons").holding([Parts.external("https://www.myfloridalegal.com/", "Fiscal General de Florida"), Parts.external("https://reportefraude.ftc.gov", "Denunciar ante la FTC"), Parts.external("https://www.daco.pr.gov", "DACO")])
+            ]),
+          Parts.section("Las brechas informadas en Florida", [
+              Parts.text("El registro reúne casos de Puerto Rico. Aparte, puede consultar los informes de brechas de salud que organizaciones de Florida presentaron al gobierno federal. Las de otros sectores no figuran: ese estado mantiene confidenciales las notificaciones mientras investiga."),
+              H.p().class("buttons").holding([H.a().class("button").href(Links.state("florida")).says("Ver los informes de Florida"), H.a().class("button button-quiet").href(Routes.COUNTRY).says("Ver los demás estados")])
+            ]),
+          H.p().class("note").holding([H.words("Información general; no constituye asesoramiento legal. Fuentes: "), Parts.external(Deadline.FLORIDA_LAW, "Estatutos de Florida, sección 501.171"), H.words(" y "), Parts.external(Deadline.PUERTO_RICO_LAW, "Ley 111-2005"), H.words(".")])
+        ])
+    ])
+}

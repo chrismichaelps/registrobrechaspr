@@ -1,0 +1,78 @@
+/** @View.Pages.Reader.Page — a letter about a breach, explained inside the reader's own browser */
+module View.Pages.Reader
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.Routes as Routes
+import Domain.Notice as Notice
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Guidance as Guidance
+import View.Layout as Layout
+import View.Letter as Letter
+import View.Seo as Seo
+
+/// Words as one attribute, for the script to compare.
+fn joined(words: &Array[Str]) -> Str { words.join("|") }
+
+/// The page. The letter is never sent: everything that may be said of it is already here, hidden until it applies.
+export fn render(siteUrl: Str) -> Html.Html {
+  let lede = "Pegue la carta que recibió, en español o en inglés, y obtenga qué datos menciona, qué fechas importan y qué hacer."
+  Layout.page(siteUrl, &Seo.meta("Entienda su carta", lede, Routes.READER), [
+      H.div().class("prose").holding([
+          Parts.intro("Entienda su carta", lede),
+          H.div().id("lector").data("words", joined(&Notice.ADVICE)).data("denials", joined(&Notice.DENIALS)).data("plan", Routes.PLAN).data("organizations", Routes.ORGANIZATIONS).data("deadlines", Routes.DEADLINES).data("tip", Routes.TIP).flag("hidden").holding([entry(), findings()]),
+          H.div().class("without-script").holding([
+              Parts.section("Cómo leerla por su cuenta", [H.ul().class("plain").holding([
+                      "Busque qué datos menciona: Seguro Social, tarjeta, contraseña, información médica o contacto.", "Busque la fecha límite para inscribirse en el monitoreo gratuito, si lo ofrecen.",
+                      "No llame al número de la carta sin compararlo con el de la página oficial de la organización."
+                    ].map(|line: Str| H.li().says(line)))]),
+              H.p().class("buttons block-end").holding([H.a().class("button").href(Routes.PLAN).says("Marcar los datos y crear mi plan")])
+            ]),
+          H.p().class("note").says("La carta se lee dentro de su navegador: no se envía ni se guarda. El resultado es orientativo y puede omitir algo; lea también la carta completa.")
+        ])
+    ])
+}
+
+/// Where the letter is pasted.
+fn entry() -> H.Node {
+  H.form().class("form").id("carta-recibida").holding([
+      H.div().class("field").holding([
+          H.tag("label").at("for", "carta-texto").says("Texto de la carta"),
+          H.tag("textarea").id("carta-texto").at("rows", "9").at("autocomplete", "off").at("spellcheck", "false").at("aria-describedby", "carta-ayuda"),
+          H.p().class("hint").id("carta-ayuda").says("¿La tiene en papel? Tómele una foto con el teléfono, mantenga presionado el texto en la foto, cópielo y péguelo aquí.")
+        ]),
+      H.p().class("buttons").holding([H.button().submit().class("button").says("Explicar mi carta"), H.button().kind("button").class("button button-quiet").id("carta-ejemplo").says("Ver un ejemplo")])
+    ])
+}
+
+/// Everything that may be found, each part hidden until it is.
+fn findings() -> H.Node {
+  let datum = |clue: Notice.Clue| {
+    let icon = match Guidance.find(clue.guide) { case Some(guide) => guide.icon case None => "file" }
+    H.li().data("words", joined(&clue.words)).data("guide", clue.guide).flag("hidden").holding([Icons.sized(icon, 24), H.div().holding([H.h3().says(clue.name), H.p().class("quoted")])])
+  }
+  let alarm = |clue: Notice.Clue| H.li().data("words", joined(&clue.words)).flag("hidden").says(clue.name)
+  let part = |name: Str, title: Str, content: Array[H.Node]| H.section().class("block").data("part", name).flag("hidden").holding([H.h2().says(title)].concat(content))
+  H.div().id("lectura").flag("hidden").holding([
+      H.h2().class("letter-title").at("tabindex", "-1").says("Lo que dice su carta"),
+      H.p().class("letter-state").at("role", "status"),
+      part("alarms", "Tenga cuidado", [H.ul().class("plain alarms").holding(Notice.ALARMS.map(alarm)), H.p().says("Estas señales son frecuentes en los fraudes. No pague ni responda hasta confirmarlo en la página oficial.")]),
+      part("organization", "Quién la envía", [H.p()]),
+      part("data", "Datos que menciona", [H.ul().class("clues").holding(Notice.DATA.map(datum)), H.p().class("denied").flag("hidden")]),
+      part("unsaid", "No indica qué datos se expusieron", [Parts.text("Puede preguntárselo a la organización por escrito con la carta que aparece más abajo.")]),
+      part("dates", "Fechas importantes", [H.ul().class("plain")]),
+      part("offer", "Le ofrecen protección", [H.p().data("words", joined(&Notice.OFFERS))]),
+      H.section().class("block").holding([
+          H.h2().says("Qué hacer ahora"),
+          H.ol().class("plain").holding([
+              H.li().says("Confirme que la carta es auténtica: busque el teléfono en la página oficial de la organización, no en la carta."),
+              H.li().says("Siga los pasos según los datos mencionados."), H.li().says("Conserve la carta: puede necesitarla para reclamar.")
+            ]),
+          H.p().class("buttons block-end").holding([H.a().class("button").id("carta-plan").href(Routes.PLAN).says("Crear mi plan con estos datos"), H.a().class("button button-quiet").id("carta-plazos").href(Routes.DEADLINES).says("Calcular si avisaron a tiempo")]),
+          H.p().class("muted").id("carta-desde").flag("hidden")
+        ]),
+      H.div().data("part", "reply").holding([Letter.reply()])
+    ])
+}

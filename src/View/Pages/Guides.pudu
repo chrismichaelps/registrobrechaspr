@@ -1,0 +1,45 @@
+/** @View.Pages.Guides.Page — the guides */
+module View.Pages.Guides
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.Routes as Routes
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Guidance as Guidance
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/// The list of guides.
+export fn index(siteUrl: Str) -> Html.Html {
+  let lede = "Medidas recomendadas según el dato expuesto, en orden de prioridad y con enlaces oficiales."
+  Layout.page(siteUrl, &Seo.meta("Protección", lede, Routes.GUIDES), [
+      Parts.intro("Protección", lede),
+      H.ul().class("guides guides-large").holding(Guidance.all().map(|guide: Guidance.Guide| H.li().holding([
+              Icons.sized(guide.icon, 28), H.h2().holding([H.a().href(Links.guide(guide.slug)).says(guide.title)]), H.p().says(guide.lede)
+            ])).push(H.li().holding([Icons.sized("calendar", 28), H.h2().holding([H.a().href(Routes.DEADLINES).says("Plazos de notificación")]), H.p().says("Calcule la fecha límite que tiene una organización para notificar.")])).push(H.li().holding([Icons.sized("check", 28), H.h2().holding([H.a().href(Routes.PLAN).says("Mi plan de protección")]), H.p().says("Indique qué datos quedaron expuestos y obtenga sus pasos en orden.")])))
+    ])
+}
+
+/// What a step says after its name: how to do it, and the page and telephone where it is done.
+export fn told(item: &Guidance.Step) -> Array[H.Node] {
+  [
+    H.p().says(item.body),
+    if item.link.isEmpty() { H.nothing() } else { Parts.external(item.link, item.linkName) },
+    if item.phone.isEmpty() { H.nothing() } else { H.p().class("call").holding([H.a().href("tel:+1" + item.phone.replace("-", "")).holding([Icons.sized("phone", 18), H.words("Llamar al " + item.phone)])]) }
+  ]
+}
+
+/// One guide.
+export fn render(siteUrl: Str, guide: &Guidance.Guide) -> Html.Html {
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta(guide.title, guide.lede, Links.guide(guide.slug)), structured: [Seo.trail(siteUrl, &[Routes.Link{path: Routes.GUIDES, label: "Protección"}, Routes.Link{path: Links.guide(guide.slug), label: guide.title}])]}, [
+      H.article().class("prose").holding([
+          Parts.introUnder(H.p().class("crumbs").holding([H.a().href(Routes.GUIDES).says("Protección")]), guide.title, guide.lede),
+          H.ol().class("steps steps-large").holding(guide.steps.map(|item: Guidance.Step| H.li().holding([H.h2().says(item.heading)].concat(told(&item))))),
+          H.p().class("buttons").holding([H.a().class("button").href(Links.plan("", &[guide.slug])).says("Agregar a mi plan")]),
+          H.p().class("note note-warning").says(guide.warning)
+        ])
+    ])
+}

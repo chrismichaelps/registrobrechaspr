@@ -1,0 +1,20 @@
+/** @View.Pages.Offline.Page — what a phone shows without a connection */
+module View.Pages.Offline
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.Routes as Routes
+import View.Components.Parts as Parts
+import View.Guidance as Guidance
+import View.Layout as Layout
+import View.Links as Links
+import View.Seo as Seo
+
+/// The page: the guides kept in the device.
+export fn render(siteUrl: Str) -> Html.Html {
+  let lede = "Esta página necesita internet. Las guías de protección están guardadas en su dispositivo y puede leerlas ahora."
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta("Sin conexión", lede, Routes.OFFLINE), indexable: false}, [
+      H.div().class("prose").holding([Parts.intro("Sin conexión", lede), H.ul().class("plain block-end").holding(Guidance.all().map(|guide: Guidance.Guide| H.li().holding([H.a().href(Links.guide(guide.slug)).says(guide.title)])))])
+    ])
+}

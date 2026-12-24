@@ -1,0 +1,132 @@
+/** @View.Pages.Organizations.Page — the directory, one organization, and the followed ones */
+module View.Pages.Organizations
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Filters as Filters
+import Domain.Registry as Registry
+import Utils.Numbers as Numbers
+import View.Components.Cases as Rows
+import View.Components.Filters as Bar
+import View.Components.Icons as Icons
+import View.Components.Organizations as Tiles
+import View.Components.Parts as Parts
+import View.Components.Sharing as Sharing
+import View.Layout as Layout
+import View.Links as Links
+import View.Pages.CaseDetail as CaseDetail
+import View.Seo as Seo
+
+/// The directory of organizations.
+export fn index(siteUrl: Str, asked: &Filters.Organizations, page: &Registry.Directory) -> Html.Html {
+  let lede = "Empresas, hospitales y agencias que figuran en el registro como responsables, proveedores o entidades afectadas."
+  let path = Routes.ORGANIZATIONS
+  let chosen = Filters.directoryParams(asked)
+  let naming = Bar.directoryNaming(&page.sectors)
+  let named = Bar.titled("Organizaciones", &chosen, naming)
+  let view = Filters.address(path, &chosen, "")
+  let found = Bar.total(page.total, "organización", "organizaciones")
+  let meta = Seo.Meta{..Seo.meta(named, if chosen.isEmpty() { lede } else { found + " en el registro de brechas de Puerto Rico." }, view), indexable: chosen.isEmpty() && asked.cursor.isEmpty()}
+  Layout.page(siteUrl, &meta, [
+      Parts.intro("Organizaciones", lede),
+      H.div().id("listado").data("live", path).holding([
+          H.form().class("filters").action(path).method("get").role("search").holding([
+              Bar.search(asked.search, "Buscar una organización"),
+              H.div().class("filter-row").holding([
+                  Bar.menu("sector", "Sector", asked.area, &page.sectors), Bar.repeated(asked.repeating),
+                  H.button().submit().class("button button-small filter-submit").says("Aplicar")
+                ])
+            ]),
+          Bar.applied(path, &chosen, naming),
+          H.p().class("result").says(found),
+          if page.items.isEmpty() { H.div().holding([Parts.empty("No figura en el registro", "Esto no demuestra que no haya tenido una brecha: es posible que no se haya publicado."), Parts.elsewhere(asked.search)]) } else { H.div().holding([H.h2().class("sr").says("Resultados"), Tiles.grid(&page.items)]) },
+          H.nav().class("pager").label("Páginas").holding([match page.next {
+                case Some(cursor) => H.a().class("button").rel("next").href(Filters.address(path, &chosen, cursor)).says("Ver más")
+                case None => H.nothing()
+              }]),
+          if page.items.isEmpty() { H.nothing() } else { Sharing.buttons(named + ". Consulte la lista:", siteUrl + view) }
+        ])
+    ])
+}
+
+/// One organization and everything it appears in.
+export fn render(siteUrl: Str, profile: &Registry.Profile) -> Html.Html {
+  let card = profile.card
+  let lede = card.name + " en el registro: " + Tiles.summary(&card) + "."
+  let own = |record: Str| profile.cases.filter(|found: Case.Card| found.record == record)
+  let block = |title: Str, cards: Array[Case.Card]| if cards.isEmpty() { H.nothing() } else { Parts.section(title, [Rows.list(&cards)]) }
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta(card.name, lede, Links.organization(card.slug)), about: card.slug, structured: [Seo.trail(siteUrl, &[Routes.Link{path: Routes.ORGANIZATIONS, label: "Organizaciones"}, Routes.Link{path: Links.organization(card.slug), label: card.name}])]}, [
+      Parts.banner("profile", [
+          Parts.logo(card.name, &card.logo, "huge"),
+          H.div().holding([
+              H.p().class("crumbs").holding([H.a().href(Routes.ORGANIZATIONS + "?sector=" + card.sectorSlug).says(card.sector)]),
+              H.h1().says(card.name),
+              match profile.legalName {
+                case Some(name) => H.p().class("muted").says(name)
+                case None => H.nothing()
+              },
+              H.p().class("buttons").holding([
+                  CaseDetail.follow(card.slug, card.name),
+                  H.a().class("button button-small button-quiet").href(Links.feedOf(card.slug)).at("aria-label", "RSS de " + card.name).holding([Icons.sized("feed", 16), H.span().says("RSS")]),
+                  match profile.website {
+                    case Some(address) => Parts.external(address, "Página oficial")
+                    case None => H.nothing()
+                  }
+                ])
+            ])
+        ]),
+      H.dl().class("figures").holding([
+          Parts.figure(show(card.breaches), if card.breaches == 1 { "brecha" } else { "brechas" }),
+          match profile.people {
+            case Some(count) => Parts.figure(Numbers.grouped(count), "personas afectadas en las brechas con cifra publicada")
+            case None => if card.breaches == 0 { H.nothing() } else { Parts.figure("Sin cifra", "de personas afectadas") }
+          },
+          if card.incidents == 0 { H.nothing() } else { Parts.figure(show(card.incidents), if card.incidents == 1 { "incidente sin exposición demostrada" } else { "incidentes sin exposición demostrada" }) },
+          if card.provided + card.affected == 0 { H.nothing() } else { Parts.figure(show(card.provided + card.affected), if card.provided + card.affected == 1 { "caso de otra organización" } else { "casos de otras organizaciones" }) }
+        ]),
+      block("Brechas", own(Case.BREACH)),
+      onward(&own(Case.BREACH)),
+      block("Incidentes", own(Case.INCIDENT)),
+      block("También figura en", profile.related),
+      if profile.sanctions.isEmpty() { H.nothing() } else { Parts.section("Sanciones y acuerdos", [CaseDetail.penaltyList(&profile.sanctions)]) },
+      Sharing.buttons(lede, siteUrl + Links.organization(card.slug)),
+      match profile.logoLicense {
+        case Some(license) => H.p().class("muted small").says("Logotipo: " + license + ".")
+        case None => H.nothing()
+      }
+    ])
+}
+
+/// What someone whose data an organization held can do next.
+fn onward(breaches: &Array[Case.Card]) -> H.Node {
+  var data: Array[Case.DataType] = []
+  for card in *breaches { data = data.concat(card.data) }
+  if data.isEmpty() { return H.nothing() }
+  Parts.section("Si esta organización tenía sus datos", [
+      Parts.text("Los pasos del plan corresponden a los datos expuestos en sus brechas."),
+      H.p().class("buttons block-end").holding([
+          H.a().class("button").href(Links.plan("", &CaseDetail.guidesOf(&data))).says("Crear mi plan de protección"),
+          H.a().class("button button-quiet").href(Routes.READER).says("Entender una carta que recibí")
+        ])
+    ])
+}
+
+/// The page of followed organizations; the script fills it from this browser's own list.
+export fn following(siteUrl: Str) -> Html.Html {
+  let lede = "Siga a su banco, su hospital o su seguro médico. Si se publica un caso nuevo, la campana se lo indicará cuando vuelva al sitio."
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta("Mis organizaciones", lede, Routes.FOLLOWING), indexable: false}, [
+      Parts.intro("Mis organizaciones", lede),
+      H.div().id("siguiendo").data("source", Routes.FOLLOWED).holding([Parts.empty("No sigue a ninguna organización", "Abra la página de una organización y seleccione «Seguir».")]),
+      H.p().class("buttons").holding([H.a().class("button").href(Routes.ORGANIZATIONS).says("Buscar organizaciones")]),
+      H.section().class("block").id("avisos").data("worker", Routes.WORKER).flag("hidden").holding([
+          H.h2().says("Avisos en este dispositivo"),
+          Parts.text("El navegador puede revisar el registro por su cuenta, alrededor de una vez al día, y avisarle si hay un caso nuevo. No requiere correo ni cuenta, y el sitio no sabe a quién sigue."),
+          H.p().class("buttons block-end").holding([H.button().kind("button").class("button button-quiet").holding([Icons.sized("bell", 18), H.span().says("Activar avisos")])]),
+          H.p().class("alerts-state").at("role", "status")
+        ]),
+      H.p().class("note").says("La lista se guarda únicamente en este navegador. El sitio no crea cuentas, no envía correos ni registra a quién sigue. Si borra los datos del navegador, la lista se pierde.")
+    ])
+}

@@ -1,0 +1,95 @@
+/** @View.Pages.Deadlines.Page — how soon a breach must be told, and the date it falls on */
+module View.Pages.Deadlines
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Deadline as Deadline
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import View.Components.Parts as Parts
+import View.Layout as Layout
+import View.Seo as Seo
+
+/// The first day the reckoning takes.
+const EARLIEST: Str = "2006-01-01"
+
+/// The deadlines, with the dates of one case when it is asked for.
+export fn render(siteUrl: Str, asked: &Deadline.Asked, today: Dates.Day) -> Html.Html {
+  let lede = "Calcule la fecha límite que tiene una organización para notificar una brecha y a quién debe informar."
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta("Plazos de notificación de una brecha", lede, Routes.DEADLINES), indexable: asked.day.isEmpty()}, [
+      Parts.intro("Plazos de notificación", lede),
+      form(asked, &today),
+      if asked.day.isEmpty() { H.nothing() } else { reckoned(asked, &today) },
+      Parts.section("Todos los plazos", [table()]),
+      H.div().class("prose").holding([
+          Parts.section("Consecuencias de no notificar", [Parts.text("En Puerto Rico, la Ley 111-2005 permite a DACO imponer multas de $500 a $5,000 por cada violación. Las personas afectadas pueden, además, reclamar daños ante los tribunales."), H.p().holding([Parts.onward(Routes.ABROAD, "Si vive en Florida")])]),
+          Parts.section("Si no recibió una notificación", [Parts.text("Comuníquese primero por escrito con la organización y conserve la respuesta. Si no responde, puede presentar una querella ante el Departamento de Asuntos del Consumidor (DACO). Si se trata de un hospital o un seguro médico, también puede acudir a la Oficina de Derechos Civiles federal."), H.p().holding([Parts.external("https://www.daco.pr.gov/consumidores", "Visitar DACO"), H.words(" "), H.a().href("tel:+1" + App.CONSUMER_PHONE.replace("-", "")).says("DACO, " + App.CONSUMER_PHONE), H.words(" "), Parts.external("https://www.hhs.gov/ocr/complaints/index.html", "Visitar la oficina federal")])]),
+          H.p().class("note").says("Esta es información general y no constituye asesoramiento legal. Los plazos con enlace se verificaron con el texto de la norma; los demás provienen de un resumen del bufete MZLS. En caso de discrepancia, prevalece el texto de la ley.")
+        ])
+    ])
+}
+
+/// What must be known to reckon a date. It works without scripts.
+fn form(asked: &Deadline.Asked, today: &Dates.Day) -> H.Node {
+  let choosing = |chosen: Str, bodies: Array[Deadline.Body]| bodies.map(|body: Deadline.Body| {
+      let made = H.tag("option").value(body.slug).says(body.name)
+      if body.slug == chosen { made.flag("selected") } else { made }
+    })
+  H.form().class("form reckon").action(Routes.DEADLINES).method("get").holding([
+      H.div().class("field").holding([H.tag("label").at("for", "entidad").says("Tipo de organización"), H.tag("select").id("entidad").name("entidad").holding(choosing(asked.body, Deadline.BODIES))]),
+      H.div().class("field").holding([H.tag("label").at("for", "residencia").says("Residencia de la persona"), H.tag("select").id("residencia").name("residencia").holding(choosing(asked.home, Deadline.HOMES))]),
+      H.div().class("field").holding([H.tag("label").at("for", "desde").says("Fecha en que detectó la brecha"), H.input().kind("date").id("desde").name("desde").value(if Dates.real(asked.day) == None { "" } else { asked.day }).at("min", EARLIEST).at("max", Dates.written(today)).required()]),
+      H.button().submit().class("button").says("Calcular")
+    ])
+}
+
+/// The dates of one case, or why they cannot be reckoned.
+fn reckoned(asked: &Deadline.Asked, today: &Dates.Day) -> H.Node {
+  match Dates.real(asked.day) {
+    case Some(from) => {
+      if Dates.count(&from) > Dates.count(today) || asked.day < EARLIEST { return refused() }
+      Parts.section("Si detectó la brecha el " + Dates.long(asked.day), [
+          H.ul().class("dues").holding(Deadline.dues(asked.body, asked.home, &from).map(|due: Deadline.Due| H.li().holding([
+                  H.h3().says(("Notificar a " + lowered(due.rule.whom)).replace(" a el ", " al ")),
+                  H.p().says(due.rule.since),
+                  H.p().holding([if due.rule.text.isEmpty() { H.words(due.rule.rule) } else { Parts.external(due.rule.text, due.rule.rule) }]),
+                  falling(&due, today)
+                ]))),
+          H.p().class("note").says("Las fechas suponen que cada plazo comenzó el día indicado. El plazo legal puede comenzar en otro momento, por ejemplo, cuando la organización confirma el alcance.")
+        ])
+    }
+    case None => refused()
+  }
+}
+
+/// A day that cannot be reckoned from.
+fn refused() -> H.Node { H.p().class("alert").role("alert").says("Indique una fecha válida, entre el " + Dates.long(EARLIEST) + " y hoy.") }
+
+/// The day a duty falls on and how far it is from today.
+fn falling(due: &Deadline.Due, today: &Dates.Day) -> H.Node {
+  match due.day {
+    case None => H.p().class("due").holding([H.strong().says("Lo antes posible")])
+    case Some(day) => {
+      let left = Dates.count(&day) - Dates.count(today)
+      let said = if left == 0 { "Vence hoy" } else if left > 0 { "Quedan " + Numbers.counted(left, "día", "días") } else { "Venció hace " + Numbers.counted(0 - left, "día", "días") }
+      H.p().class(if left < 0 { "due is-past" } else { "due" }).holding([H.strong().says(Dates.long(Dates.written(&day))), H.words(if left == 1 { "Queda 1 día" } else { said })])
+    }
+  }
+}
+
+/// A receiver after «a»: only names keep their capital letter.
+fn lowered(whom: Str) -> Str {
+  if whom.startsWith("Las ") || whom.startsWith("La ") || whom.startsWith("El ") || whom.startsWith("Su ") { whom.take(1).toLower() + whom.slice(1, whom.length()) } else { whom }
+}
+
+/// Every deadline.
+fn table() -> H.Node {
+  let row = |item: Deadline.Rule| H.tr().holding([H.th().at("scope", "row").says(item.who), H.td().data("label", "Notifica a").says(item.whom), H.td().data("label", "Plazo").holding([H.strong().says(item.limit)]), H.td().data("label", "Norma").holding([if item.text.isEmpty() { H.words(item.rule) } else { Parts.external(item.text, item.rule) }])])
+  H.div().class("table-wrap").holding([H.table().class("table").holding([
+          H.thead().holding([H.tr().holding(["Entidad", "Notifica a", "Plazo", "Norma"].map(|name: Str| H.th().at("scope", "col").says(name)))]),
+          H.tbody().holding(Deadline.RULES.map(row))
+        ])])
+}
