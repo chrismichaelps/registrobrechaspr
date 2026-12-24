@@ -1,0 +1,118 @@
+/** @View.Seo.Discovery — head tags and structured data */
+module View.Seo
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Json as Json
+import Std.Option as Option
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Case as Case
+import View.Links as Links
+
+/** @View.Seo.Meta — what a page says about itself to search engines and link previews, and the organization it is about */
+export type Meta = { title: Str, description: Str, path: Str, indexable: Bool, structured: Array[Json.Json], about: Str }
+
+/// A page's metadata without structured data.
+export fn meta(title: Str, description: Str, path: Str) -> Meta { Meta{title: title, description: description, path: path, indexable: true, structured: [], about: ""} }
+
+/** @View.Seo.Preview — the picture a shared link shows, and what it says to someone who cannot see it */
+type Preview = { file: Str, alt: Str }
+
+/// The picture of each part of the site.
+fn preview(path: Str) -> Preview {
+  let under = |prefixes: Array[Str]| !prefixes.filter(|prefix: Str| path.startsWith(prefix)).isEmpty()
+  if under([Routes.BREACH_PREFIX, Routes.INCIDENT_PREFIX, Routes.ORGANIZATION_PREFIX]) { Preview{file: "social-caso.jpg", alt: "Brechas Puerto Rico: consulte si sus datos fueron expuestos"} } else if under([Routes.GUIDES, Routes.READER, Routes.ABROAD, Routes.PLAN, Routes.DEADLINES]) { Preview{file: "social-guias.jpg", alt: "Brechas Puerto Rico: medidas de protección"} } else if under([Routes.STATISTICS, Routes.COUNTRY, Routes.DATA, Routes.SOURCES, Routes.RESEARCH, Routes.EMBEDS]) { Preview{file: "social-datos.jpg", alt: "Brechas Puerto Rico: cifras y fuentes"} } else if under([Routes.ASK]) { Preview{file: "social-pregunta.jpg", alt: "Brechas Puerto Rico: consulte el registro"} } else { Preview{file: "social.jpg", alt: "Brechas Puerto Rico: ¿quién perdió tus datos?"} }
+}
+
+/// The head tags of a page.
+export fn head(siteUrl: Str, page: &Meta) -> Array[H.Node] {
+  let canonical = siteUrl + page.path
+  let title = if page.path == Routes.HOME { App.SITE_NAME + " · " + page.title } else { page.title + " · " + App.SITE_NAME }
+  let picture = preview(page.path)
+  let isRecord = !([Routes.BREACH_PREFIX, Routes.INCIDENT_PREFIX].filter(|prefix: Str| page.path.startsWith(prefix)).isEmpty())
+  [
+    H.tag("title").says(title),
+    H.meta().name("description").at("content", page.description),
+    H.meta().name("robots").at("content", if page.indexable { "index,follow,max-image-preview:large" } else { "noindex,follow" }),
+    H.link().rel("canonical").href(canonical),
+    feed(page),
+    property("og:type", if isRecord { "article" } else { "website" }),
+    property("og:site_name", App.SITE_NAME),
+    property("og:locale", "es_PR"),
+    property("og:title", page.title),
+    property("og:description", page.description),
+    property("og:url", canonical),
+    property("og:image", siteUrl + "/assets/brand/" + picture.file + "?v=" + App.ASSET_VERSION),
+    property("og:image:type", "image/jpeg"),
+    property("og:image:width", "1200"),
+    property("og:image:height", "630"),
+    property("og:image:alt", picture.alt),
+    H.meta().name("twitter:card").at("content", "summary_large_image")
+  ].concat(alternates(siteUrl, page)).concat(page.structured.map(|document: Json.Json| H.script().kind("application/ld+json").raw(Json.encode(&document).replace("<", "\\u003c"))))
+}
+
+/// The same page in each language, for search engines. A page kept out of the index names none.
+fn alternates(siteUrl: Str, page: &Meta) -> Array[H.Node] {
+  match Links.counterpart(page.path) {
+    case Some(other) if page.indexable && !page.path.contains("?") => {
+      let link = |language: Str, path: Str| H.link().rel("alternate").at("hreflang", language).href(siteUrl + path)
+      [link("es", page.path), link("en", other), link("x-default", page.path)]
+    }
+    case _ => []
+  }
+}
+
+/// The news feed of the organization a page is about, for the programs that look for one.
+fn feed(page: &Meta) -> H.Node {
+  if page.about.isEmpty() || page.path != Links.organization(page.about) { return H.nothing() }
+  H.link().rel("alternate").kind("application/rss+xml").title("Casos de " + page.title).href(Links.feedOf(page.about))
+}
+
+/// An Open Graph property.
+fn property(name: Str, value: Str) -> H.Node { H.meta().at("property", name).at("content", value) }
+
+/// Who runs the registry, as search engines name it.
+fn publisher(siteUrl: Str) -> Json.Json {
+  Json.object(&[("@type", Json.Text("Organization")), ("name", Json.Text(App.SITE_NAME)), ("url", Json.Text(siteUrl + Routes.HOME)), ("logo", Json.Text(siteUrl + "/assets/brand/icon-512.png?v=" + App.ASSET_VERSION))])
+}
+
+/// The site, for the home page.
+export fn website(siteUrl: Str) -> Json.Json {
+  Json.object(&[
+      ("@context", Json.Text("https://schema.org")), ("@type", Json.Text("WebSite")), ("name", Json.Text(App.SITE_NAME)), ("alternateName", Json.Text("Brechas PR")),
+      ("url", Json.Text(siteUrl + Routes.HOME)), ("inLanguage", Json.Text("es-PR")), ("publisher", publisher(siteUrl))
+    ])
+}
+
+/// Where a page sits in the site, from the first level down to the page itself.
+export fn trail(siteUrl: Str, steps: &Array[Routes.Link]) -> Json.Json {
+  var items: Array[Json.Json] = []
+  for step in *steps {
+    items = items.push(Json.object(&[("@type", Json.Text("ListItem")), ("position", Json.Number(items.length() + 1)), ("name", Json.Text(step.label)), ("item", Json.Text(siteUrl + step.path))]))
+  }
+  Json.object(&[("@context", Json.Text("https://schema.org")), ("@type", Json.Text("BreadcrumbList")), ("itemListElement", Json.list(&items))])
+}
+
+/// The open dataset, for the data page.
+export fn dataset(siteUrl: Str) -> Json.Json {
+  let file = |path: Str, format: Str| Json.object(&[("@type", Json.Text("DataDownload")), ("encodingFormat", Json.Text(format)), ("contentUrl", Json.Text(siteUrl + path))])
+  Json.object(&[
+      ("@context", Json.Text("https://schema.org")), ("@type", Json.Text("Dataset")), ("name", Json.Text(App.SITE_NAME)),
+      ("description", Json.Text(App.DESCRIPTION)), ("url", Json.Text(siteUrl + Routes.DATA)), ("spatialCoverage", Json.Text("Puerto Rico")),
+      ("creator", publisher(siteUrl)), ("isAccessibleForFree", Json.Boolean(true)), ("keywords", Json.list(&["brechas de datos", "seguridad", "Puerto Rico"].map(|word: Str| Json.Text(word)))),
+      ("inLanguage", Json.Text("es-PR")), ("distribution", Json.list(&[file(Routes.DATA_JSON, "application/json"), file(Routes.DATA_CSV, "text/csv"), file(Routes.COUNTRY_CSV, "text/csv")]))
+    ])
+}
+
+/// A case as an article about an organization.
+export fn article(siteUrl: Str, detail: &Case.Detail) -> Json.Json {
+  let card = detail.card
+  Json.object(&[
+      ("@context", Json.Text("https://schema.org")), ("@type", Json.Text("Article")), ("headline", Json.Text(card.title)),
+      ("description", Json.Text(card.summary)), ("url", Json.Text(siteUrl + Links.caseOf(&card))), ("inLanguage", Json.Text("es-PR")),
+      ("dateModified", Json.Text(detail.reviewedOn)), ("image", Json.Text(siteUrl + "/assets/brand/social-caso.jpg?v=" + App.ASSET_VERSION)), ("author", publisher(siteUrl)), ("publisher", publisher(siteUrl)),
+      ("about", Json.object(&[("@type", Json.Text("Organization")), ("name", Json.Text(card.organization)), ("url", Json.Text(Option.unwrapOr(detail.website, siteUrl + Links.organization(card.organizationSlug))))])),
+      ("citation", Json.list(&detail.sources.map(|source: Case.Source| Json.Text(source.url))))
+    ])
+}

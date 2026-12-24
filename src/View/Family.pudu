@@ -1,0 +1,47 @@
+/** @View.Family.Factory — the steps of a guide made to fit whom they are for */
+module View.Family
+
+import Std.Option as Option
+import View.Guidance as Guidance
+
+/** @View.Family.Person — someone a plan may be for */
+export type Person = { slug: Str, name: Str, title: Str }
+
+/// The slug of a minor and of an older adult.
+const MINOR: Str = "menor"
+const ELDER: Str = "mayor"
+
+/// Whom a plan may be for, oneself first.
+export const PEOPLE: Array[Person] = [
+  Person{slug: "yo", name: "Para mí", title: "Mi plan de protección"},
+  Person{slug: MINOR, name: "Para un menor", title: "Plan de protección para un menor"},
+  Person{slug: ELDER, name: "Para una persona mayor", title: "Plan de protección para una persona mayor"}
+]
+
+/// The person a text names, or oneself.
+export fn find(slug: Str) -> Person { Option.unwrapOr(Option.fromArray(&PEOPLE.filter(|person: Person| person.slug == slug)), PEOPLE[0]) }
+
+/// Official pages these steps rest on.
+const CHILDREN: Str = "https://consumer.ftc.gov/articles/how-protect-your-child-identity-theft"
+const MEDICARE: Str = "https://www.medicare.gov/basics/reporting-medicare-fraud-and-abuse"
+
+/// What protects the identity of a minor, who should have no credit yet.
+const OF_MINOR: Array[Guidance.Step] = [
+  Guidance.Step{pace: Guidance.Today, heading: "Congele el crédito del menor", body: "Si tiene menos de 16 años, lo solicita su padre, madre o tutor en cada una de las tres agencias, sin costo. A los 16 o 17 años puede solicitarlo el propio menor.", link: CHILDREN, linkName: "Cómo hacerlo (FTC, en inglés)", phone: ""},
+  Guidance.Step{pace: Guidance.Today, heading: "Pregunte si existe un informe de crédito a su nombre", body: "Por lo general, un menor no debe tener uno. Pida a cada agencia una búsqueda manual con su número de Seguro Social. Si aparece un informe, alguien pudo haber usado su identidad.", link: "", linkName: "", phone: ""},
+  Guidance.Step{pace: Guidance.Always, heading: "Atienda las señales de alerta", body: "Por ejemplo, el cobro de una cuenta que nadie abrió, una carta del IRS a nombre del menor o el rechazo de un beneficio porque su número ya está en uso.", link: "", linkName: "", phone: ""},
+  Guidance.Step{pace: Guidance.Misused, heading: "Si ya utilizaron su identidad, repórtelo", body: "Pida a las empresas que cierren las cuentas falsas, solicite a las tres agencias que las eliminen y presente un informe ante la Comisión Federal de Comercio.", link: "https://www.robodeidentidad.gov", linkName: "Denunciar en RobodeIdentidad.gov", phone: ""}
+]
+
+/// What helps an older adult whatever was exposed.
+const OF_ELDER: Array[Guidance.Step] = [
+  Guidance.Step{pace: Guidance.Today, heading: "Haga los trámites junto a esa persona", body: "Cada agencia verifica la identidad de la persona titular, por lo que conviene que esté presente. Si usted actúa con un poder o una tutela, pregunte antes qué documentos exigen.", link: "", linkName: "", phone: ""},
+  Guidance.Step{pace: Guidance.Today, heading: "Acuerden qué hacer ante una llamada urgente", body: "Colgar, no pagar ni compartir códigos, y llamar a un familiar o al número oficial. Deje ese número escrito junto al teléfono.", link: "", linkName: "", phone: ""},
+  Guidance.Step{pace: Guidance.Always, heading: "Compare sus citas con los resúmenes de Medicare", body: "Verifique que las fechas y los servicios coincidan con los que recibió. Si algo no corresponde, llame a Medicare.", link: MEDICARE, linkName: "Cómo revisarlos (en inglés)", phone: "800-633-4227"}
+]
+
+/// The steps of a guide for a person.
+export fn steps(guide: &Guidance.Guide, person: &Person) -> Array[Guidance.Step] { if person.slug == MINOR && guide.slug == "seguro-social" { OF_MINOR } else { guide.steps } }
+
+/// The steps a person needs whatever was exposed.
+export fn own(person: &Person) -> Array[Guidance.Step] { if person.slug == ELDER { OF_ELDER } else { [] } }

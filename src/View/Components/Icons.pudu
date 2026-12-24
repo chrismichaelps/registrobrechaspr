@@ -1,0 +1,55 @@
+/** @View.Components.Icons.Set — line icons drawn on a 24-pixel grid */
+module View.Components.Icons
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Option as Option
+
+/// Path data of every icon by name.
+const PATHS: Map[Str, Array[Str]] = mapOf([
+    ("chat", ["M4 5h16v11H11l-5 4v-4H4z", "M8 9h8", "M8 12h5"]),
+    ("send", ["M12 19V5", "m6 11 6-6 6 6"]),
+    ("new", ["M12 5v14", "M5 12h14"]),
+    ("search", ["M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0", "m20 20-4-4"]),
+    ("arrow", ["M5 12h14", "m13 6 6 6-6 6"]),
+    ("chevron", ["m9 6 6 6-6 6"]),
+    ("out", ["M8 16 17 7", "M9 7h8v8"]),
+    ("menu", ["M4 7h16", "M4 12h16", "M4 17h16"]),
+    ("bell", ["M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9Z", "M10 20h4"]),
+    ("download", ["M12 4v11", "m7 11 5 5 5-5", "M5 20h14"]),
+    ("copy", ["M9 9h11v11H9z", "M5 15H4V4h11v1"]),
+    ("check", ["m5 12.5 4.5 4.5L19 7"]),
+    ("file", ["M6 3h8l4 4v14H6z", "M14 3v4h4", "M9 12h6", "M9 16h6"]),
+    ("archive", ["M3 5h18v4H3z", "M5 9v11h14V9", "M10 13h4"]),
+    ("share", ["M12 15V4", "m8 8 4-4 4 4", "M6 12H5v8h14v-8h-1"]),
+    ("phone", ["M6 3h4l1.5 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2Z"]),
+    ("close", ["m6 6 12 12", "m18 6-12 12"]),
+    ("feed", ["M5 19h.01", "M5 12a7 7 0 0 1 7 7", "M5 5a14 14 0 0 1 14 14"]),
+    ("user", ["M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M4.5 20a7.5 7.5 0 0 1 15 0"]),
+    ("mail", ["M3 6h18v12H3z", "m3.5 7 8.5 6.5L20.5 7"]),
+    ("calendar", ["M4 6h16v14H4z", "M4 10h16", "M8 3v4", "M16 3v4"]),
+    ("id", ["M3 5h18v14H3z", "M6.5 11a2 2 0 1 0 4 0a2 2 0 1 0 -4 0", "M6 16h5", "M14 10h4", "M14 14h4"]),
+    ("card", ["M3 6h18v12H3z", "M3 10h18", "M7 15h3"]),
+    ("bank", ["M3 9.5 12 4l9 5.5", "M4 20h16", "M6 10v7", "M10 10v7", "M14 10v7", "M18 10v7"]),
+    ("key", ["M4 15a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "m11 12 8-8", "m16 7 3 3"]),
+    ("health", ["M3 12h4l2.5-6 4 12 2.5-6h5"]),
+    ("sound", ["M4 9.5v5h3.5L12 19V5L7.5 9.5z", "M15.5 9a4.5 4.5 0 0 1 0 6", "M18 6.5a8 8 0 0 1 0 11"]),
+    ("access", ["M10.2 4.6a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0", "M4 8.500l8 1.500 8-1.500", "M12 10v4.500", "m8 21 4-6.500 4 6.500"]),
+    ("eye", ["M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z", "M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"]),
+    ("book", ["M12 6.500C10 5 7 4.500 3.500 4.500v14c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500Z", "M12 6.500v14"]),
+    ("focus", ["M4 8V4h4", "M16 4h4v4", "M20 16v4h-4", "M8 20H4v-4", "M8 12h8"]),
+    ("reset", ["M4.500 12a7.500 7.500 0 1 0 2.300-5.400", "M4.500 4.500v4.500h4.500"]),
+    ("still", ["M3.500 12a8.500 8.500 0 1 0 17 0a8.500 8.500 0 1 0 -17 0", "M10 9v6", "M14 9v6"]),
+    ("hand", ["M9 12V5a1.500 1.500 0 0 1 3 0v6", "M12 11V9.500a1.500 1.500 0 0 1 3 0V12", "M15 12v-1a1.500 1.500 0 0 1 3 0v4c0 3.500-2 6-5.500 6-3 0-4.500-1.500-6-4l-2-3.500a1.400 1.400 0 0 1 2.400-1.400L9 14.500"]),
+    ("shield", ["M12 3 5 6v5c0 5 3 8.5 7 10 4-1.5 7-5 7-10V6z"]),
+  ])
+
+/// An icon at a pixel size, hidden from assistive technology: the text beside it says the same.
+export fn sized(name: Str, size: Int) -> H.Node {
+  let paths = Option.unwrapOr(PATHS.get(name), [])
+  H.tag("svg").class("icon").at("viewBox", "0 0 24 24").at("width", show(size)).at("height", show(size)).at("aria-hidden", "true").at("focusable", "false")
+    .holding(paths.map(|data: Str| H.tag("path").at("d", data)))
+}
+
+/// Whether the set has an icon of this name.
+export fn has(name: Str) -> Bool { PATHS.containsKey(name) }

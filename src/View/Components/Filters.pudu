@@ -1,0 +1,119 @@
+/** @View.Components.Filters.Bar — search and filters as a plain form */
+module View.Components.Filters
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Constants.Limits as Limits
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Filters as Filters
+import Utils.Callback as Callback
+import Utils.Numbers as Numbers
+import Utils.Query as Query
+import View.Components.Icons as Icons
+
+/** @View.Components.Filters.Naming — how a parameter of the address is said to a person */
+export type Naming = Callback.Mapper[Query.Param, Str]
+
+/// The search field; the script focuses it with the slash key and offers organizations as you type.
+export fn search(value: Str, hint: Str) -> H.Node { boxed(field("buscar", value, hint).data("suggest", Routes.SUGGEST)) }
+
+/// The same field without offers, for a list the registry's organizations are not part of.
+export fn plain(value: Str, hint: Str) -> H.Node { boxed(field("buscar", value, hint)) }
+
+/// A second search on a page that already has one.
+export fn apart(hint: Str) -> H.Node { boxed(field("buscar-estados", "", hint)) }
+
+/// Where a search is typed.
+fn field(id: Str, value: Str, hint: Str) -> H.Node {
+  H.input().kind("search").name("q").id(id).value(value).placeholder(hint).label(hint).at("maxlength", show(Limits.QUERY_MAX)).at("autocomplete", "off")
+}
+
+/// A field with its icon and its key.
+fn boxed(entry: H.Node) -> H.Node { H.div().class("search").holding([Icons.sized("search", 20), entry, H.tag("kbd").at("aria-hidden", "true").says("/")]) }
+
+/// One filter as a menu of its values with their counts.
+export fn menu(name: Str, title: Str, chosen: Str, choices: &Array[Case.Choice]) -> H.Node {
+  let any = H.tag("option").value("").says(title)
+  let options = choices.map(|choice: Case.Choice| {
+      let option = H.tag("option").value(choice.slug).says((if name == "riesgo" { Case.riskName(riskOf(choice.slug)) } else { choice.name }) + " (" + show(choice.cases) + ")")
+      if choice.slug == chosen { option.flag("selected") } else { option }
+    })
+  H.tag("select").name(name).label(title).class(if chosen.isEmpty() { "" } else { "is-on" }).data("submits", "1").holding([any].concat(options))
+}
+
+/// The level a risk filter names.
+fn riskOf(slug: Str) -> Int {
+  match slug.toInt() {
+    case Some(level) => level
+    case None => 0
+  }
+}
+
+/// The checkbox for organizations with more than one breach.
+export fn repeated(chosen: Bool) -> H.Node {
+  let box = H.input().kind("checkbox").name("mas").value("1").data("submits", "1")
+  H.tag("label").class("check").holding([if chosen { box.checked() } else { box }, H.span().says("Más de una brecha")])
+}
+
+/// The filter bar of a listing of cases.
+export fn cases(action: Str, asked: &Filters.Cases, choices: &Case.Choices) -> H.Node {
+  let breach = asked.record == Case.BREACH
+  H.form().class("filters").action(action).method("get").role("search").holding([
+      search(asked.query, "Buscar una organización, un dato o una causa"),
+      H.div().class("filter-row").holding([
+          menu("ano", "Año", asked.year, &choices.years),
+          if breach { menu("riesgo", "Riesgo", asked.risk, &choices.risks) } else { H.nothing() },
+          menu("sector", "Sector", asked.sector, &choices.sectors),
+          menu("causa", "Causa", asked.cause, &choices.causes),
+          if breach { repeated(asked.repeated) } else { H.nothing() },
+          H.button().submit().class("button button-small filter-submit").says("Aplicar")
+        ])
+    ])
+}
+
+/// How many records a listing holds; counts stop at a thousand.
+export fn total(count: Int, one: Str, many: Str) -> Str { if count >= 1000 { "Más de 1,000 " + many } else { Numbers.counted(count, one, many) } }
+
+/// The name of a filter value, or the value itself when no record holds it.
+fn nameIn(choices: &Array[Case.Choice], slug: Str) -> Str {
+  for choice in *choices { if choice.slug == slug { return choice.name } }
+  slug
+}
+
+/// How the filters of a listing of cases are said.
+export fn caseNaming(choices: &Case.Choices) -> Naming {
+  let held = *choices
+  |param: Query.Param| match param.name {
+    case "q" => "«" + param.value + "»"
+    case "riesgo" => "Riesgo " + Case.riskName(riskOf(param.value)).toLower()
+    case "sector" => nameIn(&held.sectors, param.value)
+    case "causa" => nameIn(&held.causes, param.value)
+    case "mas" => "Más de una brecha"
+    case _ => param.value
+  }
+}
+
+/// How the filters of the directory are said.
+export fn directoryNaming(sectors: &Array[Case.Choice]) -> Naming {
+  let held = *sectors
+  |param: Query.Param| match param.name {
+    case "q" => "«" + param.value + "»"
+    case "sector" => nameIn(&held, param.value)
+    case _ => "Más de una brecha"
+  }
+}
+
+/// A title that says what the page is narrowed to, so a shared link explains itself.
+export fn titled(title: Str, chosen: &Array[Query.Param], naming: Naming) -> Str { if chosen.isEmpty() { title } else { title + ": " + chosen.map(naming).join(", ") } }
+
+/// The filters in use, each a link to the page without it.
+export fn applied(path: Str, chosen: &Array[Query.Param], naming: Naming) -> H.Node {
+  if chosen.isEmpty() { return H.nothing() }
+  let chips = chosen.map(|param: Query.Param| {
+      let name = naming(param)
+      H.li().holding([H.a().class("chip").href(Filters.address(path, &Query.without(chosen, param.name), "")).holding([H.span().class("sr").says("Quitar "), H.words(name), Icons.sized("close", 14)])])
+    })
+  let all = H.li().holding([H.a().class("clear").href(path).says("Quitar filtros")])
+  H.ul().class("applied").label("Filtros en uso").holding(if chips.length() > 1 { chips.push(all) } else { chips })
+}

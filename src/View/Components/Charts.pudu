@@ -1,0 +1,178 @@
+/** @View.Components.Charts.Drawn — charts drawn on the server with real text, so they fit any screen and are read aloud as lists */
+module View.Components.Charts
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Math.Float as Float
+import Std.Option as Option
+import Domain.Case as Case
+import Utils.Callback as Callback
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import View.Links as Links
+
+/** @View.Components.Charts.Bar — one bar: its name, value, where it leads, and the tone it is painted in */
+export type Bar = { label: Str, amount: Int, address: Str, tone: Str }
+
+/** @View.Components.Charts.Heading — the title of a chart and what must be known to read it */
+export type Heading = { title: Str, note: Str }
+
+/** @View.Components.Charts.Headline — a figure told large: its value, what it counts, and what it compares with */
+export type Headline = { value: Str, label: Str, strong: Str, rest: Str }
+
+/// The tone of a bar that stands out, and of one that stays behind.
+export const STRONG: Str = "strong"
+export const QUIET: Str = "quiet"
+
+/// Horizontal lines a scale has at most.
+const LINES: Int = 4
+
+/// The figures of a page in one row; the first is the news.
+export fn headlines(items: Array[Headline]) -> H.Node {
+  H.dl().class("headlines").holding(items.map(|item: Headline| H.div().class("headline").holding([
+          H.dd().class("headline-value").says(item.value),
+          H.dt().holding([H.span().class("headline-label").says(item.label), H.span().class("headline-more").holding([H.strong().says(item.strong), H.words(" " + item.rest)])])
+        ])))
+}
+
+/// A part of a whole as a length of the drawing, to a tenth.
+fn length(part: Int, whole: Int) -> Str {
+  let tenths = if whole <= 0 { 0 } else { part * 1000 / whole }
+  show(tenths / 10) + "." + show(tenths % 10) + "%"
+}
+
+/// The title of a chart with its note.
+fn heading(about: &Heading) -> H.Node { H.tag("figcaption").holding([H.strong().says(about.title), if about.note.isEmpty() { H.nothing() } else { H.span().says(about.note) }]) }
+
+/// The highest value, at least one.
+fn highest(bars: &Array[Bar]) -> Int {
+  var most = 1
+  for bar in *bars { if bar.amount > most { most = bar.amount } }
+  most
+}
+
+/// The distance between the lines of a scale: one, two, or five times a power of ten.
+fn spacing(most: Int) -> Int {
+  var step = 1
+  var turn = 0
+  while most / step > LINES {
+    step = if turn % 3 == 1 { step / 2 * 5 } else { step * 2 }
+    turn = turn + 1
+  }
+  step
+}
+
+/// The lines of a scale with their values, behind the marks.
+fn scale(marks: &Array[(Str, Str)]) -> H.Node {
+  var lines: Array[H.Node] = []
+  for (at, name) in *marks {
+    lines = lines.concat([
+        H.tag("line").at("x1", "0").at("x2", "100%").at("y1", at).at("y2", at),
+        H.tag("text").at("x", "0").at("y", at).at("dy", "-6").says(name)
+      ])
+  }
+  H.tag("svg").class("plot-scale").at("aria-hidden", "true").holding(lines)
+}
+
+/// Columns over time. Under each one stand its name and its value, and the highest carries it on top. They lead
+/// nowhere: on a phone each is narrower than a finger.
+export fn columns(about: &Heading, one: Str, many: Str, bars: &Array[Bar]) -> H.Node {
+  let most = highest(bars)
+  let step = spacing(most)
+  var marks: Array[(Str, Str)] = []
+  for turn in 1..(most / step + 1) { marks = marks.push((length(most - step * turn, most), Numbers.short(step * turn))) }
+  let column = |bar: Bar| {
+    let top = length(most - bar.amount, most)
+    let said = bar.label + ": " + Numbers.counted(bar.amount, one, many)
+    let drawn = H.tag("svg").at("aria-hidden", "true").holding(if bar.amount == 0 { [] } else { [H.tag("rect").class("mark").at("y", top).at("width", "100%").at("height", "110%").at("rx", "3")] })
+    let peak = if bar.amount == most { H.tag("svg").class("plot-peak").at("aria-hidden", "true").holding([H.tag("text").at("x", "50%").at("y", top).at("dy", "-9").says(Numbers.short(bar.amount))]) } else { H.nothing() }
+    let name = H.span().class("plot-name").at("aria-hidden", "true").holding([H.strong().holding(labelled(bar.label)), H.span().says(Numbers.short(bar.amount))])
+    H.li().class("column tone-" + bar.tone).data("tip", said).holding([H.span().class("sr").says(said), drawn, peak, name])
+  }
+  H.tag("figure").class("chart plot").holding([heading(about), H.div().class("plot-area").holding([scale(&marks), H.ol().class("plot-columns").holding(bars.map(column))])])
+}
+
+/// The name under a column; a narrow screen leaves out the century of a year.
+fn labelled(name: Str) -> Array[H.Node] { if name.length() == 4 && Option.isSome(&name.toInt()) { [H.span().class("century").says(name.take(2)), H.words(name.slice(2, 4))] } else { [H.words(name)] } }
+
+/// Horizontal bars for named amounts, each with its value and its share of a whole.
+export fn ranking(about: &Heading, whole: Int, bars: &Array[Bar]) -> H.Node { ranked("chart ranking", about, Numbers.grouped, |amount: Int| share(amount, whole), bars) }
+
+/// Bars whose amounts are no part of a whole, each said its own way.
+export fn measured(about: &Heading, said: Callback.Mapper[Int, Str], bars: &Array[Bar]) -> H.Node { ranked("chart ranking", about, said, |_amount: Int| "", bars) }
+
+/// The same bars in one line each, for the chart that leads a section.
+export fn broad(about: &Heading, whole: Int, bars: &Array[Bar]) -> H.Node { ranked("chart ranking ranking-broad", about, Numbers.grouped, |amount: Int| share(amount, whole), bars) }
+
+/// The bars of a ranking.
+fn ranked(kind: Str, about: &Heading, said: Callback.Mapper[Int, Str], shared: Callback.Mapper[Int, Str], bars: &Array[Bar]) -> H.Node {
+  let most = highest(bars)
+  H.tag("figure").class(kind).holding([heading(about), H.ol().holding(bars.map(|bar: Bar| H.li().class("tone-" + bar.tone).holding([
+              if bar.address.isEmpty() { H.span().class("ranking-name").says(bar.label) } else { H.a().class("ranking-name").href(bar.address).says(bar.label) },
+              H.strong().class("ranking-value").says(said(bar.amount)),
+              H.span().class("ranking-share").says(shared(bar.amount)),
+              H.tag("svg").class("ranking-bar").at("aria-hidden", "true").holding([H.tag("rect").class("mark").at("width", length(bar.amount, most)).at("height", "100%").at("rx", "3")])
+            ])))])
+}
+
+/// A share as a reader expects it: what is less than one is not nothing.
+export fn share(part: Int, whole: Int) -> Str { if part > 0 && part * 100 < whole { "<1 %" } else { show(Numbers.percent(part, whole)) + " %" } }
+
+/// What the tones of a chart stand for.
+export fn legend(items: Array[(Str, Str)]) -> H.Node { H.ul().class("legend").holding(items.map(|item: (Str, Str)| H.li().class("tone-" + item[0]).holding([H.tag("svg").at("aria-hidden", "true").holding([H.tag("rect").class("mark").at("width", "100%").at("height", "100%").at("rx", "3")]), H.words(item[1])]))) }
+
+/// The powers of ten between which people are counted in the drawing of every case.
+const LEAST: Int = 2
+const MOST: Int = 7
+/// Cases named in that drawing.
+const NAMED: Int = 3
+
+/// Every case as a point: when it was reported and how many people it reached, on a scale where each line is ten
+/// times the one below. The points repeat what the listing says, so only the pointer reaches them.
+export fn scattered(about: &Heading, cases: &Array[Case.Exported], from: Int, to: Int) -> H.Node {
+  let months = (to - from + 1) * 12
+  var marks: Array[(Str, Str)] = []
+  for power in LEAST..MOST { marks = marks.push((length(MOST - power, MOST - LEAST), Numbers.short(tenfold(power)))) }
+  var points: Array[H.Node] = []
+  var index = 0
+  for found in cases.sortBy(|left: Case.Exported, right: Case.Exported| Option.unwrapOr(left.card.people, 0) > Option.unwrapOr(right.card.people, 0)) {
+    if let Some(people) = found.card.people {
+      let card = found.card
+      let month = (number(card.reportedOn.take(4)) - from) * 12 + number(card.reportedOn.slice(5, 7)) - 1
+      let x = length(month, months)
+      let y = height(people)
+      let dot = H.tag("circle").class("mark").at("cx", x).at("cy", y).at("r", "8")
+      let late = month * 2 > months
+      let name = if index < NAMED { [H.tag("text").at("x", x).at("y", y).at("dx", if late { "-14" } else { "14" }).at("dy", "5").at("text-anchor", if late { "end" } else { "start" }).says(card.organization)] } else { [] }
+      points = points.push(H.a().class("tone-" + (if card.risk == 4 { STRONG } else { QUIET })).href(Links.caseOf(&card)).at("tabindex", "-1").data("tip", card.organization + ", " + Dates.knownShort(card.reportedOn, card.datePrecision) + ": " + Numbers.counted(people, "persona", "personas")).holding([dot].concat(name)))
+      index = index + 1
+    }
+  }
+  var years: Array[H.Node] = []
+  for year in from..(to + 1) { years = years.push(H.li().class("column").holding([H.span().class("plot-name").holding([H.strong().holding(labelled(show(year)))])])) }
+  H.tag("figure").class("chart plot scattered").holding([
+      heading(about),
+      legend([(STRONG, "Riesgo muy alto"), (QUIET, "Riesgo menor o por determinar")]),
+      H.div().class("plot-area").at("aria-hidden", "true").holding([
+          scale(&marks), H.tag("svg").class("plot-points").holding(points),
+          H.ol().class("plot-columns").holding(years)
+        ])
+    ])
+}
+
+/// Ten to a whole power.
+fn tenfold(power: Int) -> Int {
+  var value = 1
+  for _turn in 0..power { value = value * 10 }
+  value
+}
+
+/// Where an amount of people falls between the first and the last power of ten.
+fn height(people: Int) -> Str {
+  let power = Option.unwrapOr(Float.log10(Float.fromInt(if people < tenfold(LEAST) { tenfold(LEAST) } else { people })), Float.fromInt(LEAST))
+  let thousandths = Option.unwrapOr(Float.toInt(Float.round((Float.fromInt(MOST) - power) * 1000.0)), 0)
+  length(thousandths, (MOST - LEAST) * 1000)
+}
+
+/// The whole number some text holds, or zero.
+fn number(text: Str) -> Int { Option.unwrapOr(text.toInt(), 0) }

@@ -1,0 +1,88 @@
+/** @View.Links.Addresses — the address of each record */
+module View.Links
+
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Country as Country
+import Utils.Query as Query
+
+/// The page of a case: breaches and incidents live under different addresses.
+export fn caseOf(card: &Case.Card) -> Str { (if Case.isBreach(card) { Routes.BREACH_PREFIX } else { Routes.INCIDENT_PREFIX }) + card.slug }
+
+/// The English address of the states, which change it with their name.
+const ENGLISH_STATE: Str = "/en/united-states/"
+
+/// The pages that exist in both languages, Spanish first. An address that ends in a slash stands for all those under it.
+const PAIRS: Array[(Str, Str)] = [
+  (Routes.HOME, Routes.ENGLISH), (Routes.BREACHES, "/en/breaches"), (Routes.INCIDENTS, "/en/incidents"), (Routes.ORGANIZATIONS, "/en/organizations"), (Routes.PROVIDERS, "/en/providers"),
+  (Routes.SANCTIONS, "/en/penalties"), (Routes.THREATS, "/en/threats"), (Routes.STATISTICS, "/en/statistics"), (Routes.COUNTRY, "/en/united-states"), (Routes.GUIDES, "/en/protection"),
+  (Routes.READER, "/en/letter"), (Routes.PLAN, "/en/plan"), (Routes.ABROAD, "/en/abroad"), (Routes.DEADLINES, "/en/deadlines"), (Routes.TIP, "/en/report"), (Routes.MANIFESTO, "/en/purpose"),
+  (Routes.CRITERIA, "/en/criteria"), (Routes.SOURCES, "/en/sources"), (Routes.DATA, "/en/data"), (Routes.EMBEDS, "/en/embed"), (Routes.RESEARCH, "/en/research"), (Routes.GLOSSARY, "/en/glossary"),
+  (Routes.ASK, Routes.ENGLISH_ASK), (Routes.ACCESSIBILITY, "/en/accessibility"), (Routes.LEGAL, "/en/legal"), (Routes.OFFLINE, "/en/offline"), (Routes.FOLLOWING, "/en/my-organizations"),
+  (Routes.FOLLOWED, "/en/my-organizations/list"), (Routes.SUGGEST, "/en/suggestions"),
+  (guide("seguro-social"), "/en/protection/social-security"), (guide("tarjeta"), "/en/protection/card"), (guide("contrasenas"), "/en/protection/passwords"),
+  (guide("informacion-medica"), "/en/protection/medical-information"),
+  (Routes.GUIDES + "/", "/en/protection/"), (Routes.EMBED_PREFIX, "/en/embed/"), (Routes.BREACH_PREFIX, "/en/breach/"), (Routes.INCIDENT_PREFIX, "/en/incident/"),
+  (Routes.ORGANIZATION_PREFIX, "/en/organization/"), (Routes.SIGNER_PREFIX, "/en/united-states/organization/"), (Routes.STATE_PREFIX, ENGLISH_STATE)
+]
+
+/// Whether an address belongs to the part in English.
+export fn isEnglish(path: Str) -> Bool { path == Routes.ENGLISH || path.startsWith(Routes.ENGLISH + "/") }
+
+/// The same page in the other language, when there is one. A file under a page has only one address.
+export fn counterpart(path: Str) -> Option[Str] {
+  let english = isEnglish(path)
+  for pair in PAIRS {
+    let (own, other) = if english { (pair[1], pair[0]) } else { pair }
+    if path == own { return Some(other) }
+    if own.endsWith("/") && own != Routes.HOME && path.startsWith(own) {
+      let slug = path.drop(own.length())
+      if slug.contains("/") { return None }
+      return Some(other + (if pair[1] != ENGLISH_STATE { slug } else if english { Country.slugInSpanish(slug) } else { Country.slugInEnglish(slug) }))
+    }
+  }
+  None
+}
+
+/// An address of the site in the other language, with what it asks for. One without a counterpart stays as it is.
+export fn told(address: Str) -> Str {
+  let ends = ["?", "#"].map(|mark: Str| address.indexOf(mark)).filter(|at: Int| at >= 0)
+  let end = ends.reduce(|first: Int, at: Int| if at < first { at } else { first }, address.length())
+  match counterpart(address.take(end)) {
+    case Some(other) => other + address.drop(end)
+    case None => address
+  }
+}
+
+/// The page of an organization.
+export fn organization(slug: Str) -> Str { Routes.ORGANIZATION_PREFIX + slug }
+
+/// The news feed of an organization.
+export fn feedOf(slug: Str) -> Str { organization(slug) + "/rss.xml" }
+
+/// The plan made from some guides.
+export fn plan(person: Str, guides: &Array[Str]) -> Str { Routes.PLAN + Query.render(&[Query.Param{name: "para", value: person}].concat(guides.map(|slug: Str| Query.Param{name: slug, value: "1"}))) }
+
+/// The page of a guide.
+export fn guide(slug: Str) -> Str { Routes.GUIDES + "/" + slug }
+
+/// The deadlines counted from the day a case was detected.
+export fn deadlinesFrom(body: Str, day: Str) -> Str { Routes.DEADLINES + Query.render(&[Query.Param{name: "entidad", value: body}, Query.Param{name: "desde", value: day}]) }
+
+/// The deadlines for people of a place.
+export fn deadlines(home: Str) -> Str { Routes.DEADLINES + Query.render(&[Query.Param{name: "residencia", value: home}]) }
+
+/// The reports of any state whose organization has a text in its name.
+export fn everywhere(query: Str) -> Str { Routes.COUNTRY + Query.render(&[Query.Param{name: "q", value: query}]) }
+
+/// The reports signed with one name in any state.
+export fn signer(slug: Str) -> Str { Routes.SIGNER_PREFIX + slug }
+
+/// The reports of one state as a table.
+export fn stateTable(slug: Str) -> Str { state(slug) + "/informes.csv" }
+
+/// A chart other sites may show.
+export fn embed(slug: Str) -> Str { Routes.EMBED_PREFIX + slug }
+
+/// The reports of one state.
+export fn state(slug: Str) -> Str { Routes.STATE_PREFIX + slug }

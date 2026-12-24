@@ -1,0 +1,106 @@
+/** @View.Guidance.Library — what to do when a kind of data is exposed */
+module View.Guidance
+
+/** @View.Guidance.Pace — when a step is due: at once, within days, from now on, or only when someone misuses the data */
+export type Pace = Today | Week | Always | Misused
+
+/** @View.Guidance.Step — one action, when it is due, and the official page and telephone where it is done */
+export type Step = { pace: Pace, heading: Str, body: Str, link: Str, linkName: Str, phone: Str }
+
+/** @View.Guidance.Guide — a guide with its steps in order */
+export type Guide = { slug: Str, icon: Str, title: Str, lede: Str, steps: Array[Step], warning: Str }
+
+/// A step without a link.
+fn step(pace: Pace, heading: Str, body: Str) -> Step { Step{pace: pace, heading: heading, body: body, link: "", linkName: "", phone: ""} }
+
+/// Every guide, the most urgent first.
+export fn all() -> Array[Guide] { [identity(), cards(), passwords(), health(), phishing()] }
+
+/// The guide of a slug.
+export fn find(slug: Str) -> Option[Guide] {
+  for guide in all() { if guide.slug == slug { return Some(guide) } }
+  None
+}
+
+/// Social Security numbers and identity documents.
+fn identity() -> Guide {
+  Guide {
+    slug: "seguro-social", icon: "id", title: "Número de Seguro Social expuesto",
+    lede: "Congele su crédito cuanto antes. Es gratuito e impide que se abran cuentas a su nombre.",
+    steps: [
+      Step{pace: Today, heading: "Congele su crédito en Equifax", body: "Debe hacerlo en las tres agencias, porque cada una mantiene su propio historial. La congelación no afecta su puntaje de crédito ni sus cuentas actuales.", link: "https://www.equifax.com/personal/credit-report-services/credit-freeze/", linkName: "Congelar en Equifax", phone: "888-298-0045"},
+      Step{pace: Today, heading: "Repita el proceso en Experian", body: "Conserve los datos de la cuenta que cree: los necesitará para levantar la congelación cuando solicite un préstamo.", link: "https://www.experian.com/freeze/center.html", linkName: "Congelar en Experian", phone: "888-397-3742"},
+      Step{pace: Today, heading: "Finalice en TransUnion", body: "Con el crédito congelado en las tres agencias, casi ninguna entidad podrá abrir cuentas nuevas a su nombre.", link: "https://www.transunion.com/credit-freeze", linkName: "Congelar en TransUnion", phone: ""},
+      Step{pace: Week, heading: "Solicite un PIN para sus impuestos federales", body: "El IRS asigna un número necesario para presentar una declaración con su Seguro Social. De esta forma, nadie podrá presentarla en su lugar.", link: "https://www.irs.gov/ippin", linkName: "Solicitar el PIN del IRS", phone: ""},
+      Step{pace: Week, heading: "Revise su informe de crédito", body: "Puede solicitarlo gratis cada semana. Verifique que no haya cuentas, direcciones o consultas que no reconozca.", link: "https://www.annualcreditreport.com", linkName: "Solicitar el informe gratuito", phone: "877-322-8228"},
+      Step{pace: Week, heading: "Congele también el crédito de sus hijos menores", body: "Si un menor de 16 años figura en la brecha, su padre, madre o tutor puede solicitar la congelación sin costo. El trámite se realiza por separado en cada agencia y es distinto al de los adultos.", link: "https://consumer.ftc.gov/articles/credit-freezes-and-fraud-alerts", linkName: "Cómo solicitarla para un menor (en inglés)", phone: ""},
+      Step{pace: Misused, heading: "Si alguien usa su número, notifique al Seguro Social", body: "La Oficina del Inspector General recibe denuncias por internet o por teléfono, de lunes a viernes, de 10 a. m. a 2 p. m., hora del este.", link: "https://oig.ssa.gov/fraud-reporting/faq/", linkName: "Cómo denunciar (en inglés)", phone: "800-269-0271"},
+      Step{pace: Misused, heading: "Si ya utilizaron su identidad, presente una denuncia", body: "La Comisión Federal de Comercio ofrece un plan de recuperación y un informe que los bancos aceptan. Presente también una denuncia ante la Policía.", link: "https://www.robodeidentidad.gov", linkName: "Denunciar en RobodeIdentidad.gov", phone: ""}
+    ],
+    warning: "Ninguna entidad legítima cobra por congelar el crédito ni solicita el número de Seguro Social por mensaje."
+  }
+}
+
+/// Payment cards and bank data.
+fn cards() -> Guide {
+  Guide {
+    slug: "tarjeta", icon: "card", title: "Tarjeta o cuenta bancaria expuesta",
+    lede: "Solicite una tarjeta nueva y active las alertas de cada transacción.",
+    steps: [
+      step(Today, "Bloquee la tarjeta desde la aplicación", "La mayoría de los bancos permite bloquearla de inmediato. Después, solicite el reemplazo."),
+      step(Today, "Active las alertas", "Reciba una notificación por cada compra. Un cargo pequeño que no reconoce puede ser una prueba previa a uno mayor."),
+      step(Misused, "Dispute los cargos cuanto antes", "Con una tarjeta de débito, notificar en los primeros dos días hábiles limita su responsabilidad. Con una de crédito, la ley federal la limita a $50. Llame al número que figura al dorso de la tarjeta."),
+      step(Today, "Cambie el PIN", "Hágalo en la aplicación o en un cajero automático, sobre todo si el caso incluye contraseñas o números PIN."),
+      step(Week, "Actualice sus pagos automáticos", "Identifique qué servicios se cobran a esa tarjeta para evitar interrupciones.")
+    ],
+    warning: "Su banco no le solicitará el PIN, el CVV ni un código de verificación por teléfono."
+  }
+}
+
+/// Passwords.
+fn passwords() -> Guide {
+  Guide {
+    slug: "contrasenas", icon: "key", title: "Contraseña expuesta",
+    lede: "Cámbiela en todos los servicios donde la utilice, comenzando por su correo electrónico.",
+    steps: [
+      step(Today, "Comience por su correo electrónico", "Quien accede a su correo puede restablecer las demás contraseñas."),
+      step(Today, "Cámbiela en cada sitio donde la haya repetido", "Los atacantes prueban la misma combinación en bancos, tiendas y redes sociales."),
+      step(Today, "Active la verificación en dos pasos", "Es más segura con una aplicación o una llave de acceso que con mensajes de texto."),
+      step(Week, "Utilice un gestor de contraseñas", "Genera una contraseña larga y distinta para cada cuenta, y la recuerda por usted."),
+      step(Today, "Cierre las sesiones abiertas", "En la configuración de seguridad de cada cuenta, cierre la sesión de los dispositivos que no reconozca.")
+    ],
+    warning: "No acceda al sitio desde el enlace de un mensaje: escriba la dirección directamente."
+  }
+}
+
+/// Medical information and health plans.
+fn health() -> Guide {
+  Guide {
+    slug: "informacion-medica", icon: "health", title: "Información médica expuesta",
+    lede: "Verifique que nadie utilice su seguro médico y solicite información a su proveedor de salud.",
+    steps: [
+      step(Always, "Revise cada explicación de beneficios", "Verifique que no haya consultas, recetas o equipos que usted no recibió."),
+      step(Week, "Solicite el historial de reclamaciones a su seguro médico", "Solicite también que se registre en su expediente que sus datos fueron expuestos."),
+      step(Week, "Solicite su expediente médico y corrija los errores", "Tiene derecho a recibir una copia y a solicitar la corrección de lo que no le corresponda. Un expediente con información de otra persona puede afectar su tratamiento."),
+      Step{pace: Week, heading: "Presente una queja federal", body: "La Oficina de Derechos Civiles investiga a hospitales, seguros médicos y laboratorios. El plazo es de 180 días desde que tuvo conocimiento del hecho.", link: "https://www.hhs.gov/ocr/complaints/index.html", linkName: "Presentar una queja", phone: ""},
+      Step{pace: Misused, heading: "Si tiene Medicare, notifíquelo", body: "Denuncie los cargos que no reconozca y solicite un número nuevo si el suyo se está utilizando.", link: "https://es.medicare.gov/basics/reporting-medicare-fraud-and-abuse", linkName: "Denunciar en Medicare", phone: ""}
+    ],
+    warning: "Si alguien amenaza con publicar su información médica, no pague ni responda. Conserve los mensajes y presente una denuncia ante la Policía."
+  }
+}
+
+/// Contact data and deception.
+fn phishing() -> Guide {
+  Guide {
+    slug: "phishing", icon: "mail", title: "Mensajes sospechosos",
+    lede: "Después de una brecha son frecuentes los mensajes fraudulentos que incluyen su nombre, su banco o su médico.",
+    steps: [
+      step(Always, "Desconfíe de los mensajes urgentes", "Frases como «su cuenta será cerrada hoy» buscan una reacción inmediata. Ninguna organización legítima actúa de esa manera."),
+      step(Always, "No utilice el enlace ni el teléfono del mensaje", "Visite la página oficial o llame al número que figura en su tarjeta, contrato o factura."),
+      step(Always, "No comparta códigos de verificación", "Quien le solicita un código que usted acaba de recibir está intentando acceder a su cuenta."),
+      Step{pace: Misused, heading: "Denuncie el mensaje", body: "Reenvíe los mensajes de texto fraudulentos al 7726 y denuncie el fraude ante la Comisión Federal de Comercio.", link: "https://reportefraude.ftc.gov", linkName: "Denunciar el fraude", phone: ""},
+      step(Misused, "Si ya proporcionó sus datos, actúe según el tipo de dato", "Contraseña: cámbiela. Tarjeta: bloquéela. Seguro Social: congele su crédito.")
+    ],
+    warning: "Una carta sobre una brecha puede ser legítima. Compruébelo en la página oficial de la organización antes de inscribirse en cualquier servicio."
+  }
+}

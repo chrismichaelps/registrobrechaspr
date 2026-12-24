@@ -1,0 +1,79 @@
+/** @View.Components.Parts.Common — the small pieces every page shares */
+module View.Components.Parts
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Certainty as Certainty
+import Utils.Text as Text
+import View.Components.Icons as Icons
+import View.Links as Links
+
+/// The heading of a page with its introduction, on the site's banner.
+export fn intro(title: Str, lede: Str) -> H.Node { introUnder(H.nothing(), title, lede) }
+
+/// The heading of a page under a link to where it belongs.
+export fn introUnder(crumb: H.Node, title: Str, lede: Str) -> H.Node { banner("intro", [crumb, H.h1().says(title), if lede.isEmpty() { H.nothing() } else { H.p().class("lede").says(lede) }]) }
+
+/// A full-width band the script draws the flag on; without scripts it stays a plain band.
+export fn banner(kind: Str, content: Array[H.Node]) -> H.Node { H.header().class("banner " + kind).data("flag", kind).holding([H.div().class("banner-inner").holding(content)]) }
+
+/// A full-width coloured section.
+export fn band(kind: Str, content: Array[H.Node]) -> H.Node { H.section().class("band band-" + kind).holding([H.div().class("band-inner").holding(content)]) }
+
+/// A titled section.
+export fn section(title: Str, content: Array[H.Node]) -> H.Node { H.section().class("block").holding([H.h2().says(title)].concat(content)) }
+
+/// A paragraph.
+export fn text(content: Str) -> H.Node { H.p().says(content) }
+
+/// A link to another site, marked as such.
+export fn external(href: Str, label: Str) -> H.Node { H.a().class("external").href(href).rel("noopener nofollow").holding([H.words(label), Icons.sized("out", 14)]) }
+
+/// A link inside the site that leads on.
+export fn onward(href: Str, label: Str) -> H.Node { H.a().class("onward").href(href).holding([H.words(label), Icons.sized("arrow", 16)]) }
+
+/// An organization's logo, or its initials when none is on file.
+export fn logo(name: Str, path: &Option[Str], size: Str) -> H.Node {
+  match path {
+    case Some(file) => H.span().class("logo logo-" + size).holding([H.img().src(file + "?v=" + App.ASSET_VERSION).alt("").at("width", "56").at("height", "56").at("loading", "lazy").at("decoding", "async")])
+    case None => H.span().class("logo logo-initials logo-" + size).at("aria-hidden", "true").says(Text.initials(name))
+  }
+}
+
+/// The risk of a case: four bars and its name.
+export fn risk(level: Int) -> H.Node { leveled(level, "Riesgo ", Case.riskName(level)) }
+
+/// The bars of a risk with its name in any language.
+export fn leveled(level: Int, label: Str, name: Str) -> H.Node {
+  let bar = |step: Int| H.tag("rect").at("x", show(step * 6 - 6)).at("y", show(14 - step * 3)).at("width", "4").at("height", show(step * 3 + 1)).at("rx", "1").class(if step <= level { "on" } else { "off" })
+  H.span().class("risk risk-" + show(level)).holding([
+      H.tag("svg").at("viewBox", "0 0 22 15").at("width", "22").at("height", "15").at("aria-hidden", "true").holding([bar(1), bar(2), bar(3), bar(4)]),
+      H.span().holding([H.span().class("quiet-label").says(label), H.words(name)])
+    ])
+}
+
+/// The certainty of a case.
+export fn certainty(kind: Str) -> H.Node { certain(&Certainty.of(kind)) }
+
+/// The label of a certainty in any language.
+export fn certain(found: &Certainty.Certainty) -> H.Node {
+  H.span().class("tag tag-" + found.tone).title(found.meaning).says(found.label)
+}
+
+/// A figure with what it counts.
+export fn figure(value: Str, label: Str) -> H.Node { H.div().class("figure").holding([H.dd().says(value), H.dt().says(label)]) }
+
+/// Where to go from a search that found nothing: a letter already received, the other states, or a report of the breach.
+export fn elsewhere(query: Str) -> H.Node {
+  if query.isEmpty() { H.nothing() } else { H.p().class("buttons").holding([
+        H.a().class("button").href(Routes.READER).says("Entender una carta que recibí"),
+        H.a().class("button button-quiet").href(Links.everywhere(query)).says("Buscar «" + query + "» en Estados Unidos"),
+        H.a().class("button button-quiet").href(Routes.TIP).says("Informar una brecha")
+      ]) }
+}
+
+/// A message where a list would be empty.
+export fn empty(title: Str, body: Str) -> H.Node { H.div().class("empty").holding([H.p().class("empty-title").says(title), H.p().says(body)]) }

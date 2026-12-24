@@ -1,0 +1,105 @@
+/** @View.Telling.Pages — a finished page in another language: its texts, its labels, and the addresses it links to */
+module View.Telling
+
+import Std.Html as Html
+import Std.Json as Json
+import Std.Option as Option
+import Std.Result as Result
+import Locale.Catalogue as Catalogue
+import Utils.Callback as Callback
+import View.Letter as Letter
+import View.Links as Links
+
+/// Attributes someone reads or hears.
+const READ: Array[Str] = ["title", "aria-label", "alt", "placeholder", "content", "label", "data-tip", "data-name", "data-share", "data-label"]
+/// The language of a page, before and after.
+const LANGUAGE: Str = "es-PR"
+
+/// A page in the language of a catalogue. One in the original language is left as it is.
+export fn page(catalogue: &Catalogue.Catalogue, siteUrl: Str, view: &Html.Html) -> Html.Html {
+  if Catalogue.isOriginal(catalogue) { return *view }
+  let held = *catalogue
+  node(&held.language, |text: Str| said(&held, siteUrl, text), view)
+}
+
+/// A text in the language of a catalogue: a message, a full address of the site, or a list of messages. Any other stays as it is.
+export fn said(catalogue: &Catalogue.Catalogue, siteUrl: Str, text: Str) -> Str {
+  if text.startsWith(siteUrl + "/") { return siteUrl + Links.told(text.drop(siteUrl.length())) }
+  if text.startsWith("http") { return text }
+  let bare = text.trim()
+  if bare.length() < 2 { return text }
+  let held = *catalogue
+  match Catalogue.find(catalogue, bare, |part: Str| said(&held, siteUrl, part)) {
+    case Some(told) => if bare == text { told } else { text.replace(bare, told) }
+    case None => if bare.contains(", ") { several(catalogue, text) } else { text }
+  }
+}
+
+/// A list of messages separated by commas. A message may have a comma of its own.
+fn several(catalogue: &Catalogue.Catalogue, text: Str) -> Str {
+  let parts = text.split(", ")
+  var done: Array[Str] = []
+  var at = 0
+  while at < parts.length() {
+    let both = if at + 1 < parts.length() { catalogue.messages.get(parts[at] + ", " + parts[at + 1]) } else { None }
+    match both {
+      case Some(told) => {
+        done = done.push(told)
+        at = at + 2
+      }
+      case None => {
+        done = done.push(Option.unwrapOr(catalogue.messages.get(parts[at]), parts[at]))
+        at = at + 1
+      }
+    }
+  }
+  done.join(", ")
+}
+
+/// A piece of a page.
+fn node(language: &Str, say: Callback.Transform[Str], view: &Html.Html) -> Html.Html {
+  match view {
+    case Html.Text(text) => Html.Text(say(text))
+    case Html.Fragment(children) => Html.Fragment(children.map(|child: Html.Html| node(language, say, &child)))
+    case Html.Trusted(markup) => Html.Trusted(markup)
+    case Html.Element(name, attributes, children) => {
+      let named = |wanted: Str| !attributes.filter(|attribute: (Str, Str)| attribute[0] == wanted).isEmpty()
+      // The addresses of a page in each language are the same in all of them.
+      if name == "link" && named("hreflang") { return *view }
+      if name == "script" { return Html.Element(name, attributes, children.map(|child: Html.Html| document(language, say, &child))) }
+      let elsewhere = named("hreflang")
+      Html.Element(name, attributes.map(|attribute: (Str, Str)| (attribute[0], valued(language, say, elsewhere, &attribute))), children.map(|child: Html.Html| node(language, say, &child)))
+    }
+  }
+}
+
+/// The value of an attribute. The link to the other language leads back to the original.
+fn valued(language: &Str, say: Callback.Transform[Str], elsewhere: Bool, attribute: &(Str, Str)) -> Str {
+  let (name, value) = *attribute
+  if name == "lang" && value == LANGUAGE { return *language }
+  if elsewhere && (name == "lang" || name == "hreflang") { return "es" }
+  if value.startsWith("mailto:") { return Letter.retold(value, say) }
+  if value.startsWith("/") { return Links.told(value) }
+  if value.startsWith("http") || READ.contains(name) { say(value) } else { value }
+}
+
+/// What a page says of itself to machines.
+fn document(language: &Str, say: Callback.Transform[Str], view: &Html.Html) -> Html.Html {
+  match view {
+    case Html.Trusted(markup) => match Result.toOption(Json.decode(markup)) {
+      case Some(found) => Html.Trusted(Json.encode(&restated(language, say, &found)).replace("<", "\\u003c"))
+      case None => *view
+    }
+    case _ => *view
+  }
+}
+
+/// A value of such a document.
+fn restated(language: &Str, say: Callback.Transform[Str], found: &Json.Json) -> Json.Json {
+  match found {
+    case Json.Text(text) => Json.Text(if text == LANGUAGE { *language } else { say(text) })
+    case Json.List(items) => Json.list(&items.map(|item: Json.Json| restated(language, say, &item)))
+    case Json.Object(fields) => Json.object(&fields.map(|field: (Str, Json.Json)| (field[0], restated(language, say, &field[1]))))
+    case _ => *found
+  }
+}

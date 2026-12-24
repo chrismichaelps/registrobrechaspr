@@ -1,0 +1,69 @@
+/** @View.Embeds.Charts — the charts other sites may show inside their pages, each with its source */
+module View.Embeds
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Std.Option as Option
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Country as Country
+import Domain.Registry as Registry
+import Utils.Dates as Dates
+import View.Components.Charts as Charts
+import View.Components.CountryMap as CountryMap
+import View.Components.Figures as Figures
+
+/** @View.Embeds.Kind — the charts there are */
+export type Kind = Years | People | Causes | Map | Rates
+
+/** @View.Embeds.Embed — a chart with its address, what it shows, where its figures live, and the height it needs */
+export type Embed = { kind: Kind, slug: Str, title: Str, page: Str, height: Int }
+
+/// Every chart, in the order they are offered.
+export const ALL: Array[Embed] = [
+  Embed{kind: Years, slug: "por-ano", title: "Brechas informadas por año en Puerto Rico", page: Routes.STATISTICS, height: 570},
+  Embed{kind: People, slug: "personas", title: "Personas afectadas por año en Puerto Rico", page: Routes.STATISTICS, height: 590},
+  Embed{kind: Causes, slug: "causas", title: "Cómo se producen las brechas en Puerto Rico", page: Routes.STATISTICS, height: 890},
+  Embed{kind: Map, slug: "mapa", title: "Informes de brechas de salud por estado", page: Routes.COUNTRY, height: 660},
+  Embed{kind: Rates, slug: "estados", title: "Estados con más informes por habitante", page: Routes.COUNTRY + "?medida=" + Country.BY_POPULATION, height: 840}
+]
+
+/// States in the ranking.
+const STATES_SHOWN: Int = 10
+
+/// The chart of an address.
+export fn find(slug: Str) -> Option[Embed] { Option.fromArray(&ALL.filter(|embed: Embed| embed.slug == slug)) }
+
+/// The drawing of a kind.
+fn drawn(kind: &Kind, report: &Registry.Report) -> H.Node {
+  let page = report.statistics
+  match kind {
+    case Years => Figures.breachesByYear(&page.totals, &page.series.years)
+    case People => Figures.peopleByYear(&page.series.years)
+    case Causes => H.div().holding([Charts.broad(&Charts.Heading{title: "Causa de la brecha", note: "Porcentaje sobre las " + show(page.totals.breaches) + " brechas publicadas."}, page.totals.breaches, &Figures.causes(&page.filters.causes)), Figures.causesLegend()])
+    case Map => H.div().class("country").data("country", "").holding([H.p().class("embed-title").says("Informes de brechas de salud por estado, desde 2009"), CountryMap.drawing(&Country.Amount, &report.country)])
+    case Rates => CountryMap.leading("Estados con más informes por habitante", &Country.Rate, &report.country, STATES_SHOWN)
+  }
+}
+
+/// The day the figures of a chart were last read.
+fn asOf(embed: &Embed, report: &Registry.Report) -> Str { if embed.page.startsWith(Routes.COUNTRY) { report.country.readOn } else { Option.unwrapOr(report.statistics.totals.updatedOn, "") } }
+
+/// A chart on its own, with nothing of the site but its source. Its links open outside the frame.
+export fn render(siteUrl: Str, embed: &Embed, report: &Registry.Report) -> Html.Html {
+  let version = "?v=" + App.ASSET_VERSION
+  let day = asOf(embed, report)
+  H.html().lang("es-PR").holding([
+      H.head().holding([
+          H.meta().at("charset", "utf-8"), H.meta().name("viewport").at("content", "width=device-width, initial-scale=1"),
+          H.tag("title").says(embed.title + " · " + App.SITE_NAME), H.meta().name("robots").at("content", "noindex,follow"),
+          H.link().rel("canonical").href(siteUrl + embed.page), H.tag("base").at("target", "_blank"),
+          H.link().rel("stylesheet").href("/assets/css/site.css" + version), H.script().src("/assets/js/graficas.js" + version).flag("defer")
+        ]),
+      H.body().class("embedded").holding([
+          H.main().holding([drawn(&embed.kind, report)]),
+          H.footer().holding([H.p().holding([H.words("Fuente: "), H.a().href(siteUrl + embed.page).says(App.SITE_NAME), H.words(if day.isEmpty() { "" } else { ", datos al " + Dates.long(day) })])])
+        ])
+    ]).html()
+}

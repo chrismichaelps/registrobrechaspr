@@ -1,0 +1,34 @@
+/** @View.Plainly.Summaries — what each answer about the whole registry says, in the fewest and plainest words */
+module View.Plainly
+
+/// What each intention comes down to, by its name in the model.
+const PLAINLY: Map[Str, Str] = mapOf([
+    ("personas", "Es la suma de las personas afectadas en todas las brechas con cifra publicada. Si sus datos aparecieron en dos brechas, usted cuenta dos veces."),
+    ("datos", "Es la lista de lo que más se expone. Lo más común es el nombre junto con otro dato, como el número de Seguro Social o el diagnóstico médico."),
+    ("causa", "Es la forma en que los datos quedaron expuestos: alguien entró sin permiso, alguien se equivocó o falló una empresa contratada."),
+    ("que-hacer", "Pida a las tres agencias de crédito que congelen su historial. Así, aunque alguien tenga su número de Seguro Social, no podrá abrir una cuenta a su nombre. Es gratuito."),
+    ("mayores", "Son las brechas que alcanzaron a más personas."),
+    ("recientes", "Son las últimas brechas que se dieron a conocer. Pueden haber ocurrido meses antes."),
+    ("cuantas", "Es el total de casos que se han hecho públicos. Una brecha significa que quedaron expuestos datos personales; un incidente, que hubo un ataque sin prueba de ello."),
+    ("sanciones", "Es el dinero que las autoridades exigieron a las organizaciones por no proteger los datos."),
+    ("significado", "Una brecha de datos ocurre cuando alguien ve, copia o recibe información personal sin tener permiso."),
+    ("plazos", "Si una organización pierde sus datos, la ley la obliga a informar a DACO en 10 días y a avisarle a usted lo antes posible."),
+    ("avisar", "Si sabe de una brecha que no figura aquí, puede informarla en el formulario del sitio."),
+    ("fuentes", "Todo lo que se publica aquí proviene de un documento, una autoridad o una noticia que usted puede abrir y comprobar."),
+    ("me-afecta", "El registro no tiene listas de personas. Para saberlo, pregunte por escrito a la organización que tenía sus datos."),
+    ("descargar", "Puede bajar todos los casos en un archivo, sin costo."),
+    ("riesgo", "Con sus datos, otra persona puede hacerse pasar por usted: pedir un préstamo, usar su seguro médico o engañarle con un mensaje creíble."),
+    ("confianza", "El registro muestra lo que ocurrió antes. No dice si una organización está bien protegida hoy."),
+    ("seguir", "Guarde aquí las organizaciones que le interesan. Si aparece un caso nuevo, la campana se lo indica cuando vuelva."),
+    ("carta", "Es un texto ya escrito para preguntar a la organización si perdió sus datos. Usted añade su nombre y lo envía."),
+    ("diaspora", "Si sus datos estaban en Puerto Rico, puede protegerse igual desde donde viva. Lo que cambia es la ley de su estado."),
+    ("preocupado", "Que sus datos se hayan expuesto no significa que alguien ya los esté usando. Protegerse es gratuito.")
+  ])
+
+/// The plain words for an intention; without one, what the registry is about.
+export fn of(intention: Str) -> Str {
+  match PLAINLY.get(intention) {
+    case Some(text) => text
+    case None => "Una brecha de datos ocurre cuando alguien ve, copia o recibe información personal sin tener permiso. Este registro reúne los casos que se han publicado en Puerto Rico."
+  }
+}

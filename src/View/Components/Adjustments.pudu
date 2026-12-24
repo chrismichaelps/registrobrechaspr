@@ -1,0 +1,124 @@
+/** @View.Components.Adjustments.Panel — how each reader wants to see, hear, and handle the site */
+module View.Components.Adjustments
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Utils.Callback as Callback
+import Utils.Query as Query
+import View.Components.Icons as Icons
+
+/** @View.Components.Adjustments.Choice — a value a setting may take; the empty one is the site as it was drawn */
+export type Choice = { value: Str, label: Str }
+
+/** @View.Components.Adjustments.Setting — something that may be adjusted: a list of values, or a single one to turn on */
+export type Setting = { name: Str, title: Str, note: Str, choices: Array[Choice] }
+
+/** @View.Components.Adjustments.Group — settings that serve the same need */
+export type Group = { title: Str, settings: Array[Setting] }
+
+/** @View.Components.Adjustments.Profile — settings that help together with one need */
+export type Profile = { icon: Str, title: Str, note: Str, chosen: Array[Query.Param] }
+
+/// Where the panel stands in its page.
+export const ANCHOR: Str = "opciones"
+
+/// Where the statement begins in that page.
+export const STATEMENT: Str = "declaracion"
+
+/// A setting that is on or off.
+fn switch(name: Str, value: Str, title: Str, note: Str) -> Setting { Setting{name: name, title: title, note: note, choices: [Choice{value: value, label: title}]} }
+
+/// A setting with several values, the first of them the site as it was drawn.
+fn list(name: Str, title: Str, first: Str, others: Array[Choice]) -> Setting { Setting{name: name, title: title, note: "", choices: [Choice{value: "", label: first}].concat(others)} }
+
+/// Everything that may be adjusted.
+export const GROUPS: Array[Group] = [
+  Group{title: "Texto", settings: [
+      list("size", "Tamaño", "Normal", [Choice{value: "1", label: "Grande"}, Choice{value: "2", label: "Muy grande"}, Choice{value: "3", label: "Máximo"}]),
+      switch("letter", "clara", "Letra más clara", "Una letra ancha, con formas fáciles de distinguir."),
+      switch("spacing", "amplio", "Más espacio", "Separa las letras, las palabras y las líneas."),
+      switch("weight", "grueso", "Texto más grueso", "Da más cuerpo a todo el texto.")
+    ] },
+  Group{title: "Color", settings: [
+      list("color", "Colores", "Del sitio", [Choice{value: "claro", label: "Contraste claro"}, Choice{value: "oscuro", label: "Contraste oscuro"}, Choice{value: "suave", label: "Tonos suaves"}, Choice{value: "gris", label: "Sin color"}]),
+      switch("links", "marcados", "Destacar los enlaces", "Todos los enlaces aparecen subrayados y en negrita.")
+    ] },
+  Group{title: "Lectura", settings: [
+      list("guide", "Ayuda para seguir la línea", "Ninguna", [Choice{value: "regla", label: "Regla"}, Choice{value: "franja", label: "Franja"}]),
+      list("voice", "Velocidad de la voz", "Normal", [Choice{value: "lenta", label: "Lenta"}, Choice{value: "rapida", label: "Rápida"}]),
+      switch("pictures", "ocultas", "Ocultar imágenes", "Quita la bandera y los logotipos. Los gráficos permanecen.")
+    ] },
+  Group{title: "Movimiento y manejo", settings: [
+      switch("motion", "quieto", "Detener el movimiento", "Detiene la bandera, las animaciones y la vibración."),
+      switch("targets", "grandes", "Botones más grandes", "Amplía los botones, los campos y el borde del elemento activo."),
+      switch("pointer", "grande", "Cursor más grande", "Para quienes utilizan un ratón o un panel táctil.")
+    ] }
+]
+
+/// The needs that may be answered with one press.
+export const PROFILES: Array[Profile] = [
+  Profile{icon: "eye", title: "Veo poco", note: "Texto y cursor grandes, alto contraste", chosen: chosen([("size", "2"), ("color", "claro"), ("weight", "grueso"), ("links", "marcados"), ("pointer", "grande")])},
+  Profile{icon: "book", title: "Me cuesta leer", note: "Letra clara, más espacio y regla", chosen: chosen([("size", "1"), ("letter", "clara"), ("spacing", "amplio"), ("color", "suave"), ("guide", "regla")])},
+  Profile{icon: "focus", title: "Me distraigo", note: "Sin movimiento ni imágenes, con franja", chosen: chosen([("motion", "quieto"), ("pictures", "ocultas"), ("guide", "franja")])},
+  Profile{icon: "still", title: "Me afecta el movimiento", note: "Página quieta y tonos suaves", chosen: chosen([("motion", "quieto"), ("color", "suave")])},
+  Profile{icon: "hand", title: "Me cuesta pulsar", note: "Botones y cursor grandes", chosen: chosen([("targets", "grandes"), ("pointer", "grande"), ("links", "marcados")])},
+  Profile{icon: "user", title: "Soy una persona mayor", note: "Texto y botones grandes, voz lenta", chosen: chosen([("size", "1"), ("weight", "grueso"), ("targets", "grandes"), ("links", "marcados"), ("voice", "lenta")])}
+]
+
+/// The settings of a profile.
+fn chosen(pairs: Array[(Str, Str)]) -> Array[Query.Param] { pairs.map(|pair: (Str, Str)| Query.Param{name: pair[0], value: pair[1]}) }
+
+/// Every text of the panel, so a translation can be checked against it.
+export fn texts() -> Array[Str] {
+  let settings = GROUPS.reduce(|every: Array[Setting], entry: Group| every.concat(entry.settings), [])
+  GROUPS.map(|entry: Group| entry.title).concat(PROFILES.map(|entry: Profile| entry.title)).concat(PROFILES.map(|entry: Profile| entry.note))
+    .concat(settings.reduce(|every: Array[Str], setting: Setting| every.concat([setting.title, setting.note]).concat(setting.choices.map(|choice: Choice| choice.label)), []))
+    .filter(|text: Str| !text.isEmpty())
+}
+
+/// The panel. It stands in the page about accessibility, and the script opens the same one as a window over any other page.
+export fn panel(page: Str, say: Callback.Transform[Str]) -> H.Node {
+  H.section().class("adjust").id(ANCHOR).at("aria-labelledby", "opciones-titulo").holding([
+      H.div().class("adjust-head").holding([Icons.sized("access", 30), H.h2().id("opciones-titulo").at("tabindex", "-1").says(say("Opciones de accesibilidad"))]),
+      H.form().class("adjust-body").at("autocomplete", "off").holding([
+          H.p().class("muted").says(say("Los cambios se aplican de inmediato y se guardan únicamente en este navegador.")),
+          H.div().class("adjust-tools").holding([
+              H.button().kind("button").data("listen", "1").holding([Icons.sized("sound", 20), H.words(say("Escuchar la página"))]),
+              H.button().kind("reset").holding([Icons.sized("reset", 20), H.words(say("Restablecer todo"))])
+            ]),
+          H.div().class("adjust-group").holding([H.h3().says(say("Elija lo que más le ayude")), H.div().class("adjust-profiles").holding(PROFILES.map(|entry: Profile| profile(&entry, say)))]),
+          H.div().class("adjust-groups").holding(GROUPS.map(|entry: Group| group(&entry, say))),
+          H.p().class("adjust-more").holding([H.a().href(page + "#" + STATEMENT).says(say("Declaración de accesibilidad"))])
+        ])
+    ])
+}
+
+/// A profile as a button that turns its settings on.
+fn profile(entry: &Profile, say: Callback.Transform[Str]) -> H.Node {
+  H.button().kind("button").class("adjust-profile").data("profile", Query.render(&entry.chosen)).at("aria-pressed", "false").holding([
+      Icons.sized(entry.icon, 24), H.span().holding([H.strong().says(say(entry.title)), H.span().says(say(entry.note))])
+    ])
+}
+
+/// The settings of a group under its title.
+fn group(entry: &Group, say: Callback.Transform[Str]) -> H.Node { H.div().class("adjust-group").holding([H.h3().says(say(entry.title))].concat(entry.settings.map(|setting: Setting| control(&setting, say)))) }
+
+/// The control a setting asks for: a box to tick when it has one value, and a list to choose from when it has more.
+fn control(setting: &Setting, say: Callback.Transform[Str]) -> H.Node {
+  if setting.choices.length() == 1 { ticked(setting, say) } else { listed(setting, say) }
+}
+
+/// A box to tick, with what it does.
+fn ticked(setting: &Setting, say: Callback.Transform[Str]) -> H.Node {
+  let boxes = setting.choices.map(|choice: Choice| H.input().kind("checkbox").name(setting.name).value(choice.value))
+  H.tag("label").class("adjust-switch").holding(boxes.push(H.span().holding([H.strong().says(say(setting.title)), H.span().says(say(setting.note))])))
+}
+
+/// The values of a setting, one of them chosen.
+fn listed(setting: &Setting, say: Callback.Transform[Str]) -> H.Node {
+  let option = |choice: Choice| {
+    let made = H.input().kind("radio").name(setting.name).value(choice.value)
+    H.tag("label").holding([if choice.value.isEmpty() { made.flag("checked") } else { made }, H.span().says(say(choice.label))])
+  }
+  H.tag("fieldset").class("adjust-list").holding([H.tag("legend").says(say(setting.title)), H.div().holding(setting.choices.map(option))])
+}

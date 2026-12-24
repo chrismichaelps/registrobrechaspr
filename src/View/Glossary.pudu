@@ -1,0 +1,31 @@
+/** @View.Glossary.Terms — technical words said plainly */
+module View.Glossary
+
+/** @View.Glossary.Term — a word, what it means, and the cause of a case it explains, when it is one */
+export type Term = { slug: Str, name: Str, meaning: Str }
+
+/// Every term. The causes of a case keep the slug the registry gives them.
+export const TERMS: Array[Term] = [
+  Term{slug: "brecha", name: "Brecha de datos", meaning: "Acceso, copia o divulgación de datos personales sin autorización. Puede deberse a un ataque, a un robo o a un error."},
+  Term{slug: "incidente", name: "Incidente", meaning: "Ataque, intento o falla en el que no se ha demostrado que se expusieran datos personales."},
+  Term{slug: "ransomware", name: "Ransomware", meaning: "Programa que bloquea los archivos de una organización. Los atacantes exigen un pago para restablecerlos y, con frecuencia, obtienen antes una copia."},
+  Term{slug: "hackeo", name: "Acceso no autorizado", meaning: "Ingreso sin permiso a un sistema informático. Se conoce comúnmente como hackeo."},
+  Term{slug: "phishing", name: "Phishing", meaning: "Mensaje que suplanta a un banco, un empleador o una agencia para obtener una contraseña o lograr que se abra un archivo."},
+  Term{slug: "proveedor", name: "Falla en un proveedor", meaning: "La falla ocurrió en una empresa externa a la que la organización había confiado los datos."},
+  Term{slug: "configuracion", name: "Error de configuración", meaning: "Los datos quedaron accesibles en internet porque un sistema no estaba protegido correctamente."},
+  Term{slug: "interno", name: "Persona con acceso interno", meaning: "Un empleado o contratista consultó, utilizó o compartió datos sin autorización."},
+  Term{slug: "robo", name: "Robo o pérdida de equipo", meaning: "Se perdió o fue robado un equipo, un disco o documentos con datos personales."},
+  Term{slug: "envio", name: "Envío a destinatario equivocado", meaning: "Una carta, un correo electrónico o un archivo con datos personales llegó a otra persona."},
+  Term{slug: "desconocida", name: "Sin determinar", meaning: "Las fuentes no explican cómo ocurrió."},
+  Term{slug: "congelar", name: "Congelar el crédito", meaning: "Medida gratuita que impide a las agencias de crédito compartir su historial, por lo que no pueden abrirse cuentas nuevas a su nombre. Puede levantarse en cualquier momento."},
+  Term{slug: "dos-pasos", name: "Verificación en dos pasos", meaning: "Además de la contraseña, el servicio solicita un código o una huella digital. Aunque alguien obtenga la contraseña, no podrá acceder a la cuenta."},
+  Term{slug: "hipaa", name: "HIPAA", meaning: "Ley federal que protege la información médica. Obliga a hospitales y seguros médicos a notificar a las personas cuando esa información queda expuesta."},
+  Term{slug: "daco", name: "DACO", meaning: "Departamento de Asuntos del Consumidor de Puerto Rico. Recibe los avisos de las organizaciones que sufrieron una brecha y las querellas de los consumidores."},
+  Term{slug: "sha-256", name: "Huella SHA-256", meaning: "Código que se calcula a partir de un archivo. Si el archivo cambia en un solo carácter, el código también cambia. Permite comprobar que un documento es el mismo que se consultó."}
+]
+
+/// The meaning of a term, when it is known.
+export fn meaningOf(slug: Str) -> Option[Str] {
+  for term in TERMS { if term.slug == slug { return Some(term.meaning) } }
+  None
+}

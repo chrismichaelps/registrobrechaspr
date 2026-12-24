@@ -1,0 +1,69 @@
+/** @View.Letter.Template — a letter asking an organization what it exposed */
+module View.Letter
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Url as Url
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Utils.Callback as Callback
+import Utils.Dates as Dates
+import View.Components.Icons as Icons
+
+/// The place of the letter in its page.
+export const ANCHOR: Str = "carta"
+
+/// How an address that writes a letter begins.
+const MAIL: Str = "mailto:?subject="
+
+/// What the letter is about.
+const SUBJECT: Str = "Solicitud de información sobre mis datos personales"
+
+/// The whole letter for a case, as it is copied.
+export fn text(card: &Case.Card) -> Str { "Asunto: " + SUBJECT + "\n\n" + body(card) }
+
+/// An address that opens the reader's own mail program with the letter written and nobody to send it to yet.
+export fn mail(card: &Case.Card) -> Str { mailing(SUBJECT, body(card)) }
+
+/// The same for any letter.
+fn mailing(subject: Str, written: Str) -> Str { MAIL + Url.encodeComponent(subject) + "&body=" + Url.encodeComponent(written.replace("\n", "\r\n")) }
+
+/// What an answer to a letter received says, before the reader names the organization.
+const REPLY: Str = "[organización]:\n\nMi nombre es [nombre completo]. Recibí una carta suya sobre un incidente de seguridad que involucra mis datos personales. Solicito que respondan por escrito a lo siguiente:\n\n1. Cuáles de mis datos quedaron expuestos.\n2. En qué fechas ocurrió el incidente y cuándo tuvieron conocimiento.\n3. Qué medidas adoptaron y qué protección me ofrecen sin costo, y hasta qué fecha puedo solicitarla.\n4. A quién puedo dirigirme para dar seguimiento a esta solicitud.\n\nPueden responder a [correo electrónico o dirección].\n\nAtentamente,\n[nombre completo]\n[fecha]"
+
+/// The address of a letter told another way, as the letter on the page is told.
+export fn retold(address: Str, say: Callback.Transform[Str]) -> Str {
+  let parts = address.split("&body=")
+  if parts.length() != 2 || !address.startsWith(MAIL) { return address }
+  let told = say("Asunto: " + Url.decodeComponent(parts[0].drop(MAIL.length())) + "\n\n" + Url.decodeComponent(parts[1]).replace("\r\n", "\n"))
+  let end = told.indexOf("\n\n")
+  let subject = told.take(end)
+  mailing(subject.drop(subject.indexOf(": ") + 2), told.drop(end + 2))
+}
+
+/// The letter without its subject. The reader fills in what is between brackets.
+fn body(card: &Case.Card) -> Str {
+  let health = card.sectorSlug == "salud" || card.sectorSlug == "seguros"
+  let right = if health { "\n5. Una copia del informe de las divulgaciones de mi información de salud, según la regla de privacidad de HIPAA (45 CFR 164.528)." } else { "" }
+  card.organization + ":\n\nMi nombre es [nombre completo] y soy [cliente, paciente, empleado]. Tengo conocimiento del incidente de seguridad informado " + (if card.datePrecision == "dia" { "el " + Dates.long(card.reportedOn) } else { "en " + Dates.known(card.reportedOn, card.datePrecision) }) + ". Solicito que respondan por escrito a lo siguiente:\n\n1. Si mis datos personales quedaron expuestos y cuáles son.\n2. En qué fechas ocurrió y cuándo tuvieron conocimiento.\n3. Qué medidas adoptaron y si ofrecen monitoreo de crédito o protección de identidad sin costo.\n4. A quién puedo dirigirme para dar seguimiento a esta solicitud." + right + "\n\nPueden responder a [correo electrónico o dirección].\n\nAtentamente,\n[nombre completo]\n[fecha]"
+}
+
+/// The letter of a case with a button to copy it.
+export fn block(card: &Case.Card) -> H.Node { shown("Modelo de carta para solicitar información", text(card), mail(card)) }
+
+/// The answer to a letter received.
+export fn reply() -> H.Node { shown("Responda a la organización", "Asunto: " + SUBJECT + "\n\n" + REPLY, mailing(SUBJECT, REPLY)) }
+
+/// A letter under its title, to be mailed or copied.
+fn shown(title: Str, written: Str, mailto: Str) -> H.Node {
+  H.section().class("block letter").id(ANCHOR).holding([
+      H.h2().says(title),
+      H.p().says("Ábrala en su correo o cópiela, complete los campos entre corchetes y envíela a la organización. Usted escribe la dirección: búsquela en la página oficial. No incluya su número de Seguro Social."),
+      H.tag("pre").at("tabindex", "0").id("texto-carta").says(written),
+      H.p().class("buttons").holding([
+          H.a().class("button button-small").href(mailto).holding([Icons.sized("mail", 16), H.span().says("Escribir por correo")]),
+          H.button().kind("button").class("button button-small button-quiet").data("copy", "texto-carta").flag("hidden").holding([Icons.sized("copy", 16), H.span().says("Copiar carta")]),
+          H.a().class("button button-small button-quiet").href(Routes.DEADLINES).says("Plazos de notificación")
+        ])
+    ])
+}

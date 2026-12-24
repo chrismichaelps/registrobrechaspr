@@ -1,0 +1,102 @@
+/** @View.Components.CountryMap.Drawn — the map of the United States: the more reports a state has, the darker it is */
+module View.Components.CountryMap
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Constants.Routes as Routes
+import Domain.Country as Country
+import Utils.Numbers as Numbers
+import View.Components.Atlas as Atlas
+import View.Components.Charts as Charts
+import View.Links as Links
+
+/// Where a state of the map leads. Puerto Rico has its own registry.
+fn address(state: &Country.State) -> Str { if state.code == Country.PUERTO_RICO { Routes.BREACHES } else { Links.state(state.slug) } }
+
+/// A number of reports, in words.
+fn reports(value: Int) -> Str { Numbers.counted(value, "informe", "informes") }
+
+/// The blues of the scale, as red, green, and blue: none, half of the most, and the most.
+const LIGHTEST: Array[Int] = [209, 224, 245]
+const MIDDLE: Array[Int] = [47, 103, 186]
+const DARKEST: Array[Int] = [11, 37, 69]
+
+/// The colour of an amount on the scale.
+fn shade(amount: Int, most: Int) -> Str {
+  let part = if most <= 0 { 0 } else { amount * 200 / most }
+  if part <= 100 { between(LIGHTEST, MIDDLE, part) } else { between(MIDDLE, DARKEST, part - 100) }
+}
+
+/// A colour some hundredths of the way from one to another.
+fn between(from: Array[Int], to: Array[Int], part: Int) -> Str { "rgb(" + [0, 1, 2].map(|channel: Int| show(from[channel] + (to[channel] - from[channel]) * part / 100)).join(",") + ")" }
+
+/// An amount of a measure with what it counts.
+fn told(measure: &Country.Measure, value: Int) -> Str {
+  match measure {
+    case Country.Amount => reports(value)
+    case Country.Rate => Numbers.decimal(value) + " por cada 100,000 habitantes"
+  }
+}
+
+/// What the pointer reads over a state: its measure and, beside it, the other figure that gives it scale.
+fn tip(measure: &Country.Measure, state: &Country.State, whole: Int) -> Str {
+  told(measure, Country.measured(measure, state)) + " · " + (match measure {
+      case Country.Amount => Charts.share(state.listed, whole)
+      case Country.Rate => reports(state.listed)
+    })
+}
+
+/// The map with its scale. A list with the same figures always goes with it, so only the pointer reaches the drawing.
+export fn drawing(measure: &Country.Measure, country: &Country.Country) -> H.Node {
+  let whole = Country.listed(country)
+  let least = Country.least(measure, country)
+  let most = Country.most(measure, country) - least
+  var regions: Array[H.Node] = []
+  for shape in Atlas.SHAPES {
+    for state in country.states {
+      if state.code == shape.code {
+        let region = H.tag("path").class("region").at("d", shape.path).at("fill", shade(Country.measured(measure, &state) - least, most)).data("name", state.name).data("tip", tip(measure, &state, whole))
+        regions = regions.push(H.a().href(address(&state)).at("tabindex", "-1").holding([region]))
+      }
+    }
+  }
+  let step = |offset: Str, amount: Int| H.tag("stop").at("offset", offset).at("stop-color", shade(amount, most))
+  H.div().class("map").at("aria-hidden", "true").holding([
+      H.tag("svg").at("viewBox", Atlas.BOX).holding([
+          H.tag("rect").class("map-frame").at("x", "830").at("y", "508").at("width", "128").at("height", "72").at("rx", "4"),
+          H.tag("text").class("map-name").at("x", "894").at("y", "586").says("Puerto Rico"),
+          H.tag("g").holding(regions), H.tag("path").class("raised")
+        ]),
+      H.p().class("map-scale").holding([
+          H.span().says(match measure { case Country.Amount => "0" case Country.Rate => Numbers.decimal(least) }),
+          H.tag("svg").holding([H.tag("linearGradient").id("escala").holding([step("0", 0), step("0.5", most / 2), step("1", most)]), H.tag("rect").at("width", "100%").at("height", "100%").at("rx", "3").at("fill", "url(#escala)")]),
+          H.span().says(told(measure, least + most))
+        ])
+    ])
+}
+
+/// The states as bars; Puerto Rico stands out.
+fn bars(measure: &Country.Measure, states: &Array[Country.State]) -> Array[Charts.Bar] {
+  let held = *measure
+  states.map(|state: Country.State| Charts.Bar{label: state.name, amount: Country.measured(&held, &state), address: address(&state), tone: if state.code == Country.PUERTO_RICO { Charts.STRONG } else { Charts.QUIET }})
+}
+
+/// The first states of a measure, as many as asked for, under a title.
+export fn leading(title: Str, measure: &Country.Measure, country: &Country.Country, shown: Int) -> H.Node {
+  let states = Country.ranked(measure, country)
+  let kept = bars(measure, &states.slice(0, if states.length() < shown { states.length() } else { shown }))
+  match measure {
+    case Country.Amount => Charts.ranking(&Charts.Heading{title: title, note: "Porcentaje sobre los " + Numbers.grouped(Country.listed(country)) + " informes con un estado indicado."}, Country.listed(country), &kept)
+    case Country.Rate => Charts.measured(&Charts.Heading{title: title, note: "Informes desde 2009 por cada 100,000 habitantes."}, Numbers.decimal, &kept)
+  }
+}
+
+/// The map beside the states with most reports.
+export fn summary(country: &Country.Country, shown: Int) -> H.Node {
+  H.div().class("country country-summary").data("country", "").holding([drawing(&Country.Amount, country), leading("Estados con más informes", &Country.Amount, country, shown)])
+}
+
+/// The map over every state.
+export fn full(title: Str, measure: &Country.Measure, country: &Country.Country) -> H.Node {
+  H.div().class("country").data("country", "").holding([drawing(measure, country), leading(title, measure, country, country.states.length())])
+}

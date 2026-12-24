@@ -1,0 +1,161 @@
+/** @View.Layout.Shell — the document every page is rendered inside */
+module View.Layout
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Std.Option as Option
+import Constants.App as App
+import Constants.Routes as Routes
+import Utils.Query as Query
+import View.Components.Adjustments as Adjustments
+import View.Components.Icons as Icons
+import View.Links as Links
+import View.Seo as Seo
+
+/** @View.Layout.Column — a titled group of links of the footer */
+type Column = { title: Str, links: Array[Routes.Link] }
+
+/** @View.Layout.Shell — the words and links around every page */
+type Shell = {
+  adjust: Routes.Link,
+  assistant: Routes.Link,
+  notice: Str,
+  noticeLink: Routes.Link,
+  action: Routes.Link,
+  navigation: Array[Routes.Link],
+  footer: Array[Column],
+  about: Str,
+  credit: (Str, Str),
+  limits: Str
+}
+
+/// What surrounds every page.
+const SHELL: Shell = Shell {
+  adjust: Routes.Link{path: Routes.ACCESSIBILITY, label: "Opciones de accesibilidad"}, assistant: Routes.Link{path: Routes.ASK, label: "Consultar al asistente del registro"},
+  notice: "Cada dato incluye su fuente. ", noticeLink: Routes.Link{path: Routes.SOURCES, label: "Consultar las fuentes"}, action: Routes.Link{path: Routes.TIP, label: "Informar una brecha"},
+  navigation: [
+    Routes.Link{path: Routes.BREACHES, label: "Brechas"}, Routes.Link{path: Routes.ORGANIZATIONS, label: "Organizaciones"}, Routes.Link{path: Routes.COUNTRY, label: "Estados Unidos"}, Routes.Link{path: Routes.STATISTICS, label: "Estadísticas"},
+    Routes.Link{path: Routes.GUIDES, label: "Protección"}, Routes.Link{path: Routes.ASK, label: "Consultas"}
+  ],
+  footer: [
+    Column{title: "Registro", links: [Routes.Link{path: Routes.BREACHES, label: "Brechas"}, Routes.Link{path: Routes.INCIDENTS, label: "Incidentes"}, Routes.Link{path: Routes.ORGANIZATIONS, label: "Organizaciones"}, Routes.Link{path: Routes.PROVIDERS, label: "Proveedores"}, Routes.Link{path: Routes.SANCTIONS, label: "Sanciones"}, Routes.Link{path: Routes.THREATS, label: "Amenazas"}, Routes.Link{path: Routes.STATISTICS, label: "Estadísticas"}, Routes.Link{path: Routes.COUNTRY, label: "Mapa de Estados Unidos"}]},
+    Column{title: "Protección", links: [Routes.Link{path: Routes.GUIDES, label: "Guías"}, Routes.Link{path: Routes.READER, label: "Entienda su carta"}, Routes.Link{path: Routes.PLAN, label: "Mi plan"}, Routes.Link{path: Routes.ABROAD, label: "Si vive fuera de Puerto Rico"}, Routes.Link{path: Routes.ASK, label: "Consultar al registro"}, Routes.Link{path: Routes.GLOSSARY, label: "Glosario"}, Routes.Link{path: Routes.FOLLOWING, label: "Mis organizaciones"}, Routes.Link{path: Routes.DEADLINES, label: "Plazos de notificación"}, Routes.Link{path: Routes.TIP, label: "Informar una brecha"}]},
+    Column{title: "Proyecto", links: [Routes.Link{path: Routes.MANIFESTO, label: "Acerca del registro"}, Routes.Link{path: Routes.CRITERIA, label: "Criterios"}, Routes.Link{path: Routes.SOURCES, label: "Fuentes"}, Routes.Link{path: Routes.RESEARCH, label: "Prensa e investigación"}, Routes.Link{path: Routes.DATA, label: "Datos abiertos"}, Routes.Link{path: Routes.EMBEDS, label: "Gráficas para otras páginas"}, Routes.Link{path: Routes.ACCESSIBILITY, label: "Accesibilidad"}, Routes.Link{path: Routes.LEGAL, label: "Aviso legal"}]}
+  ],
+  about: "Registro público de brechas de datos personales en Puerto Rico. Cada dato incluye su fuente.",
+  credit: ("Creado por ", ", sin patrocinadores. Este sitio no utiliza cookies. No es una página oficial del Gobierno."),
+  limits: "Este registro no sustituye una querella ni una notificación legal. Las marcas y los logotipos pertenecen a sus titulares y se utilizan únicamente para identificar a cada organización."
+}
+
+/// A page in the site SHELL. It is written in Spanish; another language is told once the page is whole.
+export fn page(siteUrl: Str, meta: &Seo.Meta, content: Array[H.Node]) -> Html.Html {
+  H.html().lang("es-PR").holding([
+      H.head().holding(assets().concat(Seo.head(siteUrl, meta))),
+      H.body().class(if meta.path == Routes.HOME { "is-home" } else { "" }).holding([
+          H.a().class("skip").href("#contenido").says("Ir al contenido"),
+          H.a().class("adjust-open").href(SHELL.adjust.path + "#" + Adjustments.ANCHOR).data("adjust", "1").label(SHELL.adjust.label).title(SHELL.adjust.label).holding([Icons.sized("access", 30)]),
+          header(meta.path),
+          H.main().id("contenido").at("tabindex", "-1").holding(content),
+          footer(),
+          assistant(meta)
+        ])
+    ]).html()
+}
+
+/// The way to the assistant from any page but its own. The script opens it over the page; without one it is a link.
+fn assistant(meta: &Seo.Meta) -> H.Node {
+  if meta.path.startsWith(SHELL.assistant.path) { return H.nothing() }
+  H.a().class("assistant-open").href(SHELL.assistant.path + Query.render(&[Query.Param{name: "sobre", value: meta.about}])).data("assistant", "/assets/brand/mark.svg?v=" + App.ASSET_VERSION).label(SHELL.assistant.label).holding([Icons.sized("chat", 28)])
+}
+
+/// Charset, viewport, icons, fonts, styles, and the script.
+fn assets() -> Array[H.Node] {
+  let version = "?v=" + App.ASSET_VERSION
+  let font = |file: Str| H.link().rel("preload").href("/assets/fonts/" + file).at("as", "font").kind("font/woff2").at("crossorigin", "anonymous")
+  [
+    H.meta().at("charset", "utf-8"),
+    H.meta().name("viewport").at("content", "width=device-width, initial-scale=1"),
+    H.meta().name("theme-color").at("content", App.THEME_COLOR),
+    H.meta().name("color-scheme").at("content", "light"),
+    H.link().rel("icon").href(Routes.FAVICON + version).at("sizes", "48x48"),
+    H.link().rel("icon").href("/assets/brand/icon.svg" + version).kind("image/svg+xml").at("sizes", "any"),
+    H.link().rel("apple-touch-icon").href("/assets/brand/apple-touch-icon.png" + version),
+    H.link().rel("manifest").href(Routes.MANIFEST + version),
+    H.link().rel("alternate").kind("application/rss+xml").title("Brechas nuevas").href(Routes.FEED),
+    font("public-sans.woff2"),
+    H.script().src("/assets/js/ajustes.js" + version),
+    H.link().rel("stylesheet").href("/assets/css/site.css" + version),
+    H.script().src("/assets/js/site.js" + version).flag("defer")
+  ]
+}
+
+/// The mark and the name, over a light or a dark ground.
+fn brand(mark: Str) -> H.Node {
+  H.a().class("brand").href(Routes.HOME).holding([
+      H.img().src("/assets/brand/" + mark + "?v=" + App.ASSET_VERSION).alt("").at("width", "56").at("height", "42"),
+      H.span().class("brand-name").holding([H.strong().says("Brechas"), H.span().says("Puerto Rico")])
+    ])
+}
+
+/// One navigation link, marked when it is the page being read.
+fn navigation(path: Str) -> Array[H.Node] {
+  SHELL.navigation.map(|entry: Routes.Link| {
+      let link = H.a().href(entry.path).says(entry.label)
+      if path == entry.path || path.startsWith(entry.path + "?") { link.at("aria-current", "page") } else { link }
+    })
+}
+
+/// The same page in the other language, or its front page. A question is not carried over: it is written in the language of who asks.
+fn translated(path: Str) -> H.Node {
+  let address = path.split("?")[0]
+  let other = if address == Routes.ASK { Routes.ENGLISH_ASK } else if Option.isSome(&Links.counterpart(address)) { Links.told(path) } else { Routes.ENGLISH }
+  H.a().class("strip-language").href(other).lang("en").at("hreflang", "en").says("English")
+}
+
+/// The notice line and the top bar; on narrow screens the links fold into a menu that works without scripts.
+fn header(path: Str) -> H.Node {
+  let own = navigation(path)
+  H.header().class("top").holding([
+      H.div().class("strip").holding([
+          H.p().holding([H.span().class("strip-notice").says(SHELL.notice), H.a().href(SHELL.noticeLink.path).says(SHELL.noticeLink.label)]),
+          translated(path)
+        ]),
+      H.div().class("topbar").holding([
+          H.div().class("topbar-inner").holding([
+              brand("mark.svg"),
+              H.nav().class("topnav").label("Menú").holding(own),
+              H.a().class("bell").href(Routes.FOLLOWING).data("source", Routes.FOLLOWED).label("Mis organizaciones").title("Mis organizaciones").holding([Icons.sized("bell", 22)]),
+              H.a().class("button button-small").href(SHELL.action.path).says(SHELL.action.label),
+              H.tag("details").class("menu").holding([
+                  H.tag("summary").holding([H.span().says("Menú"), Icons.sized("menu", 22)]),
+                  H.nav().class("menu-panel").label("Menú").holding(own.push(H.a().href(Routes.FOLLOWING).says("Mis organizaciones")).push(H.a().href(SHELL.action.path).says(SHELL.action.label)))
+                ])
+            ])
+        ])
+    ])
+}
+
+/// The footer: what the site is, its columns, and the feeds.
+fn footer() -> H.Node {
+  let columns = SHELL.footer.map(|column: Column| H.nav().label(column.title).holding([
+        H.h2().says(column.title),
+        H.ul().holding(column.links.map(|entry: Routes.Link| H.li().holding([H.a().href(entry.path).says(entry.label)])))
+      ]))
+  H.footer().class("footer").holding([
+      H.div().class("footer-inner").holding([
+          H.div().class("footer-about").holding([
+              brand("mark-light.svg"),
+              H.p().says(SHELL.about),
+              H.p().class("footer-feeds").holding([
+                  H.a().href(Routes.FEED).holding([Icons.sized("feed", 16), H.words("RSS")])
+                ])
+            ]),
+          H.div().class("footer-columns").holding(columns)
+        ]),
+      H.div().class("footer-note").holding([
+          H.p().holding([H.words(SHELL.credit[0]), H.a().href(Routes.AUTHOR).says(App.AUTHOR), H.words(SHELL.credit[1])]),
+          H.p().says(SHELL.limits)
+        ])
+    ])
+}

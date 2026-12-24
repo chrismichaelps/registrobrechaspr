@@ -1,0 +1,46 @@
+/** @View.Components.Organizations.Tiles — organizations as tiles */
+module View.Components.Organizations
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Domain.Registry as Registry
+import Utils.Numbers as Numbers
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Links as Links
+
+/// A grid of organizations.
+export fn grid(cards: &Array[Registry.OrganizationCard]) -> H.Node { H.ul().class("tiles").holding(cards.map(|card: Registry.OrganizationCard| tile(&card))) }
+
+/// One organization with what the registry holds about it.
+fn tile(card: &Registry.OrganizationCard) -> H.Node {
+  H.li().class("tile").holding([
+      Parts.logo(card.name, &card.logo, "medium"),
+      H.div().holding([
+          H.h3().holding([H.a().href(Links.organization(card.slug)).says(card.name)]),
+          H.p().class("tile-sector").says(card.sector),
+          H.p().class("tile-count").data("cases", standing(card)).says(summary(card))
+        ])
+    ])
+}
+
+/// The same figures without words, to tell in any language whether something changed.
+fn standing(card: &Registry.OrganizationCard) -> Str { [card.breaches, card.incidents, card.provided, card.affected].map(|count: Int| show(count)).join("-") }
+
+/// What an organization appears for, most relevant first.
+export fn summary(card: &Registry.OrganizationCard) -> Str {
+  var parts: Array[Str] = []
+  if card.breaches > 0 { parts = parts.push(Numbers.counted(card.breaches, "brecha", "brechas")) }
+  if card.incidents > 0 { parts = parts.push(Numbers.counted(card.incidents, "incidente", "incidentes")) }
+  if card.provided > 0 { parts = parts.push("proveedor en " + Numbers.counted(card.provided, "caso", "casos")) }
+  if card.affected > 0 { parts = parts.push("afectada en " + Numbers.counted(card.affected, "caso", "casos")) }
+  parts.join(" · ")
+}
+
+/// Organizations offered while typing, and the same search in the rest of the country.
+export fn suggestions(typed: Str, cards: &Array[Registry.OrganizationCard]) -> H.Node {
+  let everywhere = if typed.isEmpty() { [] } else { [H.li().holding([H.a().class("suggestion-usa").href(Links.everywhere(typed)).holding([Icons.sized("search", 20), H.span().says("Buscar «" + typed + "» en Estados Unidos")])])] }
+  H.ul().class("suggestions").holding(cards.map(|card: Registry.OrganizationCard| H.li().holding([
+          H.a().href(Links.organization(card.slug)).holding([Parts.logo(card.name, &card.logo, "small"), H.span().says(card.name), H.span().class("suggestion-count").says(summary(&card))])
+        ])).concat(everywhere))
+}

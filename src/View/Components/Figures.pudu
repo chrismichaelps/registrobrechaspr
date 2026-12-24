@@ -1,0 +1,76 @@
+/** @View.Components.Figures.Told — the registry in figures, said the same way wherever they are shown */
+module View.Components.Figures
+
+import Std.Html.Build as H
+import Std.Option as Option
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Domain.Registry as Registry
+import Domain.Tally as Tally
+import Utils.Callback as Callback
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import View.Components.Charts as Charts
+
+/// The last year of a series, or an empty one.
+fn latest(years: &Array[Registry.Year]) -> Registry.Year {
+  var found = Registry.Year{year: 0, breaches: 0, incidents: 0, people: 0}
+  for year in *years { if year.year > found.year { found = year } }
+  found
+}
+
+/// The four figures that sum up the registry.
+export fn summary(totals: &Registry.Totals, years: &Array[Registry.Year], levels: &Array[Case.Choice]) -> H.Node {
+  let last = latest(years)
+  let before = Numbers.sum(&years.filter(|year: Registry.Year| year.year == last.year - 1).map(|year: Registry.Year| year.breaches))
+  let grave = Numbers.sum(&levels.filter(|choice: Case.Choice| choice.slug == "4").map(|choice: Case.Choice| choice.cases))
+  let fined = Numbers.dollars(totals.sanctionsUsd).split(" ")
+  Charts.headlines([
+      Charts.Headline{value: show(last.breaches), label: "brechas informadas en " + show(last.year), strong: show(before), rest: "en " + show(last.year - 1)},
+      Charts.Headline{value: Numbers.grouped(totals.breaches), label: "brechas documentadas desde 2010", strong: show(totals.incidents), rest: "incidentes, contados aparte"},
+      Charts.Headline{value: show(Numbers.percent(grave, totals.breaches)) + " %", label: "de las brechas implican un riesgo muy alto", strong: show(grave), rest: "de " + show(totals.breaches) + " brechas"},
+      Charts.Headline{value: fined[0], label: (if fined.length() > 1 { fined[1] + " " } else { "" }) + "en multas y acuerdos con autoridades", strong: show(totals.organizations), rest: "organizaciones en el registro"}
+    ])
+}
+
+/// One bar for each year, the last one apart from the rest.
+fn yearly(years: &Array[Registry.Year], amount: Callback.Mapper[Registry.Year, Int]) -> Array[Charts.Bar] {
+  let last = latest(years).year
+  years.map(|year: Registry.Year| Charts.Bar{label: show(year.year), amount: amount(year), address: "", tone: if year.year == last { Charts.STRONG } else { Charts.QUIET }})
+}
+
+/// Up to when the last year counts.
+fn until(totals: &Registry.Totals, years: &Array[Registry.Year]) -> Str {
+  match totals.updatedOn {
+    case Some(day) => " " + show(latest(years).year) + " incluye lo publicado hasta el " + Dates.long(day) + "."
+    case None => ""
+  }
+}
+
+/// Breaches year by year.
+export fn breachesByYear(totals: &Registry.Totals, years: &Array[Registry.Year]) -> H.Node { Charts.columns(&Charts.Heading{title: "Brechas informadas por año", note: "Debajo de cada año figura su total." + until(totals, years)}, "brecha", "brechas", &yearly(years, |year: Registry.Year| year.breaches)) }
+
+/// People reached year by year.
+export fn peopleByYear(years: &Array[Registry.Year]) -> H.Node { Charts.columns(&Charts.Heading{title: "Personas afectadas por año", note: "Suma solo las brechas con una cifra publicada. Una misma persona puede figurar en varias."}, "persona", "personas", &yearly(years, |year: Registry.Year| year.people)) }
+
+/// Choices of a filter as bars that lead to their breaches.
+export fn bars(choices: &Array[Case.Choice], filter: Str) -> Array[Charts.Bar] {
+  choices.sortBy(|left: Case.Choice, right: Case.Choice| left.cases > right.cases).map(|choice: Case.Choice| Charts.Bar{label: choice.name, amount: choice.cases, address: if filter.isEmpty() { "" } else { Routes.BREACHES + "?" + filter + "=" + choice.slug }, tone: ""})
+}
+
+/// Counts as bars.
+export fn counted(counts: &Array[Tally.Count], prefix: Str) -> Array[Charts.Bar] { counts.map(|found: Tally.Count| Charts.Bar{label: found.name, amount: found.cases, address: if prefix.isEmpty() { "" } else { prefix + found.slug }, tone: ""}) }
+
+/// The causes; attacks from outside stand apart from the rest.
+export fn causes(choices: &Array[Case.Choice]) -> Array[Charts.Bar] {
+  choices.sortBy(|left: Case.Choice, right: Case.Choice| left.cases > right.cases).map(|choice: Case.Choice| Charts.Bar{label: choice.name, amount: choice.cases, address: Routes.BREACHES + "?causa=" + choice.slug, tone: if Tally.originOf(choice.slug) == Tally.Attack { Charts.STRONG } else { Charts.QUIET }})
+}
+
+/// What the two tones of the causes stand for.
+export fn causesLegend() -> H.Node { Charts.legend([(Charts.STRONG, "Ataque informático externo"), (Charts.QUIET, "Otras causas")]) }
+
+/// The levels of risk, the highest first, each in its own colour.
+export fn risks(choices: &Array[Case.Choice]) -> Array[Charts.Bar] {
+  let level = |choice: Case.Choice| Option.unwrapOr(choice.slug.toInt(), 0)
+  choices.sortBy(|left: Case.Choice, right: Case.Choice| level(left) > level(right)).map(|choice: Case.Choice| Charts.Bar{label: Case.riskName(level(choice)), amount: choice.cases, address: Routes.BREACHES + "?riesgo=" + choice.slug, tone: "risk-" + show(level(choice))})
+}

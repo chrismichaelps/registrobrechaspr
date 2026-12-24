@@ -1,0 +1,19 @@
+/** @View.Components.Sharing.Buttons — passing a page on; what is shared is always the page's canonical address */
+module View.Components.Sharing
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Utils.Query as Query
+import View.Components.Icons as Icons
+
+/// A message with its link for WhatsApp, which works without scripts, and the device's own sharing or a copied
+/// link, which the script turns on.
+export fn buttons(message: Str, address: Str) -> H.Node { labelled("Enviar por WhatsApp", "Copiar enlace", message, address) }
+
+/// The same buttons with their names in any language.
+export fn labelled(send: Str, copy: Str, message: Str, address: Str) -> H.Node {
+  H.p().class("buttons sharing").holding([
+      H.a().class("button button-small button-quiet").href("https://wa.me/" + Query.render(&[Query.Param{name: "text", value: message + " " + address}])).rel("noopener nofollow").holding([Icons.sized("share", 16), H.words(send)]),
+      H.button().kind("button").class("button button-small button-quiet").data("share", message).flag("hidden").holding([Icons.sized("copy", 16), H.span().says(copy)])
+    ])
+}

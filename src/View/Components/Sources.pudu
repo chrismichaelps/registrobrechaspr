@@ -1,0 +1,42 @@
+/** @View.Components.Sources.Evidence — a source with what is needed to check it years later */
+module View.Components.Sources
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Constants.Routes as Routes
+import Domain.Case as Case
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+
+/// The title of a source, linked to the original.
+export fn title(item: &Case.Source) -> H.Node {
+  H.p().class("source-title").holding([Parts.external(item.url, item.title), if item.official { H.span().class("tag tag-firm").says("Oficial") } else { H.nothing() }])
+}
+
+/// The file as it was read and the archived copy, when there are any.
+export fn evidence(item: &Case.Source) -> H.Node {
+  var parts: Array[H.Node] = []
+  if let Some(file) = item.document {
+    let pages = match file.pages {
+      case Some(count) => ", " + Numbers.counted(count, "página", "páginas")
+      case None => ""
+    }
+    parts = parts.push(H.a().class("document").href(item.url).rel("noopener nofollow").label("Abrir el documento " + file.format + ": " + item.title).holding([Icons.sized("file", 18), H.words(file.format + pages + ", " + size(file.bytes))]))
+  }
+  if let Some(address) = item.archive {
+    parts = parts.push(H.a().class("document").href(address).rel("noopener nofollow").label("Copia archivada: " + item.title).holding([Icons.sized("archive", 18), H.words("Copia archivada")]))
+  }
+  if parts.isEmpty() { return H.nothing() }
+  H.div().class("evidence").holding([
+      H.p().class("documents").holding(parts),
+      match item.document {
+        case Some(file) => H.tag("details").class("print").holding([H.tag("summary").says("Huella del archivo consultado"), H.p().holding([H.tag("code").says(file.sha256)]), H.p().class("muted").holding([H.words("SHA-256, " + Dates.long(item.accessedOn) + ". "), H.a().href(Routes.GLOSSARY + "#sha-256").says("Qué es")])])
+        case None => H.nothing()
+      }
+    ])
+}
+
+/// A file size as people say it.
+export fn size(bytes: Int) -> Str { if bytes >= 1000000 { show(bytes / 1000000) + "." + show((bytes % 1000000) / 100000) + " MB" } else { show((bytes + 999) / 1000) + " KB" } }

@@ -1,0 +1,83 @@
+/** @View.Components.Cases.Rows — cases as rows and cards */
+module View.Components.Cases
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Domain.Advice as Advice
+import Domain.Case as Case
+import Utils.Dates as Dates
+import Utils.Numbers as Numbers
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Links as Links
+
+/// Data types shown as icons in a row; the rest are counted.
+const SHOWN_DATA: Int = 4
+
+/// A list of cases.
+export fn list(cards: &Array[Case.Card]) -> H.Node { H.ol().class("cases").holding(cards.map(|card: Case.Card| row(&card))) }
+
+/// One case. The title is the link and covers the whole row.
+export fn row(card: &Case.Card) -> H.Node {
+  H.li().class("case").holding([
+      H.tag("time").class("case-date").at("datetime", card.reportedOn).says(Dates.knownShort(card.reportedOn, card.datePrecision)),
+      Parts.logo(card.organization, &card.logo, "medium"),
+      H.div().class("case-main").holding([
+          H.p().class("case-organization").holding([H.words(card.organization), via(card)]),
+          H.h3().holding([H.a().href(Links.caseOf(card)).says(card.title)])
+        ]),
+      data(card),
+      people(card),
+      state(card),
+      Icons.sized("chevron", 18)
+    ])
+}
+
+/// The provider a case came through.
+fn via(card: &Case.Card) -> H.Node {
+  match card.provider {
+    case Some(name) => H.span().class("case-via").says("vía " + name)
+    case None => H.nothing()
+  }
+}
+
+/// The exposed data as icons, each with its name.
+fn data(card: &Case.Card) -> H.Node {
+  let count = card.data.length()
+  let shown = card.data.slice(0, if count < SHOWN_DATA { count } else { SHOWN_DATA })
+  var icons: Array[H.Node] = []
+  var drawn: Array[Str] = []
+  for kind in shown {
+    let icon = Advice.of(kind.slug).icon
+    if !drawn.contains(icon) {
+      drawn = drawn.push(icon)
+      icons = icons.push(H.span().class("datum").title(kind.name).holding([Icons.sized(icon, 18)]))
+    }
+  }
+  let names = card.data.map(|kind: Case.DataType| kind.name).join(", ")
+  H.div().class("case-data").holding(icons.push(H.span().class("sr").says(if names.isEmpty() { "Datos sin especificar" } else { "Datos: " + names })))
+}
+
+/// How many people a case affects; an unknown count is said, never shown as zero.
+fn people(card: &Case.Card) -> H.Node {
+  match card.people {
+    case Some(count) => H.p().class("case-people").holding([H.strong().says(Numbers.short(count)), H.span().says(" personas")])
+    case None => H.p().class("case-people is-unknown").says(if Case.isBreach(card) { "Personas sin precisar" } else { "" })
+  }
+}
+
+/// The risk of a breach, or the certainty of an incident.
+fn state(card: &Case.Card) -> H.Node { H.div().class("case-state").holding([if Case.isBreach(card) { Parts.risk(card.risk) } else { Parts.certainty(card.certainty) }]) }
+
+/// A case as a large card.
+export fn feature(card: &Case.Card) -> H.Node {
+  H.article().class("feature").holding([
+      H.div().class("feature-top").holding([Parts.logo(card.organization, &card.logo, "medium"), H.p().says(card.organization)]),
+      H.h3().holding([H.a().href(Links.caseOf(card)).says(card.title)]),
+      match card.people {
+        case Some(count) => H.p().class("feature-people").holding([H.strong().says(Numbers.grouped(count)), H.words(" personas afectadas")])
+        case None => H.p().class("feature-people").says("Personas afectadas sin precisar")
+      },
+      H.p().class("feature-date").holding([Parts.risk(card.risk), H.span().says(Dates.knownShort(card.reportedOn, card.datePrecision))])
+    ])
+}
