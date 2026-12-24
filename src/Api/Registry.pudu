@@ -1,0 +1,76 @@
+/** @Api.Registry.Client — the arguments of every database function the site calls */
+module Api.Registry
+
+import Std.Json as Json
+import Api.Supabase.Gateway as Gateway
+import Constants.Limits as Limits
+import Constants.Supabase as Supabase
+import Domain.Filters as Filters
+import Domain.Problem as Problem
+
+/** @Api.Registry.Reading — a function that only reads, with its arguments */
+export type Reading = { function: Str, arguments: Array[(Str, Json.Json)] }
+
+/// A reading without arguments.
+export fn plain(function: Str) -> Reading { Reading{function: function, arguments: []} }
+
+/// One record by its slug.
+export fn bySlug(function: Str, slug: Str) -> Reading { Reading{function: function, arguments: [("p_slug", Gateway.text(slug))]} }
+
+/// A page of cases.
+export fn cases(asked: &Filters.Cases, limit: Int) -> Reading {
+  Reading {
+    function: Supabase.LIST_CASES,
+    arguments: [
+      ("p_record", Gateway.text(asked.record)), ("p_query", Gateway.textOrNull(asked.query)), ("p_year", Gateway.whole(Filters.number(&asked.year))),
+      ("p_risk", Gateway.whole(Filters.number(&asked.risk))), ("p_sector", Gateway.textOrNull(asked.sector)), ("p_cause", Gateway.textOrNull(asked.cause)),
+      ("p_repeat", Gateway.truth(asked.repeated)), ("p_after", Gateway.textOrNull(asked.after)), ("p_limit", Json.Number(limit))
+    ]
+  }
+}
+
+/// A page of organizations.
+export fn organizations(asked: &Filters.Organizations) -> Reading {
+  Reading {
+    function: Supabase.LIST_ORGANIZATIONS,
+    arguments: [
+      ("p_query", Gateway.textOrNull(asked.search)), ("p_sector", Gateway.textOrNull(asked.area)), ("p_repeat", Gateway.truth(asked.repeating)),
+      ("p_after", Gateway.textOrNull(asked.cursor)), ("p_limit", Json.Number(Limits.ORGANIZATION_PAGE_SIZE))
+    ]
+  }
+}
+
+/// A page of the reports of a state.
+export fn reports(asked: &Filters.Reports) -> Reading {
+  Reading {
+    function: Supabase.USA_STATE,
+    arguments: [("p_slug", Gateway.text(asked.state)), ("p_query", Gateway.textOrNull(asked.query)), ("p_year", Gateway.whole(Filters.number(&asked.year))), ("p_page", Json.Number(asked.page))]
+  }
+}
+
+/// A page of the reports of any state whose organization has the search in its name.
+export fn everywhere(asked: &Filters.Reports) -> Reading {
+  Reading{function: Supabase.USA_SEARCH, arguments: [("p_query", Gateway.text(asked.query)), ("p_page", Json.Number(asked.page))]}
+}
+
+/// The reports of a state as the lines of a table, or those of every state when none is named.
+export fn table(state: Str) -> Reading { Reading{function: Supabase.USA_EXPORT, arguments: [("p_slug", Gateway.textOrNull(state))]} }
+
+/// Organizations spelled like a text.
+export fn suggest(query: Str) -> Reading { Reading{function: Supabase.SUGGEST_ORGANIZATIONS, arguments: [("p_query", Gateway.text(query))]} }
+
+/// The published cases after an id, for the open data files.
+export fn exported(after: Int) -> Reading {
+  Reading{function: Supabase.EXPORT_CASES, arguments: [("p_after", Json.Number(after)), ("p_limit", Json.Number(Limits.EXPORT_PAGE))]}
+}
+
+/// Runs a reading; it may be repeated once after a transient failure.
+export fn run(gateway: &Gateway.Gateway, reading: &Reading) -> Problem.Answer[Json.Json] {
+  Gateway.call(gateway, reading.function, &reading.arguments, Gateway.Read)
+}
+
+/// Records a sealed tip under the visitor's digest. It is never repeated.
+export fn submitTip(gateway: &Gateway.Gateway, sealed: Str, visitor: Str) -> Problem.Answer[()] {
+  let _answer = Gateway.call(gateway, Supabase.SUBMIT_TIP, &[("p_sealed", Gateway.text(sealed)), ("p_visitor", Gateway.text(visitor))], Gateway.Write)?
+  Ok(())
+}

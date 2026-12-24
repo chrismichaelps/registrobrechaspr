@@ -1,0 +1,12 @@
+/** @Config.Digest.Key — the key that limits tips without storing who sent them */
+module Config.Digest
+
+import Std.Bytes as Bytes
+import Std.Result as Result
+
+/// The 32 bytes a key written as 64 hexadecimal characters stands for.
+export fn bytes(written: Str) -> Result[Bytes, Str] {
+  let text = written.trim()
+  if text.length() != 64 { return Err("the digest key must be 64 hexadecimal characters") }
+  Result.mapErr(Bytes.decodeHex(text), |_problem: Bytes.BytesError| "the digest key must be hexadecimal")
+}

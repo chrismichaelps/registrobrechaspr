@@ -1,0 +1,57 @@
+/** @Api.Supabase.Gateway.Critical — database functions, whoever carries the calls to them */
+module Api.Supabase.Gateway
+
+import Std.Json as Json
+import Std.Option as Option
+import Constants.Supabase as Supabase
+import Domain.Problem as Problem
+import Utils.Callback as Callback
+
+/** @Api.Supabase.Mode — whether a call may be repeated after a transient failure */
+export type Mode = Read | Write
+
+/** @Api.Supabase.Call — a database function with its named arguments */
+export type Call = { function: Str, arguments: Json.Json, mode: Mode }
+
+/** @Api.Supabase.Carrier — takes a call to the database and brings its answer */
+export type Carrier = Callback.TryMapper[Call, Json.Json, Problem.Problem]
+
+/** @Api.Supabase.Gateway — what every database call goes through */
+export type Gateway = { carry: Carrier }
+
+/// Calls a database function with named arguments.
+export fn call(gateway: &Gateway, function: Str, arguments: &Array[(Str, Json.Json)], mode: Mode) -> Problem.Answer[Json.Json] { (gateway.carry)(Call{function: function, arguments: Json.object(arguments), mode: mode}) }
+
+/// The same gateway, asking in another language for the readings that carry texts of the registry.
+export fn speaking(gateway: &Gateway, language: Str) -> Gateway {
+  let held = *gateway
+  let carry: Carrier = |asked: Call| {
+    if !Supabase.WRITTEN.contains(asked.function) { return (held.carry)(asked) }
+    let arguments = Json.object(&[("p_language", text(language)), ("p_function", text(asked.function)), ("p_arguments", asked.arguments)])
+    (held.carry)(Call{function: Supabase.IN_LANGUAGE, arguments: arguments, mode: asked.mode})
+  }
+  Gateway{carry: carry}
+}
+
+/// The problem an unsuccessful answer names; the stable failure code is in `message`.
+export fn failure(document: &Json.Json, status: Int) -> Problem.Problem { Problem.fromApi(Option.unwrapOr(textAt(document, "message"), "status_" + show(status)), status) }
+
+/// A text field of a JSON object.
+fn textAt(document: &Json.Json, name: Str) -> Option[Str] { Json.asText(&Json.field(document, name)?) }
+
+/// A JSON text argument.
+export fn text(value: Str) -> Json.Json { Json.Text(value) }
+
+/// A JSON text argument, or `null` when empty.
+export fn textOrNull(value: Str) -> Json.Json { if value.isEmpty() { Json.Null } else { Json.Text(value) } }
+
+/// A JSON whole-number argument, or `null`.
+export fn whole(value: Option[Int]) -> Json.Json {
+  match value {
+    case Some(number) => Json.Number(number)
+    case None => Json.Null
+  }
+}
+
+/// A JSON truth argument.
+export fn truth(value: Bool) -> Json.Json { Json.Boolean(value) }
