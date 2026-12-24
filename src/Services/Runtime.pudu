@@ -1,0 +1,64 @@
+/** @Services.Runtime.Dependencies — what every use case is given */
+module Services.Runtime
+
+import Std.Json as Json
+import Std.Sync as Sync
+import Api.Supabase.Carriage as Carriage
+import Api.Supabase.Gateway as Gateway
+import Assistant.Model as Model
+import Assistant.Subject as Subject
+import Config.Settings as Settings
+import Constants.App as App
+import Domain.Vocabulary as Vocabulary
+import Locale.Catalogue as Catalogue
+
+/** @Services.Runtime.Remembered — an answer of the database and when it was read */
+export type Remembered = { readAt: Int, document: Json.Json }
+
+/** @Services.Runtime.Runtime — the gateway, the digest key, the site address, the public key that closes reports, the question model, the messages of its language, and the answers in memory */
+export type Runtime = {
+  gateway: Gateway.Gateway,
+  digestKey: Bytes,
+  siteUrl: Str,
+  reportKey: Str,
+  ownershipFile: Str,
+  model: Model.Model,
+  ordinary: Subject.Ordinary,
+  catalogue: Catalogue.Catalogue,
+  memory: Sync.Cell[Map[Str, Remembered]]
+}
+
+/// The runtime for the configured project.
+export fn create(settings: &Settings.Settings) -> Result[Runtime, Str] {
+  let gateway = Carriage.create(settings)?
+  let key = Settings.keyBytes(&settings.digestKey)?
+  let model = learned(App.QUESTION_MODEL)?
+  Ok(Runtime{..over(gateway, key, settings.siteUrl, model), reportKey: settings.reportKey, ownershipFile: settings.ownershipFile})
+}
+
+/// A runtime over a given gateway, also used by tests.
+export fn over(gateway: Gateway.Gateway, digestKey: Bytes, siteUrl: Str, model: Model.Model) -> Runtime {
+  Runtime{gateway: gateway, digestKey: digestKey, siteUrl: siteUrl, reportKey: "", ownershipFile: "", model: model, ordinary: mapOf(model.ordinary.concat(Vocabulary.common()).map(|word: Str| (word, true))), catalogue: Catalogue.ORIGINAL, memory: Sync.cell(mapOf([]))}
+}
+
+/// The same runtime in another language: its pages are told with a catalogue, and the database answers in it.
+export fn speaking(runtime: &Runtime, catalogue: Catalogue.Catalogue) -> Runtime {
+  Runtime{..*runtime, gateway: Gateway.speaking(&runtime.gateway, catalogue.language), catalogue: catalogue, memory: Sync.cell(mapOf([]))}
+}
+
+/// The messages of a language, from their file.
+export fn messages(language: Str) -> Result[Catalogue.Catalogue, Str] {
+  let path = App.MESSAGES + language + ".tsv"
+  match readFile(path) {
+    case Ok(text) => Ok(Catalogue.parse(language, text))
+    case Err(_) => Err("the messages are missing: " + path)
+  }
+}
+
+/// The question model a training left in a file.
+export fn learned(path: Str) -> Result[Model.Model, Str] {
+  match readFile(path) {
+    case Ok(text) => Model.read(text)
+    case Err(_) => Err("the question model is missing: " + path)
+  }
+}

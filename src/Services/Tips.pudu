@@ -1,0 +1,28 @@
+/** @Services.Tips.Intake — sealed tips recorded without reading them or storing who sent them */
+module Services.Tips
+
+import Std.Bytes as Bytes
+import Std.Crypto as Crypto
+import Api.Registry as Api
+import Domain.Problem as Problem
+import Domain.Tip as Tip
+import Services.Runtime as Runtime
+
+/** @Services.Tips.Sending — a tip, the address it came from, and when */
+export type Sending = { tip: Tip.Tip, address: Str, now: Int }
+
+/// Milliseconds in a day.
+const DAY_MILLIS: Int = 86400000
+
+/// A keyed one-way digest of an address for one day. It only serves the limit of tips per hour.
+export fn digest(runtime: &Runtime.Runtime, address: Str, now: Int) -> Str {
+  let day = show(now / DAY_MILLIS)
+  Crypto.sha256Hex(Bytes.encodeBase64Url(&Crypto.hmacSha256(&runtime.digestKey, &Bytes.fromText("tip|" + address + "|" + day))))
+}
+
+/// Records a sealed tip. A filled trap field is accepted without a trace, and a readable text is refused.
+export fn submit(runtime: &Runtime.Runtime, sending: &Sending) -> Problem.Answer[()] {
+  if !sending.tip.trap.isEmpty() { return Ok(()) }
+  if !Tip.isSealed(sending.tip.sealed) { return Err(Problem.Invalid) }
+  Api.submitTip(&runtime.gateway, sending.tip.sealed, digest(runtime, sending.address, sending.now))
+}

@@ -1,0 +1,168 @@
+/** @Services.Inquiries.Reader — a question in English joined to the records that answer it, after what the conversation remembers */
+module Services.Inquiries
+
+import Std.Option as Option
+import Std.Result as Result
+import Api.Registry as Api
+import Assistant.Subject as Subject
+import Assistant.Words as Words
+import Constants.Supabase as Supabase
+import Domain.Case as Case
+import Domain.Country as Country
+import Domain.Filters as Filters
+import Domain.Inquiry as Inquiry
+import Domain.Problem as Problem
+import Domain.Question as Question
+import Domain.Registry as Registry
+import Services.Registry as Reader
+import Services.Runtime as Runtime
+
+/// Words up to which a question goes on with the filters of the last list: «and the largest?».
+const BRIEF: Int = 5
+
+/// What a question asks, with the cases and states it names. One without a name goes on with the last organization.
+export fn answer(runtime: &Runtime.Runtime, asked: &Inquiry.Asked) -> Problem.Answer[Inquiry.Reading] {
+  let statistics: Registry.Statistics = Reader.read(runtime, &Api.plain(Supabase.STATISTICS_PAGE))?
+  let blank = Inquiry.Reading{text: asked.text, words: [], topic: Inquiry.Private, named: [], cases: [], states: [], sanctions: [], statistics: statistics, filters: Question.NOTHING.filters, given: asked.memory, kept: asked.memory}
+  if Question.isPrivate(asked.text) { return Ok(Inquiry.Reading{..blank, text: ""}) }
+  let words = Inquiry.dated(&Inquiry.renamed(&Words.split(asked.text)), asked.year)
+  if words.isEmpty() { return Ok(Inquiry.Reading{..blank, topic: Inquiry.Simply}) }
+  let cases = Reader.everyCase(runtime)?.sortBy(|left: Case.Exported, right: Case.Exported| left.card.reportedOn > right.card.reportedOn)
+  let fines: Registry.Sanctions = Reader.read(runtime, &Api.plain(Supabase.SANCTIONS_PAGE))?
+  let direct = naming(&words, &involved(&cases))
+  let said = if direct.isEmpty() && Inquiry.isReturning(&words) { spoken(asked, &cases).filter(|one: Question.Subject| one.slug != asked.memory.about).slice(0, 1) } else { direct }
+  let topic = Inquiry.topicOf(&words)
+  if topic == Inquiry.Recap { return Ok(Inquiry.Reading{..blank, words: words, topic: topic, named: spoken(asked, &cases)}) }
+  let states = if said.isEmpty() && topic != Inquiry.Abroad { placed(runtime, &words, &topic) } else { [] }
+  // «A breach at Costco?» names someone, though nobody here knows who: the one talked about before never answers for it.
+  if said.isEmpty() && states.isEmpty() { if let Some(name) = Inquiry.stranger(&words, &Inquiry.everyday()) { return Ok(Inquiry.Reading{..blank, words: words, topic: Inquiry.Missing(name)}) } }
+  let filters = narrowing(asked, &words, &cases, !said.isEmpty())
+  let pointed = if said.isEmpty() && states.isEmpty() { pointedAt(asked, &words, &topic, &cases, &filters) } else { None }
+  let named = if !said.isEmpty() { said } else { match pointed {
+      case Some(found) => [subjectOf(&found)]
+      case None => if states.isEmpty() && goesOn(&topic, &words, &filters) { spokenOf(asked, &topic, &cases) } else { [] }
+    } }
+  let meant = if !states.isEmpty() { Inquiry.States } else { settled(asked, &topic, &words, &named, &filters, Option.isSome(&pointed)) }
+  let whole = if meant == Inquiry.Compared { compared(asked, &named, &cases) } else { named }
+  let chosen = match pointed {
+    case Some(found) => [found]
+    case None => if whole.isEmpty() { cases.filter(|one: Case.Exported| fits(&one, &filters)) } else { cases.filter(|one: Case.Exported| isOf(&one, &whole)) }
+  }
+  let reading = Inquiry.Reading{..blank, words: words, topic: meant, named: whole, cases: chosen, states: states, sanctions: fines.items.filter(|item: Registry.Sanction| whole.isEmpty() || !whole.filter(|one: Question.Subject| one.slug == item.organizationSlug).isEmpty()), filters: filters}
+  Ok(Inquiry.Reading{..reading, kept: remembering(&reading)})
+}
+
+/// The organizations some words name, up to two: each by its whole name, its rarest words, or with one letter wrong.
+fn naming(words: &Array[Str], everyone: &Array[Subject.Named]) -> Array[Question.Subject] {
+  let first = sought(words, everyone)
+  if first.organizations.length() != 1 { return first.organizations.map(|one: Subject.Named| Question.Subject{slug: one.slug, name: one.name}) }
+  let other = sought(&Words.masked(words, first.span), everyone).organizations.filter(|one: Subject.Named| one.slug != first.organizations[0].slug)
+  first.organizations.concat(if other.length() == 1 { other } else { [] }).map(|one: Subject.Named| Question.Subject{slug: one.slug, name: one.name})
+}
+
+/// The organizations the first name of some words may mean.
+fn sought(words: &Array[Str], everyone: &Array[Subject.Named]) -> Subject.Found {
+  let ordinary = Inquiry.everyday().insert(Words.ORGANIZATION, true)
+  let found = Subject.find(words, &ordinary, everyone)
+  if found.organizations.isEmpty() { Subject.nearly(words, &ordinary, everyone) } else { found }
+}
+
+/// What a question asks once it is known whom it names.
+fn settled(asked: &Inquiry.Asked, topic: &Inquiry.Topic, words: &Array[Str], named: &Array[Question.Subject], filters: &Filters.Cases, isPointed: Bool) -> Inquiry.Topic {
+  let last = Inquiry.topicNamed(asked.memory.after)
+  if isPointed { return if Inquiry.isOfCase(topic) { *topic } else { Inquiry.Happened } }
+  if named.length() == 2 { return Inquiry.Compared }
+  if *topic != Inquiry.Unsure { return *topic }
+  if named.isEmpty() {
+    // «And in 2024?» asks for the last list again, or how many there are.
+    return if Filters.params(filters).isEmpty() || words.length() > BRIEF { Inquiry.Unsure } else if [Inquiry.Largest, Inquiry.Latest].contains(last) { last } else { Inquiry.Count }
+  }
+  // «And Evertec?» asks again what was just answered; a name on its own asks what happened there.
+  if words.length() <= BRIEF && !asked.memory.about.isEmpty() && Inquiry.isOfCase(&last) { last } else { Inquiry.Happened }
+}
+
+/// Whether a question without a name goes on about the organization of the one before.
+fn goesOn(topic: &Inquiry.Topic, words: &Array[Str], filters: &Filters.Cases) -> Bool {
+  if words.contains("total") || !Filters.params(filters).isEmpty() { return false }
+  Inquiry.isOfCase(topic) || *topic == Inquiry.Letter
+}
+
+/// The organization being talked about, when there is one.
+fn spokenOf(asked: &Inquiry.Asked, topic: &Inquiry.Topic, cases: &Array[Case.Exported]) -> Array[Question.Subject] {
+  if *topic == Inquiry.Unsure { [] } else { known(asked.memory.about, cases) }
+}
+
+/// Every organization the conversation has been about, the last first.
+fn spoken(asked: &Inquiry.Asked, cases: &Array[Case.Exported]) -> Array[Question.Subject] {
+  Question.spoken(&asked.memory).reduce(|every: Array[Question.Subject], slug: Str| every.concat(known(slug, cases)), [])
+}
+
+/// The two organizations of a comparison: those named, completed with those talked about.
+fn compared(asked: &Inquiry.Asked, named: &Array[Question.Subject], cases: &Array[Case.Exported]) -> Array[Question.Subject] {
+  let both = named.concat(spoken(asked, cases).filter(|one: Question.Subject| !named.contains(one)))
+  if both.length() < 2 { [] } else { both.slice(0, 2) }
+}
+
+/// The case a question points at: «the second largest», or «what happened there» after a list.
+fn pointedAt(asked: &Inquiry.Asked, words: &Array[Str], topic: &Inquiry.Topic, cases: &Array[Case.Exported], filters: &Filters.Cases) -> Option[Case.Exported] {
+  let last = Inquiry.topicNamed(asked.memory.after)
+  let order = if [Inquiry.Largest, Inquiry.Latest].contains(*topic) { *topic } else { last }
+  if words.contains("time") || !asked.memory.about.isEmpty() && order != *topic { return None }
+  let place = Inquiry.place(words)?
+  let kind = if order == Inquiry.Largest { Question.Largest } else if order == Inquiry.Latest || order == Inquiry.Count { Question.Latest } else { return None }
+  let shown = Question.ranked(&kind, &cases.filter(|one: Case.Exported| fits(&one, filters)))
+  if place < shown.length() { Some(shown[place]) } else { None }
+}
+
+/// The filters a question names. A short one goes on with those of the last list, unless together they leave nothing.
+fn narrowing(asked: &Inquiry.Asked, words: &Array[Str], cases: &Array[Case.Exported], isNamed: Bool) -> Filters.Cases {
+  if isNamed { return Question.NOTHING.filters }
+  let said = Inquiry.filtersOf(words)
+  let last = asked.memory.filters
+  if words.length() > BRIEF || Filters.params(&said).length() > 1 { return said }
+  let both = Filters.Cases{..said, year: if said.year.isEmpty() { last.year } else { said.year }, sector: if said.sector.isEmpty() { last.sector } else { said.sector }, cause: if said.cause.isEmpty() { last.cause } else { said.cause }}
+  if cases.filter(|one: Case.Exported| fits(&one, &both)).isEmpty() { said } else { both }
+}
+
+/// Whether a case passes some filters.
+fn fits(one: &Case.Exported, filters: &Filters.Cases) -> Bool {
+  one.card.reportedOn.startsWith(filters.year) && (filters.sector.isEmpty() || one.card.sectorSlug == filters.sector) && (filters.cause.isEmpty() || one.card.causeSlug == filters.cause)
+}
+
+/// What the conversation remembers after an answer. An aside or a courtesy changes nobody; a list of everyone does.
+fn remembering(read: &Inquiry.Reading) -> Question.Memory {
+  let name = Inquiry.nameOf(&read.topic)
+  let given = read.given
+  if name.isEmpty() && read.topic != Inquiry.States { return given }
+  let isList = [Inquiry.Largest, Inquiry.Latest, Inquiry.Count, Inquiry.Sectors, Inquiry.States].contains(read.topic)
+  let about = if read.named.isEmpty() { if isList { "" } else { given.about } } else { read.named[0].slug }
+  let before = if read.named.length() == 2 { Question.turned(&given, read.named[1].slug) } else { given }
+  Question.Memory{..Question.turned(&before, about), after: name, filters: if isList { read.filters } else { Question.NOTHING.filters }}
+}
+
+/// The states a question names, or those with most reports when it asks about the whole country.
+fn placed(runtime: &Runtime.Runtime, words: &Array[Str], topic: &Inquiry.Topic) -> Array[Country.State] {
+  let read: Problem.Answer[Country.Country] = Reader.read(runtime, &Api.plain(Supabase.USA_PAGE))
+  let country = Result.unwrapOr(read, Country.Country{readOn: "", states: []})
+  let asked = if topic == &Inquiry.States { ["usa"] } else { *words }
+  Country.mentioned(&asked, &country)
+}
+
+/// The organization of a case.
+fn subjectOf(one: &Case.Exported) -> Question.Subject { Question.Subject{slug: one.card.organizationSlug, name: one.card.organization} }
+
+/// Whether a case is of one of some organizations.
+fn isOf(one: &Case.Exported, named: &Array[Question.Subject]) -> Bool { !named.filter(|who: Question.Subject| who.slug == one.card.organizationSlug).isEmpty() }
+
+/// The organization with a slug, when it has a case.
+fn known(slug: Str, cases: &Array[Case.Exported]) -> Array[Question.Subject] {
+  for one in *cases { if one.card.organizationSlug == slug { return [subjectOf(&one)] } }
+  []
+}
+
+/// The organizations with a case.
+fn involved(cases: &Array[Case.Exported]) -> Array[Subject.Named] {
+  var named: Map[Str, Subject.Named] = mapOf([])
+  for one in *cases { named = named.insert(one.card.organizationSlug, Subject.Named{slug: one.card.organizationSlug, name: one.card.organization}) }
+  named.values()
+}

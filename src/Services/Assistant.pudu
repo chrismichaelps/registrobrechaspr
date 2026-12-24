@@ -1,0 +1,468 @@
+/** @Services.Assistant.Reader — a question understood by the trained model and joined to the records that answer it */
+module Services.Assistant
+
+import Std.Option as Option
+import Std.Result as Result
+import Api.Registry as Api
+import Assistant.Model as Model
+import Assistant.Subject as Subject
+import Assistant.Words as Words
+import Constants.Supabase as Supabase
+import Domain.Case as Case
+import Domain.Country as Country
+import Domain.Dialogue as Dialogue
+import Domain.Filters as Filters
+import Domain.Manner as Manner
+import Domain.Problem as Problem
+import Domain.Question as Question
+import Domain.Registry as Registry
+import Domain.Vocabulary as Vocabulary
+import Services.Registry as Reader
+import Services.Runtime as Runtime
+
+/// Intentions offered when the model is not sure.
+const OFFERED: Int = 3
+/// Organizations offered when a name fits several.
+const CHOICES: Int = 6
+/// Unusual words looked up in the directory for one question.
+const LOOKED_UP: Int = 2
+/// Words that ask about the whole registry, even in a conversation about one organization.
+const WHOLE: Array[Str] = ["total", "todas", "todos", "registro", "puerto", "isla"]
+/// Words up to which a question goes on with the filters of the last list: «la más grande».
+const BRIEF: Int = 5
+/// Words that come before a name.
+const BEFORE_NAMES: Array[Str] = ["de", "del", "en", "a", "al", "con", "contra", "sobre", "el", "la", "y", "tiene", "tuvo"]
+
+/// Words that set one place against another.
+const COMPARING: Array[Str] = ["compara", "comparar", "compare", "comparado", "comparacion", "contra", "versus", "vs", "diferencia"]
+
+/** @Services.Assistant.Read — a question's words, the organizations it may mean, the one set beside it, and the place of a name nobody knows
+ *
+ * The span of `beside` counts the words once the first name is hidden.
+ */
+
+type Read = { words: Array[Str], found: Subject.Found, beside: Subject.Found, unknown: Option[Int] }
+
+/// Organizations of a comparison.
+const COMPARED: Int = 2
+
+/// No organization.
+const NOBODY: Subject.Found = Subject.Found{organizations: [], span: Words.NOWHERE}
+
+/// The words of a question as the model reads them: no name, no year.
+fn hidden(read: &Read) -> Array[Str] { Words.masked(&Words.masked(&read.words, read.found.span), read.beside.span) }
+
+/** @Services.Assistant.Records — everything an answer may be made from */
+type Records = { statistics: Registry.Statistics, cases: Array[Case.Exported], sanctions: Registry.Sanctions, country: Country.Country }
+
+/// The answers to what was asked, made only of records of the registry: one, or two when two things were asked at once.
+export fn answer(runtime: &Runtime.Runtime, asked: &Question.Asked) -> Problem.Answer[Array[Question.Reading]] {
+  let country: Problem.Answer[Country.Country] = Reader.read(runtime, &Api.plain(Supabase.USA_PAGE))
+  let records = Records{country: Result.unwrapOr(country, Country.Country{readOn: "", states: []}), statistics: Reader.read(runtime, &Api.plain(Supabase.STATISTICS_PAGE))?, cases: Reader.everyCase(runtime)?, sanctions: Reader.read(runtime, &Api.plain(Supabase.SANCTIONS_PAGE))?}
+  let words = Dialogue.dated(&Words.split(asked.text), asked.year)
+  if Question.isPrivate(asked.text) { return Ok([silent(&records, asked, Question.Private)]) }
+  // «???» after an answer says it was not understood.
+  if words.isEmpty() && asked.text.contains("?") && !asked.memory.after.isEmpty() { return Ok([turn(runtime, &records, asked, ["no", "entiendo"])]) }
+  if words.isEmpty() || Dialogue.isGreeting(&words) { return Ok([silent(&records, asked, Question.Greeting)]) }
+  let parts = Dialogue.parts(&words)
+  if parts.length() == 2 {
+    let first = turn(runtime, &records, asked, parts[0])
+    let second = turn(runtime, &records, &Question.Asked{..*asked, memory: first.kept}, parts[1])
+    if isPlain(&first.kind) && isPlain(&second.kind) && first.kind != second.kind { return Ok([first, second]) }
+  }
+  Ok([turn(runtime, &records, asked, words)])
+}
+
+/// Whether a kind answers something by itself, so it may be one of two answers.
+fn isPlain(kind: &Question.Kind) -> Bool {
+  match *kind {
+    case Question.Unsure(_) | Question.Which(_, _) | Question.Missing(_) => false
+    case Question.Yes | Question.No | Question.More | Question.Outside | Question.Complaint => false
+    case _ => true
+  }
+}
+
+/// An answer that reads nothing of the question.
+fn silent(records: &Records, asked: &Question.Asked, kind: Question.Kind) -> Question.Reading {
+  Question.Reading{text: if kind == Question.Private { "" } else { asked.text }, words: [], kind: kind, subject: None, filters: Question.NOTHING.filters, cases: [], statistics: records.statistics, sanctions: [], sizes: Question.sizes(&records.cases), given: asked.memory, kept: asked.memory, offer: None}
+}
+
+/// One question, understood after what the conversation remembers.
+fn turn(runtime: &Runtime.Runtime, records: &Records, asked: &Question.Asked, words: Array[Str]) -> Question.Reading {
+  let blank = Question.Reading{..silent(records, asked, Question.Greeting), words: words}
+  if Dialogue.isRecalling(&words) { return Question.Reading{..blank, kind: Question.Recap(Question.spoken(&asked.memory).map(|slug: Str| Option.toArray(known(slug, &records.cases))).reduce(|every: Array[Question.Subject], one: Array[Question.Subject]| every.concat(one), []))} }
+  if let Some(manner) = Manner.of(&words) { return Question.Reading{..blank, kind: Question.Talk(manner), subject: known(asked.memory.about, &records.cases)} }
+  let everyone = involved(&records.cases)
+  let read = standingFor(asked, together(runtime, subject(runtime, words, &everyone), &everyone), &records.cases)
+  if let Some(found) = pointed(records, asked, &read) { return remembering(Question.Reading{..blank, kind: pointedKind(&runtime.model, &read, asked.memory.after), subject: Some(Question.Subject{slug: found.card.organizationSlug, name: found.card.organization}), cases: [found], sanctions: finesOf(records, found.card.organizationSlug)}) }
+  let filters = narrowing(asked, &read, &records.cases)
+  let kind = placed(&records.country, &read, Option.unwrapOr(beyondDoubt(&read), meant(asked, &read, kindOf(&runtime.model, &read, asked, !Filters.params(&filters).isEmpty()))))
+  let pair = compared(asked, &read, &kind, &records.cases)
+  if !pair.isEmpty() { return remembering(Question.Reading{..blank, kind: Question.Versus(pair), cases: records.cases.filter(|found: Case.Exported| !pair.filter(|one: Question.Subject| one.slug == found.card.organizationSlug).isEmpty())}) }
+  let named = Option.map(Option.fromArray(&read.found.organizations), |one: Subject.Named| Question.Subject{slug: one.slug, name: one.name})
+  let about = if isAskedBack(&kind) { None } else if Option.isSome(&named) { named } else if follows(kind, &read, &filters) { known(asked.memory.about, &records.cases) } else { None }
+  let chosen = match about {
+    case Some(one) => ofYear(&records.cases.filter(|found: Case.Exported| found.card.organizationSlug == one.slug), &filters.year)
+    case None => records.cases.filter(|found: Case.Exported| fits(&found.card, &filters))
+  }
+  remembering(Question.Reading {
+      ..blank,
+      kind: settled(kind, &about, &read, !Filters.params(&filters).isEmpty()),
+      subject: about,
+      filters: filters,
+      cases: chosen.sortBy(|left: Case.Exported, right: Case.Exported| left.card.reportedOn > right.card.reportedOn),
+      sanctions: match about {
+        case Some(one) => finesOf(records, one.slug)
+        case None => records.sanctions.items
+      }
+    })
+}
+
+/// The two organizations a comparison is between: both named, the one named and the one being talked about, or the last
+/// two of the conversation. Fewer than two is no comparison.
+fn compared(asked: &Question.Asked, read: &Read, kind: &Question.Kind, cases: &Array[Case.Exported]) -> Array[Question.Subject] {
+  let named = |found: &Subject.Found| found.organizations.map(|one: Subject.Named| Question.Subject{slug: one.slug, name: one.name})
+  let pair = named(&read.found).concat(named(&read.beside))
+  if !read.beside.organizations.isEmpty() { return if *kind == Question.Trust { [] } else { pair } }
+  if *kind != Question.Compared || pair.length() > 2 { return [] }
+  let spoken = Question.spoken(&asked.memory).filter(|slug: Str| pair.filter(|one: Question.Subject| one.slug == slug).isEmpty())
+  let remembered = spoken.map(|slug: Str| Option.toArray(known(slug, cases))).reduce(|every: Array[Question.Subject], one: Array[Question.Subject]| every.concat(one), [])
+  let both = pair.concat(remembered)
+  if both.length() < 2 { [] } else { both.slice(0, 2) }
+}
+
+/// What the words ask without the model. The years and those who repeat are counted over everyone, so not when one is named.
+fn beyondDoubt(read: &Read) -> Option[Question.Kind] {
+  match Question.evident(&read.words) {
+    case Some(Question.Yearly(_) | Question.Frequent) if !read.found.organizations.isEmpty() => None
+    case found => found
+  }
+}
+
+/// The kind of a question that names a state: the cases of Puerto Rico never answer for another place. What to do, and
+/// how to use the site, is the same everywhere; what the law says is not.
+fn placed(country: &Country.Country, read: &Read, kind: Question.Kind) -> Question.Kind {
+  if !read.found.organizations.isEmpty() { return kind }
+  let states = Country.mentioned(&read.words, country)
+  if states.isEmpty() { return kind }
+  // «Me mudé de Florida a Texas» is about moving; only a comparison asks for the figures of both.
+  if states.length() > 1 && !read.words.filter(|word: Str| COMPARING.contains(word)).isEmpty() { return Question.Elsewhere(states) }
+  match kind {
+    case Question.Rights => Question.Abroad
+    case Question.Abroad | Question.Steps | Question.Affected | Question.Writing | Question.Tip | Question.Following | Question.Worry | Question.Meaning | Question.Received | Question.Keeper => kind
+    case Question.Greeting | Question.Identity | Question.Complaint | Question.Thanks | Question.Farewell => kind
+    case _ => Question.Elsewhere(states)
+  }
+}
+
+/// A question that says «ellos» or «ese hospital» read as one that names the organization being talked about.
+fn standingFor(asked: &Question.Asked, read: Read, cases: &Array[Case.Exported]) -> Read {
+  if !read.found.organizations.isEmpty() { return read }
+  // «¿Y la anterior?» goes back to the one before.
+  if let (Some(place), Some(one)) = (Dialogue.returning(&read.words), known(Option.unwrapOr(Option.fromArray(&asked.memory.earlier), ""), cases)) { return Read{..read, found: Subject.Found{organizations: [Subject.Named{slug: one.slug, name: one.name}], span: Words.Span{from: place.at, to: place.at + place.count}}, unknown: None} }
+  // «El primero» after a comparison is the first of the two.
+  if asked.memory.after == "comparar" {
+    let two = Question.spoken(&asked.memory)
+    for at in 0..read.words.length() {
+      if let Some(place) = Dialogue.place(&[read.words[at]]) {
+        if place < COMPARED && place < two.length() { if let Some(one) = known(two[place], cases) { return Read{..read, found: Subject.Found{organizations: [Subject.Named{slug: one.slug, name: one.name}], span: Words.Span{from: at, to: at + 1}}, unknown: None} } }
+      }
+    }
+  }
+  if asked.memory.about.isEmpty() { return read }
+  match Dialogue.standing(&read.words) {
+    case Some(place) => Read{..read, found: Subject.Found{..NOBODY, span: Words.Span{from: place.at, to: place.at + place.count}}, unknown: None}
+    case None => read
+  }
+}
+
+/// The cases of a year, or every one when that year has none: the answer says so.
+fn ofYear(cases: &Array[Case.Exported], year: &Str) -> Array[Case.Exported] {
+  let found = cases.filter(|one: Case.Exported| one.card.reportedOn.startsWith(*year))
+  if found.isEmpty() { *cases } else { found }
+}
+
+/// The sanctions of an organization.
+fn finesOf(records: &Records, slug: Str) -> Array[Registry.Sanction] { records.sanctions.items.filter(|item: Registry.Sanction| item.organizationSlug == slug) }
+
+/// A reading with what the conversation remembers from now on. Courtesies change nothing of it.
+fn remembering(read: Question.Reading) -> Question.Reading {
+  match nameOf(&read) {
+    case None => read
+    case Some(name) => {
+      let given = read.given
+      let kept = match (read.kind, read.subject) {
+        case (Question.Versus(pair), _) => Question.Memory{..Question.turned(&Question.turned(&given, pair[1].slug), pair[0].slug), after: name}
+        case (_, Some(one)) => Question.Memory{..Question.turned(&given, one.slug), after: name}
+        case _ => if isAside(&read.kind) { Question.Memory{..given, after: name} } else { Question.Memory{..Question.turned(&given, ""), after: name, filters: read.filters} }
+      }
+      Question.Reading{..read, kept: kept, offer: if isAskedBack(&read.kind) { None } else { Dialogue.after(name, Option.isSome(&read.subject)) }}
+    }
+  }
+}
+
+/// Whether an answer about nobody only steps aside, to a law, a telephone, or a doubt, so what was being talked about is
+/// still there afterwards. A list or a figure of the whole registry takes its place instead.
+fn isAside(kind: &Question.Kind) -> Bool {
+  match *kind {
+    case Question.Worry | Question.Suspicious | Question.Charged | Question.Contact | Question.Claim | Question.Price | Question.Updated => true
+    case Question.Meaning | Question.Rights | Question.Tip | Question.Evidence | Question.Download | Question.Abroad | Question.Received | Question.Simply | Question.Greeting => true
+    case _ => false
+  }
+}
+
+/// Whether a question must first be told which organization is meant.
+fn isAskedBack(kind: &Question.Kind) -> Bool {
+  match *kind {
+    case Question.Which(_, _) => true
+    case _ => false
+  }
+}
+
+/// The name of a kind that moves the conversation, or nothing for a courtesy or a question asked back. Saying
+/// something more simply stays with what was being said, unless it is about another organization.
+fn nameOf(read: &Question.Reading) -> Option[Str] {
+  let last = read.given.after
+  let same = match read.subject {
+    case Some(one) => one.slug == read.given.about
+    case None => read.given.about.isEmpty()
+  }
+  match read.kind {
+    case Question.Simply => if same && !last.isEmpty() { Some(last) } else if Option.isSome(&read.subject) { Some("que-paso") } else { None }
+    case Question.Scale => if Option.isSome(&read.subject) { Some("personas") } else { None }
+    case Question.Unsure(_) | Question.Missing(_) | Question.Private => None
+    case Question.Which(taught, _) => Some(taught.name)
+    case Question.Versus(_) => Some("comparar")
+    // What to do with a letter is what to do.
+    case Question.Received => Some("que-hacer")
+    case Question.Thanks | Question.Farewell | Question.Identity | Question.Complaint | Question.Yes | Question.No | Question.More | Question.Outside => None
+    case _ => Option.map(Option.fromArray(&Question.INTENTIONS.filter(|taught: Question.Intention| taught.kind == read.kind)), |taught: Question.Intention| taught.name)
+  }
+}
+
+/// The intention remembered, when there is one.
+fn before(asked: &Question.Asked) -> Option[Question.Intention] { Question.intention(asked.memory.after) }
+
+/// The case a question points at, in the list just shown or in the order it says: «la segunda», «la segunda más grande».
+fn pointed(records: &Records, asked: &Question.Asked, read: &Read) -> Option[Case.Exported] {
+  if !read.found.organizations.isEmpty() { return None }
+  let says = |some: &Array[Str]| !read.words.filter(|word: Str| some.contains(word)).isEmpty()
+  let last = match before(asked) {
+    case Some(taught) => if Question.isList(&taught.kind) && asked.memory.about.isEmpty() { Some(taught.kind) } else { None }
+    case None => None
+  }
+  // «La segunda más grande» says its own order, whatever was listed before.
+  let order = if says(&Dialogue.UTMOST) { Some(Question.Largest) } else if says(&Dialogue.NEWEST) { Some(Question.Latest) } else { last }
+  // «¿Qué pasó ahí?» after a list is about its first case.
+  let place = match Dialogue.place(&read.words) {
+    case Some(at) => at
+    case None => if Option.isSome(&last) && read.words.length() <= BRIEF && says(&Dialogue.THERE) { 0 } else { return None }
+  }
+  let filters = if Option.isSome(&last) { asked.memory.filters } else { Question.NOTHING.filters }
+  let newest = records.cases.filter(|found: Case.Exported| fits(&found.card, &filters)).sortBy(|left: Case.Exported, right: Case.Exported| left.card.reportedOn > right.card.reportedOn)
+  let shown = match order {
+    case Some(kind) => Question.ranked(&kind, &newest)
+    case None => []
+  }
+  if place < shown.length() { Some(shown[place]) } else { None }
+}
+
+/// What is asked of the case pointed at, or what happened when that is not said.
+fn pointedKind(model: &Model.Model, read: &Read, after: Str) -> Question.Kind {
+  let best = Model.guesses(model, &read.words, after)[0]
+  match Question.intention(best.intention) {
+    case Some(taught) => if best.likelihood >= Model.SURE && !taught.about.isEmpty() && taught.kind != Question.Counted && taught.kind != Question.Scale { taught.kind } else { Question.Happened }
+    case None => Question.Happened
+  }
+}
+
+/// The filters a question names. A short one, or one that points back, goes on with those of the last list.
+fn narrowing(asked: &Question.Asked, read: &Read, cases: &Array[Case.Exported]) -> Filters.Cases {
+  // «Banco Popular» names a bank, not every bank.
+  let others = hidden(read)
+  let said = Filters.Cases{..Question.NOTHING.filters, year: Option.unwrapOr(Option.fromArray(&Words.years(&read.words)), ""), sector: Vocabulary.sectorOf(&others), cause: Vocabulary.causeOf(&others)}
+  let last = asked.memory.filters
+  let brief = read.words.length() <= BRIEF && read.words.filter(|word: Str| WHOLE.contains(word)).isEmpty()
+  let goesOn = brief || isJoined(read) || !read.words.filter(|word: Str| Dialogue.POINTING.contains(word)).isEmpty()
+  // Someone named, or two filters said at once, begin anew.
+  let isWhole = Filters.params(&said).length() > 1 || (!read.found.organizations.isEmpty() && !isJoined(read))
+  if !goesOn || isWhole { return said }
+  let both = Filters.Cases{..said, year: if said.year.isEmpty() { last.year } else { said.year }, sector: if said.sector.isEmpty() { last.sector } else { said.sector }, cause: if said.cause.isEmpty() { last.cause } else { said.cause }}
+  // Filters that together leave nothing were not meant together.
+  if cases.filter(|found: Case.Exported| fits(&found.card, &both)).isEmpty() { said } else { both }
+}
+
+/// Whether a question is only a name, a year, or a sector with words that join it to the one before: «¿y en 2022?».
+fn isJoined(read: &Read) -> Bool {
+  let common = Vocabulary.common()
+  let rest = hidden(read).filter(|word: Str| word != Words.ORGANIZATION && word != Words.YEAR && !common.contains(word) && !Dialogue.JOINING.contains(word))
+  rest.isEmpty()
+}
+
+/// The kind once the conversation is taken into account: a «sí» asks what was offered.
+fn meant(asked: &Question.Asked, read: &Read, kind: Question.Kind) -> Question.Kind {
+  if kind != Question.Yes && kind != Question.More { return kind }
+  if read.found.organizations.length() == 1 { return Question.Happened }
+  match Dialogue.accepted(asked.memory.after, !asked.memory.about.isEmpty()) {
+    case Some(offer) => Option.unwrapOr(Option.map(Question.intention(offer.next), |taught: Question.Intention| taught.kind), kind)
+    case None => kind
+  }
+}
+
+/// Whether a case passes the filters a question names.
+fn fits(card: &Case.Card, filters: &Filters.Cases) -> Bool {
+  card.reportedOn.startsWith(filters.year) && (filters.sector.isEmpty() || card.sectorSlug == filters.sector) && (filters.cause.isEmpty() || card.causeSlug == filters.cause)
+}
+
+/// Every organization with a case, once.
+fn involved(cases: &Array[Case.Exported]) -> Array[Subject.Named] {
+  var seen: Map[Str, Bool] = mapOf([])
+  var found: Array[Subject.Named] = []
+  for one in *cases {
+    if !seen.containsKey(one.card.organizationSlug) {
+      seen = seen.insert(one.card.organizationSlug, true)
+      found = found.push(Subject.Named{slug: one.card.organizationSlug, name: one.card.organization})
+    }
+  }
+  found
+}
+
+/// The organization with a slug among those that have a case.
+fn known(slug: Str, cases: &Array[Case.Exported]) -> Option[Question.Subject] {
+  for one in *cases { if one.card.organizationSlug == slug { return Some(Question.Subject{slug: slug, name: one.card.organization}) } }
+  None
+}
+
+/// Who a question is about: by the words of a name, then by the directory, which knows initials and typing errors.
+fn subject(runtime: &Runtime.Runtime, words: Array[Str], organizations: &Array[Subject.Named]) -> Read {
+  let direct = Subject.find(&words, &runtime.ordinary, organizations)
+  if direct.organizations.length() > 1 {
+    // Someone the directory knows, but who has no case of their own, may be the one named in full.
+    let fuller = Subject.find(&words, &runtime.ordinary, &directory(runtime, words.slice(direct.span.from, words.length()).join(" ")))
+    if fuller.organizations.length() == 1 { return Read{words: words, found: fuller, beside: NOBODY, unknown: None} }
+    // «Departamento de Hacienda» shares a word with others, but the one that names it is of none of them.
+    let names = Words.split(direct.organizations.map(|one: Subject.Named| one.name).join(" "))
+    if let Some(own) = Option.fromArray(&Subject.strangers(&words, &runtime.ordinary).filter(|place: Int| !names.contains(words[place]))) { return Read{words: words, found: NOBODY, beside: NOBODY, unknown: Some(own)} }
+  }
+  if !direct.organizations.isEmpty() { return Read{words: words, found: direct, beside: NOBODY, unknown: None} }
+  let close = Subject.nearly(&words, &runtime.ordinary, organizations)
+  if !close.organizations.isEmpty() { return Read{words: words, found: close, beside: NOBODY, unknown: None} }
+  // A last word after «en» is where a name goes, however close it is to an everyday word: «en Costco».
+  let isPlaced = |place: Int| place > 0 && place == words.length() - 1 && words[place - 1] == "en"
+  let places = Subject.strangers(&words, &runtime.ordinary).filter(|place: Int| isPlaced(place) || !Subject.isSlip(words[place], &runtime.ordinary))
+  var unknown: Option[Int] = None
+  for place in places.slice(0, if places.length() < LOOKED_UP { places.length() } else { LOOKED_UP }) {
+    let cards = directory(runtime, words[place])
+    if !cards.isEmpty() && cards.length() <= CHOICES {
+      let span = Subject.around(&words, place, &Words.split(cards.map(|card: Subject.Named| card.name).join(" ")))
+      return Read{words: words, found: Subject.Found{organizations: cards, span: span}, beside: NOBODY, unknown: None}
+    }
+    if Option.isNone(&unknown) && place > 0 && BEFORE_NAMES.contains(words[place - 1]) { unknown = Some(place) }
+  }
+  Read{words: words, found: NOBODY, beside: NOBODY, unknown: if Option.isSome(&unknown) { unknown } else { aloneIn(&words, &runtime.ordinary) }}
+}
+
+/// The place of a name nobody knows when a question is only that name, perhaps after what it is: «luma», «hospital pavía».
+fn aloneIn(words: &Array[Str], ordinary: &Subject.Ordinary) -> Option[Int] {
+  var place: Option[Int] = None
+  for i in 0..words.length() {
+    if !Dialogue.BODIES.contains(words[i]) && !Dialogue.JOINING.contains(words[i]) {
+      if ordinary.containsKey(words[i]) || words[i].length() < 3 || !Words.years(&[words[i]]).isEmpty() { return None }
+      if Option.isNone(&place) { place = Some(i) }
+    }
+  }
+  place
+}
+
+/// A question with the second organization it names, looked for only when a word sets two things side by side.
+fn together(runtime: &Runtime.Runtime, read: Read, organizations: &Array[Subject.Named]) -> Read {
+  if read.found.organizations.length() != 1 || read.found.span == Words.NOWHERE { return read }
+  let rest = Words.masked(&read.words, read.found.span)
+  let places = rest.length() - 1
+  var isBeside = false
+  for i in 0..places { if (i > 0 && Dialogue.BESIDE.contains(rest[i])) || COMPARING.contains(rest[i]) { isBeside = true } }
+  if !isBeside { return read }
+  let other = subject(runtime, rest, organizations).found
+  if other.organizations.length() == 1 && other.organizations[0].slug != read.found.organizations[0].slug { Read{..read, beside: other} } else { read }
+}
+
+/// Whom the directory offers for some words, or nobody when it cannot be reached.
+fn directory(runtime: &Runtime.Runtime, typed: Str) -> Array[Subject.Named] {
+  let offered: Result[Array[Registry.OrganizationCard], Problem.Problem] = Reader.readOnce(runtime, &Api.suggest(typed))
+  Result.unwrapOr(offered, []).map(|card: Registry.OrganizationCard| Subject.Named{slug: card.slug, name: card.name})
+}
+
+/// What the question is after, or what must be asked back.
+fn kindOf(model: &Model.Model, read: &Read, asked: &Question.Asked, narrowed: Bool) -> Question.Kind {
+  let several = read.found.organizations
+  if let Some(reason) = Option.andThen(Dialogue.why(&read.words, asked.memory.after), |name: Str| Question.intention(name)) { return reason.kind }
+  let guesses = understood(model, read, asked.memory.after)
+  let guessed = Option.unwrapOr(Question.intention(guesses[0].intention), Question.INTENTIONS[0])
+  // «¿Y Popular?» and «¿y en 2022?» ask again what was just answered.
+  let again = isJoined(read) && (!several.isEmpty() || narrowed)
+  let best = if again { repeated(asked, read, !several.isEmpty(), guessed) } else { guessed }
+  if several.length() > 1 && !best.about.isEmpty() { return Question.Which(best, several.slice(0, if several.length() < CHOICES { several.length() } else { CHOICES }).map(|one: Subject.Named| Question.Subject{slug: one.slug, name: one.name})) }
+  let isSure = guesses[0].likelihood >= Model.SURE
+  // «¿Hubo una brecha en Costco?» names someone, though nobody here knows who: the one talked about before never answers for it.
+  if let Some(place) = read.unknown { if (!isSure || !guessed.about.isEmpty()) && isNamed(read, place) { return Question.Missing(read.words[place]) } }
+  if again || isSure { return best.kind }
+  // A name on its own asks what happened there.
+  if several.length() == 1 && read.found.span.to - read.found.span.from >= read.words.length() - 1 { return Question.Happened }
+  // «Hospitales en 2022» asks for the list.
+  if several.isEmpty() && narrowed { return Question.Counted }
+  // Someone worried is calmed first, and then asked back.
+  if !read.words.filter(|word: Str| Dialogue.WORRIED.contains(word)).isEmpty() { return Question.Worry }
+  Question.Unsure(guesses.slice(0, OFFERED).map(|guess: Model.Guess| Option.unwrapOr(Question.intention(guess.intention), guessed)))
+}
+
+/// Whether the place of a word nobody knows is that of a name: alone, or after «en», «de», or what it is.
+fn isNamed(read: &Read, place: Int) -> Bool {
+  let word = read.words[place]
+  if !Dialogue.isNameLike(word) { return false }
+  place == 0 || Dialogue.NAMING.contains(read.words[place - 1]) || Dialogue.BODIES.contains(read.words[place - 1])
+}
+
+/// The intention a joined question goes on with: the last one when it fits, or what a name or a filter asks on its own.
+fn repeated(asked: &Question.Asked, read: &Read, ofOne: Bool, guessed: Question.Intention) -> Question.Intention {
+  let ofLast = !asked.memory.about.isEmpty() && !Words.years(&read.words).isEmpty()
+  let alone = Option.unwrapOr(Question.intention(if ofOne || ofLast { "que-paso" } else { "cuantas" }), guessed)
+  match before(asked) {
+    case Some(last) => if ofOne && !last.about.isEmpty() && !(Question.isList(&last.kind) && asked.memory.about.isEmpty()) { last } else if !ofOne && (Question.isList(&last.kind) || last.kind == Question.People) && asked.memory.about.isEmpty() { last } else { alone }
+    case None => alone
+  }
+}
+
+/// What the model makes of a question. When it is not sure, a word nobody knows is read as a name.
+fn understood(model: &Model.Model, read: &Read, after: Str) -> Array[Model.Guess] {
+  let guesses = Model.guesses(model, &hidden(read), after)
+  match read.unknown {
+    case Some(place) => if guesses[0].likelihood < Model.SURE { Model.guesses(model, &Words.masked(&read.words, Words.Span{from: place, to: place + 1}), after) } else { guesses }
+    case None => guesses
+  }
+}
+
+/// Whether a question goes on about the organization of the one before.
+fn follows(kind: Question.Kind, read: &Read, filters: &Filters.Cases) -> Bool {
+  if (!filters.year.isEmpty() && !isJoined(read)) || !filters.sector.isEmpty() || read.words.filter(|word: Str| WHOLE.contains(word)).length() > 0 { return false }
+  // «La multa más alta» is the highest of them all.
+  if kind == Question.Penalties && !read.words.filter(|word: Str| Dialogue.UTMOST.contains(word)).isEmpty() { return false }
+  match kind {
+    case Question.Unsure(_) | Question.Received => true
+    case _ => isOfOne(&kind)
+  }
+}
+
+/// Whether a kind may be asked of one organization.
+fn isOfOne(kind: &Question.Kind) -> Bool { Question.INTENTIONS.filter(|taught: Question.Intention| taught.kind == *kind && !taught.about.isEmpty()).length() > 0 }
+
+/// The kind once it is known whom the question is about: a name nobody has is said, not guessed.
+fn settled(kind: Question.Kind, about: &Option[Question.Subject], read: &Read, narrowed: Bool) -> Question.Kind {
+  if Option.isSome(about) { return kind }
+  match (kind, read.unknown) {
+    // «¿Qué pasó en 2024?» asks for the cases of that year.
+    case (Question.Happened | Question.When, None) if narrowed => Question.Counted
+    case (Question.Which(_, _), _) => kind
+    case (_, Some(place)) => if isOfOne(&kind) { Question.Missing(read.words[place]) } else { kind }
+    case _ => kind
+  }
+}

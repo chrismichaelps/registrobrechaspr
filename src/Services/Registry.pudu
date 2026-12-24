@@ -1,0 +1,80 @@
+/** @Services.Registry.Reader — the registry read through a short memory */
+module Services.Registry
+
+import Std.Json as Json
+import Std.Option as Option
+import Std.Result as Result
+import Std.Sync as Sync
+import Std.Time as Time
+import Api.Registry as Api
+import Constants.Limits as Limits
+import Constants.Supabase as Supabase
+import Domain.Case as Case
+import Domain.Problem as Problem
+import Domain.Registry as Registry
+import Services.Runtime as Runtime
+import Utils.Wire as Wire
+
+/// The answer of a reading as the caller's type. An answer younger than a minute is reused; when the
+/// database cannot be reached, the last answer of the day is shown instead of a failure.
+export fn read[T: Json.Decode](runtime: &Runtime.Runtime, reading: &Api.Reading) -> Problem.Answer[T] {
+  let document = recall(runtime, reading, Time.toMillis(&Time.currentInstant()))?
+  decoded(reading, &document)
+}
+
+/// The answer of a reading that is different for almost every visitor, so it is not kept.
+export fn readOnce[T: Json.Decode](runtime: &Runtime.Runtime, reading: &Api.Reading) -> Problem.Answer[T] {
+  let document = Api.run(&runtime.gateway, reading)?
+  decoded(reading, &document)
+}
+
+/// The document of a reading at an instant, from memory while it is fresh.
+export fn recall(runtime: &Runtime.Runtime, reading: &Api.Reading, now: Int) -> Problem.Answer[Json.Json] {
+  let key = reading.function + Json.encode(&Json.object(&reading.arguments))
+  let held = Option.andThen(Result.toOption(Sync.get(&runtime.memory)), |memory: Map[Str, Runtime.Remembered]| memory.get(key))
+  match held {
+    case Some(found) => { if now - found.readAt < Limits.FRESH_MILLIS { return Ok(found.document) } }
+    case None => {}
+  }
+  match (Api.run(&runtime.gateway, reading), held) {
+    case (Ok(document), _) => {
+      keep(runtime, key, Runtime.Remembered{readAt: now, document: document})
+      Ok(document)
+    }
+    case (Err(Problem.Unavailable(reason)), Some(found)) => {
+      if now - found.readAt < Limits.STALE_MILLIS { Ok(found.document) } else { Err(Problem.Unavailable(reason)) }
+    }
+    case (Err(problem), _) => Err(problem)
+  }
+}
+
+/// Keeps an answer; a full memory starts again, so it never grows past its bound.
+fn keep(runtime: &Runtime.Runtime, key: Str, answer: Runtime.Remembered) -> () {
+  let memory = Result.unwrapOr(Sync.get(&runtime.memory), mapOf([]))
+  let room = if memory.size() >= Limits.REMEMBERED_MAX { mapOf([]) } else { memory }
+  let _kept = Sync.set(&runtime.memory, room.insert(key, answer))
+}
+
+/// A document as the caller's type; an answer of another shape is a failure of the database side.
+fn decoded[T: Json.Decode](reading: &Api.Reading, document: &Json.Json) -> Problem.Answer[T] {
+  match Wire.decode(document) {
+    case Ok(value) => Ok(value)
+    case Err(problem) => Err(Problem.Unavailable(reading.function + ": " + Json.explainDecode(&problem)))
+  }
+}
+
+/// Every published case, page after page.
+export fn everyCase(runtime: &Runtime.Runtime) -> Problem.Answer[Array[Case.Exported]] {
+  var all: Array[Case.Exported] = []
+  var after = 0
+  for _page in 0..Limits.EXPORT_PAGES {
+    let found: Array[Case.Exported] = read(runtime, &Api.exported(after))?
+    all = all.concat(found)
+    if found.length() < Limits.EXPORT_PAGE { return Ok(all) }
+    after = found[found.length() - 1].id
+  }
+  Ok(all)
+}
+
+/// The statistics with the cases behind them and the rest of the country.
+export fn report(runtime: &Runtime.Runtime) -> Problem.Answer[Registry.Report] { Ok(Registry.Report{statistics: read(runtime, &Api.plain(Supabase.STATISTICS_PAGE))?, cases: everyCase(runtime)?, country: read(runtime, &Api.plain(Supabase.USA_PAGE))?}) }
