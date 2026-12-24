@@ -1,0 +1,11 @@
+[package]
+name = "@chrismichaelps/registro-preguntas"
+version = "0.1.0"
+description = "Trains the small model that understands questions asked to the registry"
+license = "LicenseRef-Proprietary"
+keywords = ["classification", "spanish"]
+language = ">=0.1.5 <0.2.0"
+source = "src"
+
+[dependencies]
+core = { git = "https://github.com/pudu-lang-puda/core.git" }

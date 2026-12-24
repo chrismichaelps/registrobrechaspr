@@ -1,0 +1,101 @@
+/** @Phrases.Corpus — the written questions, and the ways each is said again with fillers and typing errors */
+module Phrases
+
+import Std.Text as StdText
+import Assistant.Words as Words
+import Kit.Random.Sources.Stream as Streams
+
+/** @Phrases.Phrase — a question as masked words, the intention it has, and those that may have come before it in a conversation */
+export type Phrase = { intention: Str, words: Array[Str], after: Array[Str] }
+
+/// Kinds of data a sentence may name.
+const DATA: Array[Str] = ["seguro social", "tarjeta de credito", "contrasena", "informacion medica", "licencia", "cuenta de banco", "correo", "telefono", "direccion"]
+/// Sectors a sentence may name.
+const SECTORS: Array[Str] = ["salud", "gobierno", "hospitales", "bancos", "educacion", "planes medicos"]
+/// What people write before a question.
+const OPENINGS: Array[Str] = ["", "", "", "oye", "hola", "quiero saber", "dime", "me puedes decir", "por favor", "necesito saber", "mira"]
+/// What people write after it.
+const ENDINGS: Array[Str] = ["", "", "", "", "por favor", "gracias", "en puerto rico"]
+
+/// The phrases of a file.
+export fn read(path: Str) -> Result[Array[Phrase], Str] {
+  match readFile(path) {
+    case Ok(text) => Ok(text.split("\n").filter(|line: Str| line.contains("\t") && !line.startsWith("#")).map(|line: Str| {
+          let parts = line.split("\t")
+          Phrase{intention: parts[0], words: parts[1].split(" "), after: if parts.length() > 2 { parts[2].split(",") } else { [] }}
+        }))
+    case Err(_) => Err("could not read " + path)
+  }
+}
+
+/// A phrase as the model reads it.
+export fn plain(phrase: &Phrase) -> Phrase {
+  Phrase{..*phrase, words: Words.masked(&Words.split(phrase.words.join(" ").replace("ORG", Words.ORGANIZATION).replace("ANO", "2024")), Words.NOWHERE)}
+}
+
+/// Everyday words no phrase uses, one per line.
+export fn words(path: Str) -> Result[Array[Str], Str] {
+  match readFile(path) {
+    case Ok(text) => Ok(Words.split(text))
+    case Err(_) => Err("could not read " + path)
+  }
+}
+
+/// The everyday words of the phrases and those listed apart, each once: none of them is an organization's name.
+export fn ordinary(phrases: &Array[Phrase], apart: &Array[Str]) -> Array[Str] {
+  let spoken = phrases.map(|phrase: Phrase| phrase.words.join(" ").replace("ORG", " ").replace("ANO", " ")).concat(DATA).concat(SECTORS).concat(OPENINGS).concat(ENDINGS).concat(*apart)
+  var seen: Map[Str, Bool] = mapOf([])
+  var found: Array[Str] = []
+  for word in Words.split(spoken.join(" ")) {
+    if !seen.containsKey(word) {
+      seen = seen.insert(word, true)
+      found = found.push(word)
+    }
+  }
+  found
+}
+
+/// Phrases this short are said alone: a «hola» before a question means nothing, and by itself it is a greeting.
+const ALONE: Int = 2
+
+/// What came before one way of saying a phrase. A follow-up always comes after one of its own; a question that stands by
+/// itself comes after nothing or after anything, so the model learns that nothing before it changes what it asks.
+fn preceded(phrase: &Phrase, turn: Int, names: &Array[Str], drawn: Int) -> Array[Str] {
+  if !phrase.after.isEmpty() { return [phrase.after[(turn + drawn) % phrase.after.length()]] }
+  if turn % 2 == 0 { [] } else { [names[drawn % names.length()]] }
+}
+
+/// Every phrase said `times` ways. The first is the phrase as written.
+export fn varied(phrases: &Array[Phrase], names: &Array[Str], times: Int, seed: Int) -> Array[Phrase] {
+  var stream = Streams.seeded(seed)
+  var said: Array[Phrase] = []
+  for phrase in *phrases {
+    for turn in 0..times {
+      let (s1, kind) = Streams.below(&stream, DATA.length())
+      let (s2, sector) = Streams.below(&s1, SECTORS.length())
+      let (s3, opening) = Streams.below(&s2, OPENINGS.length())
+      let (s4, ending) = Streams.below(&s3, ENDINGS.length())
+      let (s5, slip) = Streams.below(&s4, 4)
+      let (s6, at) = Streams.below(&s5, 1000)
+      stream = s6
+      let core = phrase.words.join(" ").replace("\{d\}", DATA[kind]).replace("\{s\}", SECTORS[sector])
+      let whole = if turn == 0 || phrase.words.length() <= ALONE { core } else { OPENINGS[opening] + " " + core + " " + ENDINGS[ending] }
+      let typed = if turn > 0 && slip == 0 { slipped(whole, at) } else { whole }
+      said = said.push(plain(&Phrase{..phrase, words: typed.split(" "), after: preceded(&phrase, turn, names, at)}))
+    }
+  }
+  said
+}
+
+/// The text with one letter left out of one of its longer words.
+fn slipped(text: Str, at: Int) -> Str {
+  let said = StdText.words(text)
+  let place = at % said.length()
+  var kept: Array[Str] = []
+  for i in 0..said.length() {
+    let word = said[i]
+    let cut = 1 + at % (if word.length() > 4 { word.length() - 2 } else { 1 })
+    kept = kept.push(if i == place && word.length() > 4 { word.take(cut) + word.drop(cut + 1) } else { word })
+  }
+  kept.join(" ")
+}

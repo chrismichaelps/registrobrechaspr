@@ -1,0 +1,184 @@
+/** @Train.Program — teaches the model to tell intentions apart, examines it, and writes it for the site */
+module Train
+
+import Std.Fmt as Fmt
+import Std.Io as Io
+import Std.Json as Json
+import Std.Math.Float as F
+import Std.Option as Option
+import Assistant.Model as Model
+import Assistant.Words as Words
+import Kit.Core.Errors.Error {Fallible}
+import Kit.Core.Types.DType {Float64}
+import Kit.Tensor.Construct.Create as Create
+import Kit.Tensor.Ops.CopyViews as Copies
+import Kit.Tensor.Ops.Elementwise as Elementwise
+import Kit.Tensor.Ops.Linalg as Linalg
+import Kit.Tensor.Storage.Tensor {Tensor}
+import Kit.Tensor.Storage.Tensor as Tensors
+import Phrases as Phrases
+
+/// Times the phrases are gone over, how many are learned from at once, how far the first steps go, how much of the last
+/// step is kept, and how hard weights are held near zero.
+const ROUNDS: Int = 60
+const BATCH: Int = 256
+const RATE: Float64 = 2.0
+const MOMENTUM: Float64 = 0.9
+const DECAY: Float64 = 0.00005
+/// Ways each phrase is said.
+const WAYS: Int = 6
+/// Where the site reads the model.
+const OUTPUT: Str = "preguntas.json"
+
+/// The intentions of the phrases, each once, in the order they appear.
+fn intentions(phrases: &Array[Phrases.Phrase]) -> Array[Str] {
+  var found: Array[Str] = []
+  for phrase in *phrases { if !found.contains(phrase.intention) { found = found.push(phrase.intention) } }
+  found
+}
+
+/// The intention that came before a phrase, or nothing.
+fn before(phrase: &Phrases.Phrase) -> Str { if phrase.after.isEmpty() { "" } else { phrase.after[0] } }
+
+/// The phrases as rows of lit places, each row with the same total length, and a last place that is always lit.
+fn rows(phrases: &Array[Phrases.Phrase]) -> Fallible[Tensor] {
+  var values: Array[Float64] = []
+  for phrase in *phrases {
+    let lit = Words.features(&phrase.words, before(&phrase))
+    let share = Words.share(lit.length())
+    let marks = mapOf(lit.map(|place: Int| (place, true)))
+    for place in 0..Words.BUCKETS { values = values.push(if marks.containsKey(place) { share } else { 0.0 }) }
+    values = values.push(1.0)
+  }
+  Tensors.fromValues(&values, &[phrases.length(), Words.BUCKETS + 1], Float64)
+}
+
+/// A one in the column of each phrase's intention.
+fn targets(phrases: &Array[Phrases.Phrase], names: &Array[Str]) -> Fallible[Tensor] {
+  var values: Array[Float64] = []
+  for phrase in *phrases { for name in *names { values = values.push(if name == phrase.intention { 1.0 } else { 0.0 }) } }
+  Tensors.fromValues(&values, &[phrases.length(), names.length()], Float64)
+}
+
+/** @Train.Batch — phrases learned from at once: their rows, the same turned over, and what each should be taken for */
+type Batch = { x: Tensor, turned: Tensor, y: Tensor }
+
+/// The phrases dealt into batches. Dealing them out in turn puts phrases of every intention in each.
+fn batches(phrases: &Array[Phrases.Phrase], names: &Array[Str]) -> Fallible[Array[Batch]] {
+  let count = (phrases.length() + BATCH - 1) / BATCH
+  var made: Array[Batch] = []
+  for first in 0..count {
+    var dealt: Array[Phrases.Phrase] = []
+    var place = first
+    while place < phrases.length() {
+      dealt = dealt.push(phrases[place])
+      place = place + count
+    }
+    let x = rows(&dealt)?
+    made = made.push(Batch{x: x, turned: Copies.transposeCopy(&x, 0, 1)?, y: targets(&dealt, names)?})
+  }
+  Ok(made)
+}
+
+/// A softmax regression fitted to the phrases batch by batch, with momentum and steps that shrink to nothing. For this
+/// model the gradient of the cross-entropy is exactly the input times the error, so no tape is recorded and the program
+/// builds natively.
+fn fitted(phrases: &Array[Phrases.Phrase], names: &Array[Str]) -> Fallible[Tensor] {
+  let dealt = batches(phrases, names)?
+  let steps = ROUNDS * dealt.length()
+  var weights = Create.zeros(&[Words.BUCKETS + 1, names.length()], Float64)?
+  var speed = weights
+  for step in 0..steps {
+    let batch = dealt[step % dealt.length()]
+    let rate = RATE * (1.0 - F.fromInt(step) / F.fromInt(steps))
+    let each = 1.0 / F.fromInt(BATCH)
+    let error = Elementwise.binary(Elementwise.Subtract, &Linalg.softmax(&Linalg.matmul(&batch.x, &weights)?, 1)?, &batch.y)?
+    let pull = Elementwise.binary(Elementwise.Add, &Elementwise.withScalar(Elementwise.Multiply, &Linalg.matmul(&batch.turned, &error)?, each)?, &Elementwise.withScalar(Elementwise.Multiply, &weights, DECAY)?)?
+    speed = Elementwise.binary(Elementwise.Add, &Elementwise.withScalar(Elementwise.Multiply, &speed, MOMENTUM)?, &pull)?
+    weights = Elementwise.binary(Elementwise.Subtract, &weights, &Elementwise.withScalar(Elementwise.Multiply, &speed, rate)?)?
+  }
+  Ok(weights)
+}
+
+/// The fitted weights as small whole numbers, one letter each, which is how the site keeps them.
+fn compact(fit: &Tensor, names: &Array[Str], ordinary: &Array[Str]) -> Model.Model {
+  let values = Tensors.values(fit)
+  let places = Words.BUCKETS * names.length()
+  let weights = values.slice(0, places)
+  var least = 0.0
+  var most = 0.0
+  for value in weights {
+    if value < least { least = value }
+    if value > most { most = value }
+  }
+  let step = (most - least) / F.fromInt(Model.LETTERS - 1)
+  let whole = |value: Float64| Option.unwrapOr(F.toInt(F.round(value / step)), 0)
+  let zero = 0 - whole(least)
+  let last = Model.LETTERS - 1
+  Model.Model{intentions: *names, step: step, bias: values.slice(places, values.length()).map(whole), weights: weights.map(|value: Float64| Model.letter(if whole(value) + zero > last { last } else { whole(value) + zero })).join(""), zero: zero, ordinary: *ordinary, asked: 0, right: 0}
+}
+
+/// How many of the phrases the model gets right, telling the ones it gets wrong.
+fn examine(title: Str, model: &Model.Model, phrases: &Array[Phrases.Phrase], telling: Bool) -> Int {
+  var right = 0
+  var sure = 0
+  var sureRight = 0
+  for phrase in *phrases {
+    let read = Phrases.plain(&phrase)
+    let found = Model.guesses(model, &read.words, before(&read))[0]
+    let good = found.intention == phrase.intention
+    if good { right = right + 1 }
+    if found.likelihood >= Model.SURE { sure = sure + 1
+      if good { sureRight = sureRight + 1 } }
+    if telling && !good { Io.writeLine("    " + phrase.intention + " -> " + found.intention + " " + digits(found.likelihood) + "  " + phrase.words.join(" ")) }
+  }
+  let _said = Io.writeLine(title + ": " + show(right) + " of " + show(phrases.length()) + " right; when sure, " + show(sureRight) + " of " + show(sure))
+  right
+}
+
+/// A number with three decimals.
+fn digits(value: Float64) -> Str { Fmt.sprintf("%.3f", &[value.toText()]) }
+
+/** @Train.Material — the phrases taught, the everyday words beside them, the exam already seen, and the one that counts */
+type Material = { taught: Array[Phrases.Phrase], apart: Array[Str], rehearsal: Array[Phrases.Phrase], exam: Array[Phrases.Phrase] }
+
+/// Learns from four fifths of the phrases and is checked on the rest, then learns from all of them, rehearses,
+/// sits the exam, and is written down. The exam never tells its mistakes: an exam whose mistakes are read is spent.
+fn run(material: &Material) -> Fallible[Int] {
+  let taught = &material.taught
+  let exam = &material.exam
+  let names = intentions(taught)
+  Io.writeLine(show(taught.length()) + " phrases, " + show(names.length()) + " intentions, " + show(WAYS) + " ways each")
+  var learned: Array[Phrases.Phrase] = []
+  var kept: Array[Phrases.Phrase] = []
+  for i in 0..taught.length() { if i % 5 == 2 { kept = kept.push(taught[i]) } else { learned = learned.push(taught[i]) } }
+  let ordinary = Phrases.ordinary(taught, &material.apart)
+  let trial = compact(&fitted(&Phrases.varied(&learned, &names, WAYS, 1), &names)?, &names, &ordinary)
+  let _held = examine("held out", &trial, &Phrases.varied(&kept, &names, 1, 2), true)
+  let model = compact(&fitted(&Phrases.varied(taught, &names, WAYS, 1), &names)?, &names, &ordinary)
+  let _rehearsed = examine("rehearsal", &model, &material.rehearsal, true)
+  let right = examine("exam", &model, exam, false)
+  let text = Json.encode(&Model.Model{..model, asked: exam.length(), right: right}.encode())
+  match writeFile(OUTPUT, text) {
+    case Ok(_) => Io.writeLine("wrote " + OUTPUT + ", " + show(text.length()) + " characters")
+    case Err(_) => Io.writeErrorLine("could not write " + OUTPUT)
+  }
+  Ok(0)
+}
+
+/// Runs the training from the folder of this package.
+fn main() -> Int {
+  match (Phrases.read("data/entrenamiento.tsv"), Phrases.words("data/palabras.txt"), Phrases.read("data/ensayo.tsv"), Phrases.read("data/examen.tsv")) {
+    case (Ok(taught), Ok(apart), Ok(rehearsal), Ok(exam)) => match run(&Material{taught: taught, apart: apart, rehearsal: rehearsal, exam: exam}) {
+      case Ok(code) => code
+      case Err(problem) => {
+        let _said = Io.writeErrorLine(problem.message)
+        1
+      }
+    }
+    case _ => {
+      let _said = Io.writeErrorLine("run this from the model folder")
+      1
+    }
+  }
+}

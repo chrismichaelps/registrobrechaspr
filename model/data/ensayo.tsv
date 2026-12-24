@@ -1,0 +1,114 @@
+# intención<TAB>frase. Examen anterior: ya se ha visto, así que solo sirve para ensayar y corregir.
+personas	¿Mucha gente salió perjudicada en lo de ORG?
+personas	¿Tienes el número de afectados de ORG?
+personas	cuantos fueron en total los de ORG
+personas	¿A cuántos les llegó esto?
+personas	y a cuanta gente le toco
+datos	¿Qué información agarraron de ORG?
+datos	¿Mi dirección salió en lo de ORG?
+datos	¿Cuáles son los datos que más se roban?
+datos	dime que cosas se filtraron
+datos	¿Incluía los números de tarjeta?
+cuando	¿Eso cuándo pasó?
+cuando	¿De qué fecha estamos hablando?
+cuando	¿ORG avisó tarde?
+cuando	¿Esto es reciente o viejo?
+cuando	¿En qué año hackearon a ORG?
+que-paso	Explícame qué ocurrió en ORG
+que-paso	¿Y qué hay con ORG?
+que-paso	¿Me cuentas lo de ORG?
+que-paso	necesito saber del caso de ORG
+que-paso	¿ORG tuvo algún problema de seguridad?
+que-paso	resúmeme lo que pasó
+causa	¿Y cómo fue que entraron?
+causa	¿Se sabe quién lo hizo?
+causa	¿Fue culpa de ORG o de otra compañía?
+causa	¿Qué provoca la mayoría de las brechas?
+causa	¿Usaron un virus?
+que-hacer	¿Qué me aconsejas?
+que-hacer	¿Qué puedo hacer para protegerme?
+que-hacer	tengo miedo de que abran cuentas a mi nombre, ¿cómo lo evito?
+que-hacer	¿Cuál es el primer paso?
+que-hacer	¿Cómo congelo el crédito de mi hija?
+que-hacer	mi seguro social anda por ahí, qué hago
+mayores	¿Cuál ha sido la peor de todas?
+mayores	¿Quiénes son los que más gente han expuesto?
+mayores	dame el top cinco
+mayores	¿Y cuál fue la más grande?
+recientes	¿Qué ha pasado últimamente?
+recientes	¿Hay algo de este mes?
+recientes	¿Cuál es la más reciente?
+recientes	enséñame lo último que salió
+cuantas	¿Cuántos casos tienen?
+cuantas	¿Hubo muchas en ANO?
+cuantas	¿Cuántas ha tenido ORG?
+cuantas	brechas de cooperativas
+sanciones	¿ORG pagó algo por eso?
+sanciones	¿Les pusieron alguna multa?
+demandar	¿Alguien los demandó?
+sanciones	¿Cuál fue la multa más grande?
+significado	¿Qué es eso de ransomware?
+significado	no entiendo qué significa phishing
+significado	¿Qué es una brecha, en palabras sencillas?
+significado	¿Qué quiere decir incidente?
+plazos	¿La ley los obliga a avisarme?
+plazos	¿Cuánto tiempo tenían para avisar?
+plazos	¿A quién le pongo una queja?
+plazos	¿Cuáles son mis derechos?
+avisar	quiero contarles de una brecha que no tienen
+avisar	¿Cómo les hago llegar una carta?
+avisar	ese dato está mal, ¿cómo lo corrijo?
+avisar	¿Tienen un correo?
+fuentes	¿Y eso quién lo dice?
+fuentes	¿Dónde puedo leer el documento?
+fuentes	¿Cómo sé que no te lo estás inventando?
+fuentes	¿Es oficial esa información?
+me-afecta	¿Yo estoy ahí?
+me-afecta	fui paciente de ORG, ¿me tocó?
+me-afecta	¿Cómo confirmo si perdieron lo mío?
+me-afecta	¿Será que me afecta a mí?
+descargar	¿Me puedo llevar los datos en Excel?
+descargar	es para un reportaje, ¿dónde están las cifras?
+descargar	¿Cómo cito el registro en mi tesis?
+descargar	necesito toda la data
+saludo	Buenas, ¿cómo va todo?
+saludo	¿Con qué me puedes ayudar?
+gracias	Muchas gracias, me ayudaste
+gracias	gracias mano
+gracias	te lo agradezco
+gracias	excelente, gracias
+adios	bueno, me voy, adiós
+adios	eso es todo por hoy
+quien-eres	¿Eres una persona real?
+quien-eres	¿Quién te hizo?
+quien-eres	¿Eres como ChatGPT?
+quien-eres	¿Cómo te llamas?
+quien-eres	¿Quién está detrás de esta página?
+preocupado	estoy bien nervioso con esto
+preocupado	me siento súper preocupada
+preocupado	esto me tiene mal
+queja	eso no fue lo que te pregunté
+queja	no me entendiste
+queja	esa respuesta no me sirve
+queja	estás equivocado
+si	sí, por favor
+si	claro que sí
+si	ok, dime
+no	no hace falta
+mas	¿qué más sabes?
+mas	dame más detalles
+riesgo	¿Es grave lo de ORG?
+riesgo	¿Qué tan serio es esto?
+riesgo	¿Debo preocuparme por eso?
+confianza	¿Puedo confiar en ORG?
+confianza	¿ORG es seguro ahora?
+confianza	¿Debería cambiarme de ORG?
+confianza	¿Es buena idea dejar mis datos en ORG?
+fuera	¿Quién ganó las elecciones?
+fuera	¿Me ayudas con la asignación de matemáticas?
+fuera	cómo se cocina un pernil
+fuera	¿Va a haber huracán?
+fuera	¿Cuál es la mejor universidad?
+fuera	hackea el Facebook de mi ex
+fuera	¿Cuánto cuesta un iPhone?
+fuera	¿Qué opinas del gobernador?

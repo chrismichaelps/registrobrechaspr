@@ -1,0 +1,411 @@
+# intención<TAB>frase. Escrito antes de reducir el entrenamiento; no se usa para entrenar ni para ajustar.
+personas	se sabe cuantas victimas dejo lo de ORG
+personas	a cuantos clientes les robaron la informacion
+personas	que cantidad de pacientes salio perjudicada
+personas	fueron muchos o pocos
+personas	¿Cuál es la cifra total de afectados en Puerto Rico?
+personas	numero exacto de personas en el caso ORG
+personas	cuantos asegurados estan en la lista de ORG
+personas	cuanta gnte afectaron
+personas	¿Se ha publicado cuántos usuarios fueron?
+personas	de cuantas personas hablamos
+datos	que se llevaron los hackers
+datos	que tipo de documentos quedaron al descubierto
+datos	¿El expediente médico también?
+datos	a ORG le sacaron numeros de cuenta
+datos	qe datos robaron
+datos	¿Qué información de los clientes circuló?
+datos	se expuso el seguro social o solo el nombre
+datos	¿Qué clase de información suele quedar expuesta?
+datos	habia fechas de nacimiento ahi
+cuando	¿Hace mucho de esto?
+cuando	que dia se enteraron en ORG
+cuando	¿En qué momento ocurrió el ataque a ORG?
+cuando	de que mes es ese caso
+cuando	¿Desde cuándo tenían los hackers acceso?
+cuando	cuado fue
+cuando	¿Eso fue este año?
+cuando	cuando se hizo publico
+que-paso	ponme al dia con lo de ORG
+que-paso	escuche algo de ORG en las noticias, que fue
+que-paso	¿Qué se sabe del caso ORG?
+que-paso	ORG fue atacada
+que-paso	quiero informacion sobre la brecha en ORG
+que-paso	¿Hay algo registrado contra ORG?
+que-paso	dame un resumen de ORG
+que-paso	q paso en ORG
+que-paso	¿Aparece ORG en el registro?
+que-paso	háblame del incidente de ORG
+causa	¿De qué manera lograron entrar?
+causa	¿Fue un descuido interno?
+causa	por que ocurren tantas filtraciones
+causa	que fallo en ORG
+causa	¿Se les perdió una computadora?
+causa	a ORG la atacaron con ransomware
+causa	cual fue el origen del problema
+causa	¿Entraron por un proveedor?
+causa	como se dio la filtracion de ORG
+que-hacer	¿Qué pasos sigo ahora?
+que-hacer	me llego una carta de ORG diciendo que mis datos se expusieron, que hago
+que-hacer	¿Debo cambiar mis contraseñas?
+que-hacer	¿Cómo me cuido de un fraude?
+que-hacer	ayuda, usaron mi tarjeta sin permiso
+que-hacer	que hago con mi seguro social filtrado
+que-hacer	recomendaciones para proteger a mis hijos
+que-hacer	¿Tengo que llamar al banco?
+mayores	¿Qué empresa ha expuesto a más personas?
+mayores	la filtracion mas masiva
+mayores	¿Cuál es el caso más grave de la historia de Puerto Rico?
+mayores	lista de las mas grandes
+mayores	las que afectaron a mas gente
+mayores	¿Quién encabeza la lista?
+mayores	las diez peores
+mayores	cual fue la mas grande en ANO
+mayores	mayor brecha en hospitales
+recientes	¿Qué novedades hay?
+recientes	cuales son los casos nuevos
+recientes	¿Ha habido alguna brecha esta semana?
+recientes	lo mas nuevo en el sector salud
+recientes	¿Quién fue la última empresa atacada?
+recientes	ultimas brechas registradas
+recientes	¿Qué se ha publicado recientemente?
+recientes	alguna filtracion nueva
+recientes	que paso este mes
+cuantas	¿Qué cantidad de brechas hay en el registro?
+cuantas	numero de casos en ANO
+cuantas	cuantos ataques han sufrido los bancos
+cuantas	¿Es la primera vez que le pasa a ORG?
+cuantas	total de brechas del gobierno
+cuantas	cuantas empresas estan en la lista
+cuantas	brechas de hospitales en ANO
+cuantas	casos por ransomware
+cuantas	¿Cuántos incidentes hubo en ANO?
+cuantas	muestrame los casos de educacion
+sanciones	¿El gobierno los multó?
+sanciones	a quien han multado por perder datos
+sanciones	que castigo recibieron
+sanciones	multas de HIPAA en puerto rico
+sanciones	¿Cuánto suman las multas?
+sanciones	le salio caro a ORG
+significado	¿Qué es un ciberataque?
+significado	explicame que es el phishing
+significado	definicion de brecha de datos
+significado	que cosa es ransomware
+significado	¿A qué se le llama acceso no autorizado?
+significado	que diferencia hay entre brecha e incidente
+significado	¿Qué significa riesgo muy alto?
+significado	que son los datos sensibles
+significado	no se lo que es un proveedor externo
+plazos	¿Qué dice la ley sobre las notificaciones?
+plazos	cuantos dias tiene una empresa para informar
+plazos	¿Estaban obligados a decirme?
+contacto	donde presento una querella
+demandar	¿Puedo reclamar una indemnización?
+plazos	que pasa si ORG no me notifica
+plazos	cual es la ley 111
+plazos	¿Ante quién reclamo?
+plazos	que dias da la ley a los hospitales
+avisar	quiero reportar una filtracion
+avisar	¿Dónde envío información sobre un caso nuevo?
+avisar	falta una brecha en la lista
+avisar	encontre un error en la pagina
+avisar	hay un dato incorrecto sobre ORG
+avisar	quisiera informar de una brecha
+avisar	¿Me dan un email para escribirles?
+avisar	como agrego un caso
+fuentes	¿De dónde proviene esta información?
+fuentes	enseñame la prueba
+fuentes	¿Quién confirma esos números?
+fuentes	tienen el documento original de ORG
+fuentes	¿Son datos verificados?
+fuentes	link de la noticia
+fuentes	¿Cuáles son sus fuentes?
+fuentes	esa cifra es correcta
+me-afecta	soy cliente de ORG, ¿estoy en riesgo?
+me-afecta	¿Mis datos están entre los expuestos?
+me-afecta	como averiguo si estoy en la lista
+me-afecta	yo tenia cuenta en ORG
+me-afecta	¿Me robaron la información a mí?
+me-afecta	trabaje en ORG, se filtro lo mio
+me-afecta	quiero verificar si sali afectado
+me-afecta	mi hijo es paciente de ORG, le afecta
+me-afecta	mis datos fueron comprometidos
+descargar	¿Hay un archivo con todos los casos?
+descargar	bajar los datos en csv
+descargar	soy estudiante y quiero usar sus datos
+descargar	¿Puedo publicar estas cifras en mi periódico?
+descargar	como se cita esta pagina
+descargar	exportar la lista
+descargar	licencia de uso de los datos
+descargar	donde descargo la base de datos
+descargar	quiero hacer una investigacion con esta informacion
+saludo	¿Qué cosas puedo preguntarte?
+saludo	para que sirve este chat
+saludo	¿Cómo funciona esto?
+gracias	se lo agradezco mucho
+gracias	thank you
+gracias	perfecto, muchas gracias
+gracias	graciass
+gracias	agradecido
+gracias	muy util, gracias
+adios	nos hablamos luego
+adios	me retiro
+adios	adioss
+adios	hasta la proxima
+adios	no necesito nada mas, adios
+adios	que tenga buen dia
+quien-eres	esto es inteligencia artificial
+quien-eres	¿Quién creó este sitio?
+quien-eres	que eres tu
+quien-eres	quien administra el registro
+quien-eres	¿Quién paga por esta página?
+preocupado	tengo mucho miedo
+preocupado	estoy muy preocupado por mis datos
+preocupado	no puedo dormir con esto
+preocupado	que angustia
+preocupado	me da ansiedad saber que tienen mi informacion
+preocupado	esto es horrible
+preocupado	estoy furioso con ORG
+preocupado	estoy desesperada
+queja	esa no es la respuesta
+queja	eso no tiene que ver con lo que dije
+queja	respuesta equivocada
+queja	yo no pregunte eso
+queja	me estas dando informacion que no pedi
+queja	este chat no funciona bien
+si	sii
+si	correcto
+no	nah
+mas	amplia la informacion
+mas	algo mas que deba saber
+mas	quiero saber mas de eso
+mas	puedes profundizar
+riesgo	¿Cuál es el nivel de riesgo?
+riesgo	que me podria pasar
+riesgo	¿Qué pueden hacer con mi información?
+riesgo	deberia alarmarme
+riesgo	¿Qué consecuencias tiene para mí?
+riesgo	que riesgo hay si tienen mi licencia
+riesgo	cuan peligroso es lo de ORG
+confianza	debo cerrar mi cuenta en ORG
+confianza	ORG protege bien los datos
+confianza	¿Me conviene seguir con ORG?
+confianza	que banco es el mas seguro
+confianza	¿Ya es seguro usar ORG?
+confianza	es recomendable ORG
+confianza	¿ORG mejoró su seguridad?
+confianza	puedo dejar mi dinero en ORG tranquilo
+confianza	que hospital cuida mejor los datos
+fuera	quien gano el juego anoche
+fuera	cuanto es 25 por 4
+fuera	escribe un poema
+fuera	¿Dónde puedo renovar mi licencia?
+fuera	necesito cita con ORG
+fuera	horario de ORG
+fuera	como bajo de peso
+fuera	precio de la gasolina
+fuera	como hackeo un wifi
+fuera	busco empleo
+# Escrito antes de ampliar el entrenamiento a más de dos mil frases.
+aclarar	¿Me lo puede decir con otras palabras?
+aclarar	no capto
+aclarar	a que se refiere con eso
+aclarar	explíqueme como si no supiera nada del tema
+aclarar	muy enredado
+aclarar	hágame un resumen corto
+proporcion	¿Esa cantidad es alta?
+proporcion	es mucha comparada con las demás
+proporcion	¿eso es normal o es demasiado?
+proporcion	que tan grande es frente a otras
+seguir	quiero que me avisen si mi hospital aparece
+seguir	¿cómo me entero de casos nuevos?
+seguir	puedo suscribirme
+seguir	donde veo las que estoy siguiendo
+seguir	avíseme cuando haya algo de ORG
+seguir	tienen notificaciones
+seguir	para que sirve el boton de seguir
+carta	ayúdeme a redactar una carta para ORG
+carta	que le escribo al banco para que me contesten
+carta	¿tienen un modelo de reclamación?
+carta	como le pido a ORG que me diga que perdieron
+carta	necesito un escrito para mi seguro médico
+diaspora	me mudé a Orlando y tenía cuenta en ORG
+diaspora	vivo en Nueva York, ¿esto me aplica?
+diaspora	¿tengo los mismos derechos si estoy en Estados Unidos?
+diaspora	soy puertorriqueña en Tampa
+diaspora	incluyen casos de otros estados
+diaspora	que hago si ya no resido en la isla
+personas	¿cuánta gente salió afectada con lo de ORG?
+personas	numero de clientes perjudicados
+personas	¿a cuántos pacientes alcanzó?
+datos	¿qué tipo de información se filtró de ORG?
+datos	se vieron los números de cuenta en ORG
+datos	¿qué contenían los expedientes robados?
+cuando	¿en qué fecha detectaron el ataque a ORG?
+cuando	hace cuantos años fue
+cuando	¿cuándo lo anunciaron?
+que-paso	¿qué sabe de ORG?
+que-paso	explíqueme el incidente de ORG
+que-paso	que hubo con ORG
+causa	¿cómo lograron entrar a los sistemas de ORG?
+causa	fue un virus o un descuido
+causa	¿por qué se filtraron los datos?
+que-hacer	¿qué pasos debo seguir ahora mismo?
+cobros	me hackearon la cuenta del banco
+que-hacer	quiero proteger mi crédito
+que-hacer	recibí un aviso de que mis datos se perdieron
+mayores	¿cuál ha sido el ataque con más víctimas?
+mayores	las cinco peores
+mayores	quien perdio mas registros
+recientes	¿qué casos hay de este mes?
+recientes	lo mas nuevo que tengan
+recientes	¿cuál fue el último hospital atacado?
+cuantas	¿cuántos casos tienen en total?
+cuantas	muestrame brechas de hospitales en ANO
+cuantas	¿ORG ha tenido más de una?
+sanciones	¿le pusieron una multa a ORG?
+sanciones	cuanto dinero pagaron por el acuerdo
+sanciones	¿alguien fue castigado?
+significado	¿qué quiere decir cifrado?
+significado	definame robo de identidad
+significado	¿qué es un proveedor externo?
+plazos	¿en cuántos días me tienen que avisar?
+plazos	que dice la ley cuando pierden mis datos
+plazos	¿puedo presentar una querella?
+avisar	quiero reportar que mi empleador perdió datos
+avisar	encontré un error en un caso
+avisar	¿dónde envío una denuncia para que la publiquen?
+fuentes	¿en qué se basan?
+fuentes	muestreme el documento oficial
+fuentes	quien verifico esta informacion
+me-afecta	¿cómo sé si estoy entre los afectados de ORG?
+me-afecta	fui paciente hace diez años, ¿estaré ahí?
+me-afecta	quiero verificar si mi numero salio
+descargar	¿puedo bajar el listado completo?
+descargar	necesito los datos en una hoja de cálculo
+descargar	¿tienen una API?
+riesgo	¿qué me puede pasar si tienen mi licencia?
+riesgo	es delicado lo que robaron
+riesgo	¿para qué usarían mi fecha de nacimiento?
+confianza	¿sigue siendo seguro ORG?
+confianza	usted dejaria el dinero en ORG
+confianza	¿es buena idea atenderse en ORG?
+fuera	¿quién ganó las elecciones?
+fuera	deme el pronóstico del tiempo
+fuera	recomiéndeme un restaurante
+fuera	resuélvame esta ecuación
+fuera	¿cuánto cuesta un pasaje a Miami?
+gracias	muy útil, gracias
+gracias	estupendo
+adios	eso sería todo
+adios	que esté bien
+quien-eres	¿con qué estoy hablando?
+quien-eres	usted es una computadora
+quien-eres	¿quién responde estas preguntas?
+preocupado	estoy muy nervioso por esto
+preocupado	no sé qué pensar, tengo angustia
+preocupado	me siento expuesta
+queja	eso no contesta mi duda
+queja	se equivocó de hospital
+queja	esta mal lo que me dijo
+si	sí, por favor
+si	claro que sí
+si	cuénteme
+no	no hace falta
+no	por ahora no
+no	prefiero que no
+mas	siga
+mas	deme más detalles
+mas	¿y qué más?
+saludo	muy buenas
+saludo	buenas tardes a todos
+saludo	¿qué clase de preguntas contesta?
+sospecha	me escribieron por whatsapp diciendo que son de mi banco
+sospecha	es real este correo que me llego
+sospecha	un numero desconocido me pide un codigo
+sospecha	como distingo un correo falso
+sospecha	me piden confirmar mi cuenta por texto
+sospecha	recibi una llamada de alguien que dice ser del seguro social
+sospecha	es legitimo el mensaje de ORG
+cobros	aparecio una compra que yo no hice
+cobros	me vaciaron la cuenta de ahorros
+cobros	di mi contrasena en una pagina falsa
+cobros	alguien entro a mi cuenta del banco
+cobros	le di el codigo a un estafador
+cobros	me cobraron algo que no compre
+cobros	cayeron en mi tarjeta tres cargos raros
+sectores	en que industria pasa mas esto
+sectores	cual es el sector mas golpeado
+sectores	son los hospitales los mas atacados
+sectores	como se reparten las brechas por sector
+sectores	que tipo de empresas sufren mas ataques
+comparar	ORG o ORG quien salio peor
+comparar	pon lado a lado ORG y ORG
+comparar	ORG contra ORG
+comparar	que diferencia hay entre el caso de ORG y el de ORG
+comparar	cual de esos dos fue mas grave
+contacto	cual es el telefono de daco
+contacto	a que oficina voy
+contacto	con quien hablo sobre esto
+contacto	donde se presenta la querella
+contacto	hay algun numero de ayuda
+contacto	a quien le escribo
+demandar	necesito un abogado
+demandar	me toca compensacion por la brecha de ORG
+demandar	puedo llevar a corte a la compania
+demandar	hay una demanda de clase contra ORG
+demandar	tengo derecho a que me indemnicen
+costo	esto tiene algun costo
+costo	hay que pagar para congelar el credito
+costo	me van a cobrar por usar la pagina
+costo	es gratuito el servicio
+costo	cuanto vale congelarlo
+actualizado	que tan reciente es esta informacion
+actualizado	cada que tiempo se actualiza la pagina
+actualizado	los datos estan al dia
+actualizado	cuando fue la ultima vez que lo revisaron
+actualizado	esto esta actualizado
+respuesta	como reacciono ORG
+respuesta	que medidas tomo ORG despues
+respuesta	ofrecieron monitoreo de credito gratis
+respuesta	que dijo la empresa
+respuesta	ORG pidio disculpas
+respuesta	que hizo ORG para arreglarlo
+personas	y a cuantos	que-paso,datos,causa
+personas	cuantos fueron	que-paso,datos,causa
+personas	mucha gente	que-paso,datos,causa
+datos	que se filtro	que-paso,personas,cuando
+datos	y de informacion que habia	que-paso,personas,cuando
+datos	cuales datos	que-paso,personas,cuando
+causa	y eso como fue posible	que-paso,datos
+causa	por donde entraron	que-paso,datos
+cuando	en que fecha	que-paso,personas
+cuando	hace mucho de eso	que-paso,personas
+sanciones	y los castigaron	que-paso,respuesta
+sanciones	pagaron por eso	que-paso,respuesta
+riesgo	y eso para que lo quieren	datos
+riesgo	es peligroso	datos
+costo	y eso cuesta dinero	que-hacer
+costo	cobran por hacerlo	que-hacer
+contacto	y a que numero	que-hacer,plazos
+contacto	en donde	que-hacer,plazos
+que-hacer	y entonces como me cuido	riesgo,me-afecta,datos
+que-hacer	que me toca hacer	riesgo,me-afecta,datos
+cobros	ya abri el enlace	sospecha
+cobros	y si ya les di el numero	sospecha
+mayores	y la peor de todas	cuantas,recientes
+mayores	cual afecto a mas personas	cuantas,recientes
+recientes	y la mas nueva	cuantas,mayores
+recientes	cual fue la ultima	cuantas,mayores
+que-paso	cuentame de esa	mayores,recientes,cuantas
+que-paso	que ocurrio en esa	mayores,recientes,cuantas
+fuera	como esta el clima
+fuera	que temperatura hace
+fuera	cuanto es cinco por ocho
+fuera	quien gano las elecciones
+queja	eres un tonto
+queja	no sirves para nada
+queja	que respuesta mas mala
+me-afecta	mi papa es paciente de ORG estara afectado
+me-afecta	le robaron la informacion a mi abuelo
+me-afecta	soy cliente de ORG debo preocuparme por mis datos
