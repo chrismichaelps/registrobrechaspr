@@ -9,6 +9,12 @@ import Utils.Query as Query
 /// The page of a case: breaches and incidents live under different addresses.
 export fn caseOf(card: &Case.Card) -> Str { (if Case.isBreach(card) { Routes.BREACH_PREFIX } else { Routes.INCIDENT_PREFIX }) + card.slug }
 
+/// The address that calls a telephone: a short number as it is, any other with the code of the country.
+export fn calling(phone: Str) -> Str {
+  let digits = phone.replace("-", "")
+  if digits.length() < 10 { "tel:" + digits } else if digits.length() == 10 { "tel:+1" + digits } else { "tel:+" + digits }
+}
+
 /// The English address of the states, which change it with their name.
 const ENGLISH_STATE: Str = "/en/united-states/"
 

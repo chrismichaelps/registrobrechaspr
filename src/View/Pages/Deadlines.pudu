@@ -11,6 +11,7 @@ import Utils.Dates as Dates
 import Utils.Numbers as Numbers
 import View.Components.Parts as Parts
 import View.Layout as Layout
+import View.Links as Links
 import View.Seo as Seo
 
 /// The first day the reckoning takes.
@@ -26,7 +27,7 @@ export fn render(siteUrl: Str, asked: &Deadline.Asked, today: Dates.Day) -> Html
       Parts.section("Todos los plazos", [table()]),
       H.div().class("prose").holding([
           Parts.section("Consecuencias de no notificar", [Parts.text("En Puerto Rico, la Ley 111-2005 permite a DACO imponer multas de $500 a $5,000 por cada violación. Las personas afectadas pueden, además, reclamar daños ante los tribunales."), H.p().holding([Parts.onward(Routes.ABROAD, "Si vive en Florida")])]),
-          Parts.section("Si no recibió una notificación", [Parts.text("Comuníquese primero por escrito con la organización y conserve la respuesta. Si no responde, puede presentar una querella ante el Departamento de Asuntos del Consumidor (DACO). Si se trata de un hospital o un seguro médico, también puede acudir a la Oficina de Derechos Civiles federal."), H.p().holding([Parts.external("https://www.daco.pr.gov/consumidores", "Visitar DACO"), H.words(" "), H.a().href("tel:+1" + App.CONSUMER_PHONE.replace("-", "")).says("DACO, " + App.CONSUMER_PHONE), H.words(" "), Parts.external("https://www.hhs.gov/ocr/complaints/index.html", "Visitar la oficina federal")])]),
+          Parts.section("Si no recibió una notificación", [Parts.text("Comuníquese primero por escrito con la organización y conserve la respuesta. Si no responde, puede presentar una querella ante el Departamento de Asuntos del Consumidor (DACO). Si se trata de un hospital o un seguro médico, también puede acudir a la Oficina de Derechos Civiles federal."), H.p().holding([Parts.external("https://www.daco.pr.gov/consumidores", "Visitar DACO"), H.words(" "), H.a().href(Links.calling(App.CONSUMER_PHONE)).says("DACO, " + App.CONSUMER_PHONE), H.words(" "), Parts.external("https://www.hhs.gov/ocr/complaints/index.html", "Visitar la oficina federal")])]),
           H.p().class("note").says("Esta es información general y no constituye asesoramiento legal. Los plazos con enlace se verificaron con el texto de la norma; los demás provienen de un resumen del bufete MZLS. En caso de discrepancia, prevalece el texto de la ley.")
         ])
     ])

@@ -28,7 +28,7 @@ export fn told(item: &Guidance.Step) -> Array[H.Node] {
   [
     H.p().says(item.body),
     if item.link.isEmpty() { H.nothing() } else { Parts.external(item.link, item.linkName) },
-    if item.phone.isEmpty() { H.nothing() } else { H.p().class("call").holding([H.a().href("tel:+1" + item.phone.replace("-", "")).holding([Icons.sized("phone", 18), H.words("Llamar al " + item.phone)])]) }
+    if item.phone.isEmpty() { H.nothing() } else { H.p().class("call").holding([H.a().href(Links.calling(item.phone)).holding([Icons.sized("phone", 18), H.words("Llamar al " + item.phone)])]) }
   ]
 }
 

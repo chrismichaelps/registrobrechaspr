@@ -26,6 +26,10 @@ export const QUESTION_MODEL: Str = "model/preguntas.json"
 export const MESSAGES: Str = "locale/"
 export const ENGLISH: Str = "en"
 
+/// The crisis line of Puerto Rico, free at any hour: the short number, and the long one of its Línea PAS.
+export const CRISIS_SHORT: Str = "988"
+export const CRISIS_PHONE: Str = "1-800-981-0023"
+
 /// The telephone of the consumer affairs department, which takes complaints about breaches.
 export const CONSUMER_PHONE: Str = "787-722-7555"
 
