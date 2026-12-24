@@ -1,0 +1,34 @@
+/** @View.Manners.Factory — how the assistant speaks of itself */
+module View.Manners
+
+import Constants.App as App
+import Constants.Routes as Routes
+import Domain.Manner as Manner
+
+/** @View.Manners.Told — what it says, and the pages where it can be checked */
+export type Told = { said: Array[Str], links: Array[Routes.Link] }
+
+/// Something said without a page.
+fn only(said: Array[Str]) -> Told { Told{said: said, links: []} }
+
+/// The page that says who is behind the site.
+const BEHIND: Routes.Link = Routes.Link{path: Routes.AUTHOR, label: "Quién está detrás del registro"}
+
+/// What the assistant says to each thing said to it.
+export fn of(kind: &Manner.Kind) -> Told {
+  match *kind {
+    case Manner.Self => Told{said: ["Soy el asistente de " + App.SITE_NAME + ", un programa que conoce las brechas de datos que se han hecho públicas.", "Puedo contarle qué ocurrió en una organización, qué datos quedaron expuestos y qué hacer para protegerse, siempre con la fuente. Escríbame como le hablaría a una persona."], links: [BEHIND]}
+    case Manner.Name => only(["No tengo un nombre propio. Soy el asistente de " + App.SITE_NAME + ", y puede llamarme así: asistente."])
+    case Manner.Human => Told{said: ["No, no soy una persona. Soy un programa y respondo de forma automática.", "Si necesita comunicarse con quien mantiene el registro, puede escribirle por el formulario."], links: [Routes.Link{path: Routes.TIP, label: "Escribir al registro"}]}
+    case Manner.Machine => only(["Soy un programa con un modelo pequeño de inteligencia artificial, entrenado solo para este registro. No soy un asistente de uso general.", "El modelo entiende su pregunta, y yo respondo con los casos publicados. Por eso no invento cifras ni casos, aunque a veces puedo entender mal una pregunta."])
+    case Manner.Maker => Told{said: ["Me creó " + App.AUTHOR + ", que mantiene este registro sin patrocinadores. No pertenezco al Gobierno ni a ninguna empresa."], links: [BEHIND]}
+    case Manner.Able => only(["Puedo ayudarle con tres cosas:", "Contarle qué ocurrió en una organización: «¿Qué pasó con Triple-S?»", "Decirle qué hacer si sus datos quedaron expuestos: «Se filtró mi Seguro Social».", "Buscar en todo el registro: «¿Cuáles fueron las brechas más grandes de 2024?»", "También puede hacerme preguntas cortas para continuar, como «¿por qué?» o «¿y qué hago?»."])
+    case Manner.Reliable => Told{said: ["Puede comprobar lo que le digo: cada caso incluye el enlace a su fuente, sea una autoridad, un tribunal o la prensa.", "Los datos salen del registro, no de mi imaginación. Donde sí puedo fallar es al interpretar una pregunta. Si algo no le cuadra, dígamelo de otra forma o abra la página del caso."], links: [Routes.Link{path: Routes.SOURCES, label: "Ver todas las fuentes"}]}
+    case Manner.Keeping => Told{said: ["No sé quién es usted, y el registro no guarda sus preguntas.", "La conversación queda solo en esta pestaña de su navegador y se borra al cerrarla. Aun así, no escriba números de Seguro Social ni otros datos personales."], links: [Routes.Link{path: Routes.LEGAL, label: "Qué información se conserva"}]}
+    case Manner.Feeling => only(["Todo en orden, gracias por preguntar. ¿En qué puedo ayudarle?"])
+    case Manner.Joke => only(["Los chistes no son lo mío. Aunque hay contraseñas, como «123456», que lo parecen.", "Si quiere, le digo cómo proteger las suyas."])
+    case Manner.Laugh => only(["Me alegra que lo tome con humor. ¿Qué más le gustaría saber?"])
+    case Manner.Praise => only(["Gracias, me alegra ser de ayuda. ¿Hay algo más que quiera saber?"])
+    case Manner.Language => only(["Sí. Escriba su pregunta en inglés y le responderé en ese idioma. / Yes. Ask in English and I will answer in English."])
+  }
+}

@@ -1,0 +1,106 @@
+/** @View.Pages.Ask.Page — questions to the registry, one turn after another */
+module View.Pages.Ask
+
+import Std.Html.Build {Building}
+import Std.Html.Build as H
+import Std.Html as Html
+import Std.Option as Option
+import Constants.Limits as Limits
+import Constants.Routes as Routes
+import Domain.Question as Question
+import Utils.Query as Query
+import View.Answers as Answers
+import View.Components.Icons as Icons
+import View.Components.Parts as Parts
+import View.Layout as Layout
+import View.Seo as Seo
+
+/** @View.Pages.Ask.Exam — how many questions the model was examined with and how many it understood */
+export type Exam = { asked: Int, right: Int }
+
+/// The name of the page and what it promises.
+const TITLE: Str = "Consulte el registro"
+const LEDE: Str = "Escriba su consulta en lenguaje cotidiano. Las respuestas provienen exclusivamente de los datos del registro e incluyen sus fuentes."
+
+/// The page before anything is asked, about an organization when the visitor comes from its page.
+export fn opening(siteUrl: Str, about: &Option[Question.Subject], exam: Exam) -> Html.Html {
+  let slug = match about { case Some(one) => one.slug case None => "" }
+  Layout.page(siteUrl, &Seo.meta(TITLE, LEDE, Routes.ASK), [Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([]), welcome(about), form(&Question.Memory{..Question.NOTHING, about: slug}), method(exam)])])
+}
+
+/// How a conversation begins: what may be asked here.
+fn welcome(about: &Option[Question.Subject]) -> H.Node {
+  let asks = match about {
+    case Some(_) => Answers.examples(["que-paso", "datos", "que-hacer", "me-afecta"], about)
+    case None => [Routes.Link{path: Answers.asking("¿Qué pasó con Triple-S?", ""), label: "¿Qué pasó con Triple-S?"}].concat(Answers.examples(["mayores", "que-hacer", "me-afecta"], &None))
+  }
+  H.div().class("welcome").holding([
+      H.h2().says(match about { case Some(one) => "¿Qué desea saber de " + one.name + "?" case None => "¿Qué desea saber?" }),
+      choices(&asks)
+    ])
+}
+
+/// The page of one question and its answers. Its address asks the same again.
+export fn answered(siteUrl: Str, readings: &Array[Question.Reading], exam: Exam) -> Html.Html {
+  let begun = readings[0]
+  let replies = readings.map(|read: Question.Reading| Answers.make(&read))
+  let title = if begun.text.isEmpty() { TITLE } else { begun.text }
+  let meta = Seo.Meta{..Seo.meta(title, Option.unwrapOr(Option.fromArray(&replies[0].said), LEDE), if begun.text.isEmpty() { Routes.ASK } else { Answers.address(begun.text, &begun.given) }), indexable: false}
+  Layout.page(siteUrl, &meta, [Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([turn(begun.text, &replies)]), form(&readings[readings.length() - 1].kept), method(exam)])])
+}
+
+/// The turns so far. New ones are read aloud as they arrive.
+fn conversation(turns: Array[H.Node]) -> H.Node { H.div().id("conversacion").at("role", "log").label("Conversación").holding(turns) }
+
+/// A question and its answers. Only the last one offers how to go on.
+fn turn(text: Str, replies: &Array[Answers.Reply]) -> H.Node {
+  let last = replies[replies.length() - 1]
+  H.article().class("turn").holding([if text.isEmpty() { H.nothing() } else { H.h2().class("asked").holding([H.span().class("sr").says("Su consulta: "), H.words(text)]) }]
+      .concat(replies.map(|reply: Answers.Reply| said(&reply)))
+      .concat([
+        if last.invite.isEmpty() { H.nothing() } else { H.p().class("invite").says(last.invite) },
+        if last.asks.isEmpty() { H.nothing() } else { choices(&last.asks) }
+      ]))
+}
+
+/// One answer: what it says, its list, its sources, and where there is more.
+fn said(reply: &Answers.Reply) -> H.Node {
+  H.div().class("reply").holding([
+      if reply.about.isEmpty() { H.nothing() } else { H.p().class("standing").holding([H.words("Sobre "), H.strong().says(reply.about)]) },
+      H.div().holding(reply.said.map(|line: Str| H.p().says(line))),
+      if reply.facts.isEmpty() { H.nothing() } else { H.ul().class("facts-told").holding(reply.facts.map(|fact: Answers.Fact| H.li().holding([H.strong().says(fact.name), H.span().says(fact.text)]))) },
+      if reply.items.isEmpty() { H.nothing() } else { H.ol().class("found").holding(reply.items.map(|item: Answers.Item| H.li().holding([H.a().href(item.link.path).says(item.link.label), H.span().says(item.note)]))) },
+      H.div().holding(reply.closing.map(|line: Str| H.p().says(line))),
+      if reply.sources.isEmpty() { H.nothing() } else { H.p().class("origins").holding([H.words("Fuentes: ")].concat(reply.sources.map(|address: Str| Parts.external(address, host(address))))) },
+      if reply.links.isEmpty() { H.nothing() } else { H.ul().class("ways").holding(reply.links.map(|link: Routes.Link| H.li().holding([Parts.onward(link.path, link.label)]))) }
+    ])
+}
+
+/// Questions to choose from.
+fn choices(asks: &Array[Routes.Link]) -> H.Node { H.ul().class("choices").holding(asks.map(|ask: Routes.Link| H.li().holding([H.a().class("choice").href(ask.path).says(ask.label)]))) }
+
+/// The name of the site an address belongs to.
+fn host(address: Str) -> Str { Option.unwrapOr(Option.fromArray(&address.replace("https://", "").replace("http://", "").replace("www.", "").split("/")), address) }
+
+/// Where the next question is written. What the conversation remembers goes with it.
+fn form(memory: &Question.Memory) -> H.Node {
+  H.form().class("ask").id("preguntar").action(Routes.ASK).method("get").holding([
+      H.tag("label").class("sr").at("for", "pregunta").says("Su consulta"),
+      H.div().class("ask-row").holding([
+          H.tag("textarea").name("q").id("pregunta").rows(1).at("maxlength", show(Limits.QUESTION_MAX)).at("autocomplete", "off").at("enterkeyhint", "send").at("required", "required").at("aria-describedby", "cuidado").at("placeholder", "Escriba su consulta"),
+          H.button().submit().class("ask-send").label("Enviar consulta").holding([Icons.sized("send", 20)])
+        ]),
+      H.p().id("cuidado").class("muted").says("No escriba su nombre, su número de Seguro Social ni otros datos personales.")
+    ].concat(Question.params(memory).map(|part: Query.Param| H.input().kind("hidden").name(part.name).value(part.value))))
+}
+
+/// How the answers are made, and how often they miss.
+fn method(exam: Exam) -> H.Node {
+  H.details().class("method").holding([
+      H.tag("summary").says("Funcionamiento y margen de error"),
+      H.p().says("Un modelo entrenado para este registro interpreta la consulta y el contexto de la conversación. No redacta las respuestas: el sitio las compone con los datos de cada caso."),
+      H.p().says("El modelo se evaluó con " + show(exam.asked) + " preguntas que no formaban parte de su entrenamiento e interpretó correctamente " + show(exam.right) + ". En caso de duda, ofrece opciones para elegir. Si la respuesta no corresponde a su consulta, revise directamente la página del caso."),
+      H.p().says("El modelo funciona en el servidor de este sitio. Las consultas no se almacenan: el contexto viaja en la dirección de la página. La ventana de consulta guarda la conversación en la pestaña del navegador y se borra al cerrarla."),
+      H.p().holding([Parts.onward(Routes.ASSISTANT, "Cómo se creó el modelo")])
+    ])
+}
