@@ -1,0 +1,35 @@
+/** @Validation.Tip.Sealed — the shape of a report closed in the browser. What it says cannot be known here */
+module Validation.Tip
+
+import Std.Text as StdText
+import Constants.Codes as Codes
+import Constants.Limits as Limits
+import Domain.Problem as Problem
+import Domain.Tip as Tip
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Rules.Text as TextRule
+import Validation.Check as Check
+
+/// Letters of a sealed text.
+const LETTERS: Str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+/// Whether a text is made only of the letters of a sealed one.
+fn isLettered(text: Str) -> Bool { StdText.allChars(text, |c: Char| LETTERS.contains(StdText.singleton(c))) }
+
+/// Whether the message is a whole number of blocks and the mark that proves nobody changed it.
+fn isPadded(closed: Str) -> Bool {
+  let size = closed.length() * 3 / 4 - Limits.TIP_MARK_BYTES
+  closed.length() % 4 != 1 && size > 0 && size % Limits.TIP_BLOCK_BYTES == 0
+}
+
+/// Whether a text has the three parts the browser makes: the closed key, the starting value, and the message.
+fn isSealed(text: Str) -> Bool {
+  let parts = text.split(".")
+  parts.length() == 3 && parts[0].length() == Limits.TIP_KEY_LETTERS && parts[1].length() == Limits.TIP_START_LETTERS && isPadded(parts[2]) && parts.filter(|part: Str| !isLettered(part)).isEmpty()
+}
+
+/// A tip that may be recorded. Its size is looked at before its letters, so a long one costs nothing.
+export fn check(tip: &Tip.Tip) -> Problem.Answer[Tip.Tip] {
+  let sized = TextRule.maximumLength(Rule.stopOnFirst(Rule.ruleFor("sello", |sent: Tip.Tip| sent.sealed)), Limits.TIP_SEALED_MAX)
+  Check.accepted(&Check.all(&[Rule.build(Rule.withCode(Rule.must(sized, isSealed), Codes.INVALID_INPUT))]), *tip)
+}

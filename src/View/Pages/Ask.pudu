@@ -9,23 +9,26 @@ import Constants.Limits as Limits
 import Constants.Routes as Routes
 import Domain.Question as Question
 import Utils.Query as Query
+import Validation.Question as Asking
 import View.Answers as Answers
 import View.Components.Icons as Icons
 import View.Components.Parts as Parts
 import View.Layout as Layout
 import View.Seo as Seo
 
-/** @View.Pages.Ask.Exam — how many questions the model was examined with and how many it understood */
-export type Exam = { asked: Int, right: Int }
-
 /// The name of the page and what it promises.
 const TITLE: Str = "Consulte el registro"
 const LEDE: Str = "Escriba su consulta en lenguaje cotidiano. Las respuestas provienen exclusivamente de los datos del registro e incluyen sus fuentes."
 
 /// The page before anything is asked, about an organization when the visitor comes from its page.
-export fn opening(siteUrl: Str, about: &Option[Question.Subject], exam: Exam) -> Html.Html {
+export fn opening(siteUrl: Str, about: &Option[Question.Subject]) -> Html.Html {
   let slug = match about { case Some(one) => one.slug case None => "" }
-  Layout.page(siteUrl, &Seo.meta(TITLE, LEDE, Routes.ASK), [Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([]), welcome(about), form(&Question.Memory{..Question.NOTHING, about: slug}), method(exam)])])
+  Layout.page(siteUrl, &Seo.meta(TITLE, LEDE, Routes.ASK), [Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([]), welcome(about), form(&Question.Memory{..Question.NOTHING, about: slug}, &None)])])
+}
+
+/// The page of a question that was not read. The conversation begins anew, and what was written stays in the field.
+export fn refused(siteUrl: Str, trouble: &Asking.Trouble) -> Html.Html {
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta(TITLE, LEDE, Routes.ASK), indexable: false}, [Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([]), form(&Question.NOTHING, &Some(*trouble))])])
 }
 
 /// How a conversation begins: what may be asked here.
@@ -40,13 +43,13 @@ fn welcome(about: &Option[Question.Subject]) -> H.Node {
     ])
 }
 
-/// The page of one question and its answers. Its address asks the same again.
-export fn answered(siteUrl: Str, readings: &Array[Question.Reading], exam: Exam) -> Html.Html {
+/// The page of one question and its answers. Its address asks the same again. The question is not in the title: whoever
+/// writes an address could otherwise choose what a shared link says in the name of the site.
+export fn answered(siteUrl: Str, readings: &Array[Question.Reading]) -> Html.Html {
   let begun = readings[0]
   let replies = readings.map(|read: Question.Reading| Answers.make(&read))
-  let title = if begun.text.isEmpty() { TITLE } else { begun.text }
-  let meta = Seo.Meta{..Seo.meta(title, Option.unwrapOr(Option.fromArray(&replies[0].said), LEDE), if begun.text.isEmpty() { Routes.ASK } else { Answers.address(begun.text, &begun.given) }), indexable: false}
-  Layout.page(siteUrl, &meta, [Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([turn(begun.text, &replies)]), form(&readings[readings.length() - 1].kept), method(exam)])])
+  let meta = Seo.Meta{..Seo.meta(TITLE, Option.unwrapOr(Option.fromArray(&replies[0].said), LEDE), if begun.text.isEmpty() { Routes.ASK } else { Answers.address(begun.text, &begun.given) }), indexable: false}
+  Layout.page(siteUrl, &meta, [Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([turn(begun.text, &replies)]), form(&readings[readings.length() - 1].kept, &None)])])
 }
 
 /// The turns so far. New ones are read aloud as they arrive.
@@ -83,24 +86,17 @@ fn choices(asks: &Array[Routes.Link]) -> H.Node { H.ul().class("choices").holdin
 fn host(address: Str) -> Str { Option.unwrapOr(Option.fromArray(&address.replace("https://", "").replace("http://", "").replace("www.", "").split("/")), address) }
 
 /// Where the next question is written. What the conversation remembers goes with it.
-fn form(memory: &Question.Memory) -> H.Node {
-  H.form().class("ask").id("preguntar").action(Routes.ASK).method("get").holding([
-      H.tag("label").class("sr").at("for", "pregunta").says("Su consulta"),
-      H.div().class("ask-row").holding([
-          H.tag("textarea").name("q").id("pregunta").rows(1).at("maxlength", show(Limits.QUESTION_MAX)).at("autocomplete", "off").at("enterkeyhint", "send").at("required", "required").at("aria-describedby", "cuidado").at("placeholder", "Escriba su consulta"),
-          H.button().submit().class("ask-send").label("Enviar consulta").holding([Icons.sized("send", 20)])
-        ]),
-      H.p().id("cuidado").class("muted").says("No escriba su nombre, su número de Seguro Social ni otros datos personales.")
-    ].concat(Question.params(memory).map(|part: Query.Param| H.input().kind("hidden").name(part.name).value(part.value))))
-}
-
-/// How the answers are made, and how often they miss.
-fn method(exam: Exam) -> H.Node {
-  H.details().class("method").holding([
-      H.tag("summary").says("Funcionamiento y margen de error"),
-      H.p().says("Un modelo entrenado para este registro interpreta la consulta y el contexto de la conversación. No redacta las respuestas: el sitio las compone con los datos de cada caso."),
-      H.p().says("El modelo se evaluó con " + show(exam.asked) + " preguntas que no formaban parte de su entrenamiento e interpretó correctamente " + show(exam.right) + ". En caso de duda, ofrece opciones para elegir. Si la respuesta no corresponde a su consulta, revise directamente la página del caso."),
-      H.p().says("El modelo funciona en el servidor de este sitio. Las consultas no se almacenan: el contexto viaja en la dirección de la página. La ventana de consulta guarda la conversación en la pestaña del navegador y se borra al cerrarla."),
-      H.p().holding([Parts.onward(Routes.ASSISTANT, "Cómo se creó el modelo")])
-    ])
+fn form(memory: &Question.Memory, trouble: &Option[Asking.Trouble]) -> H.Node {
+  let (complaint, written, described) = match trouble {
+    case Some(found) => ([H.p().id("reparo").class("alert").role("alert").says(found.said)], found.text, "reparo cuidado")
+    case None => ([], "", "cuidado")
+  }
+  H.form().class("ask").id("preguntar").action(Routes.ASK).method("get").holding(complaint.concat([
+        H.tag("label").class("sr").at("for", "pregunta").says("Su consulta"),
+        H.div().class("ask-row").holding([
+            H.tag("textarea").name("q").id("pregunta").rows(1).at("maxlength", show(Limits.QUESTION_MAX)).at("autocomplete", "off").at("enterkeyhint", "send").at("required", "required").at("aria-describedby", described).at("aria-invalid", if written.isEmpty() { "false" } else { "true" }).at("placeholder", "Escriba su consulta").says(written),
+            H.button().submit().class("ask-send").label("Enviar consulta").holding([Icons.sized("send", 20)])
+          ]),
+        H.p().id("cuidado").class("muted").says("No escriba su nombre, su número de Seguro Social ni otros datos personales.")
+      ]).concat(Question.params(memory).map(|part: Query.Param| H.input().kind("hidden").name(part.name).value(part.value))))
 }

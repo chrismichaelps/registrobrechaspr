@@ -5,13 +5,19 @@ export const UNAVAILABLE: Str = "unavailable"
 export const INVALID_INPUT: Str = "invalid_input"
 export const RATE_LIMITED: Str = "rate_limited"
 export const NOT_FOUND: Str = "not_found"
+export const QUESTION_LONG: Str = "question_long"
+export const QUESTION_LINKED: Str = "question_linked"
+export const BROKEN_ADDRESS: Str = "broken_address"
 
 /// What a person reads for each code; a code missing here is shown with `GENERIC`.
 export const MESSAGES: Map[Str, Str] = mapOf([
     (UNAVAILABLE, "No fue posible consultar el registro en este momento. Inténtelo de nuevo en unos minutos."),
     (INVALID_INPUT, "Revise los datos del formulario."),
     (RATE_LIMITED, "Se recibieron varios envíos desde su conexión. Espere una hora e inténtelo de nuevo."),
-    (NOT_FOUND, "Esta página no existe o cambió de dirección.")
+    (NOT_FOUND, "Esta página no existe o cambió de dirección."),
+    (QUESTION_LONG, "La consulta es demasiado larga. Escríbala en 300 caracteres o menos."),
+    (QUESTION_LINKED, "La consulta no puede incluir enlaces. Escriba el nombre de la organización."),
+    (BROKEN_ADDRESS, "La dirección de esta consulta está incompleta o fue modificada. Escriba su consulta de nuevo.")
   ])
 
 /// The sentence for a failure without its own.

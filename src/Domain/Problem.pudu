@@ -1,6 +1,7 @@
 /** @Domain.Problem.Failure — why a use case produced no value */
 module Domain.Problem
 
+import Std.Option as Option
 import Constants.Codes as Codes
 
 /** @Domain.Problem.Problem — every failure a service answers */
@@ -35,11 +36,11 @@ export fn code(problem: &Problem) -> Str {
 
 /// The sentence a person reads for a problem.
 export fn message(problem: &Problem) -> Str {
-  match Codes.MESSAGES.get(code(problem)) {
-    case Some(found) => found
-    case None => Codes.GENERIC
-  }
+  sentence(code(problem))
 }
+
+/// The sentence of a code.
+export fn sentence(known: Str) -> Str { Option.unwrapOr(Codes.MESSAGES.get(known), Codes.GENERIC) }
 
 /// The problem a failed database answer names, from its code and HTTP status.
 export fn fromApi(reason: Str, httpStatus: Int) -> Problem {

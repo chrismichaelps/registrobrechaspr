@@ -34,6 +34,10 @@ const answers = new Map();
 /* The readings each address needed last time, so the next page asks for them at once. */
 const learned = new Map();
 
+/** Letters of an address at most. The longest question with all it remembers takes about half. */
+const ADDRESS_MAX = 8192;
+/** The addresses that hold what someone asks. They are not written down, not even in memory. */
+const ASKED = new Set(["/preguntar", "/en/ask"]);
 const isEnglish = (path) => path === "/en" || path.startsWith("/en/");
 
 function files(path, request, found) {
@@ -97,7 +101,7 @@ async function made(env, url, request) {
     await Promise.all(missing.map(async (reading) => { found.set(reading, await read(env, reading)); needed.add(reading); }));
     const answer = run(program, files(url.pathname, request, found));
     if (answer.status !== 0) {
-      if (request.method === "GET" && needed.size > 0 && answer.status === 200) keep(learned, url.pathname + url.search, [...needed]);
+      if (request.method === "GET" && !ASKED.has(url.pathname) && needed.size > 0 && answer.status === 200) keep(learned, url.pathname + url.search, [...needed]);
       return new Response(answer.body, { status: answer.status, headers: answer.headers.filter(([name]) => name !== "x-registro-failure") });
     }
     wanted = answer.wanted;
@@ -144,6 +148,7 @@ function cleaned(address) {
 }
 
 async function answered(request, env, ctx) {
+  if (request.url.length > ADDRESS_MAX) return plain(414, "La dirección es demasiado larga.", "The address is too long.");
   const url = cleaned(request.url);
   const path = url.pathname;
   if (!["GET", "HEAD", "POST"].includes(request.method)) return plain(405, "Método no permitido.", "Method not allowed.", { allow: "GET, HEAD, POST" });

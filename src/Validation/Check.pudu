@@ -1,0 +1,28 @@
+/** @Validation.Check.Runner — the verdict of a validator as the first thing to put right */
+module Validation.Check
+
+import Constants.Codes as Codes
+import Domain.Problem as Problem
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Validator as Validator
+
+/// A validator holding every rule given, in order, that stops at the first one broken.
+export fn all[T](rules: &Array[Rule.Rule[T]]) -> Validator.Validator[T] {
+  var built = Validator.stopOnFirst(Validator.create())
+  for added in *rules { built = Validator.add(built, added) }
+  built
+}
+
+/// The value when every rule holds, or the code of the first one broken. The value itself is never part of the answer.
+export fn run[T](validator: &Validator.Validator[T], value: T) -> Result[T, Str] {
+  let verdict = Validator.validate(validator, value)
+  if verdict.isValid { Ok(value) } else { Err(if verdict.errors.isEmpty() { Codes.INVALID_INPUT } else { verdict.errors[0].errorCode }) }
+}
+
+/// The same for a use case that answers with a problem.
+export fn accepted[T](validator: &Validator.Validator[T], value: T) -> Problem.Answer[T] {
+  match run(validator, value) {
+    case Ok(valid) => Ok(valid)
+    case Err(_) => Err(Problem.Invalid)
+  }
+}

@@ -7,6 +7,7 @@ import Api.Registry as Api
 import Domain.Problem as Problem
 import Domain.Tip as Tip
 import Services.Runtime as Runtime
+import Validation.Tip as Validation
 
 /** @Services.Tips.Sending — a tip, the address it came from, and when */
 export type Sending = { tip: Tip.Tip, address: Str, now: Int }
@@ -23,6 +24,6 @@ export fn digest(runtime: &Runtime.Runtime, address: Str, now: Int) -> Str {
 /// Records a sealed tip. A filled trap field is accepted without a trace, and a readable text is refused.
 export fn submit(runtime: &Runtime.Runtime, sending: &Sending) -> Problem.Answer[()] {
   if !sending.tip.trap.isEmpty() { return Ok(()) }
-  if !Tip.isSealed(sending.tip.sealed) { return Err(Problem.Invalid) }
-  Api.submitTip(&runtime.gateway, sending.tip.sealed, digest(runtime, sending.address, sending.now))
+  let tip = Validation.check(&sending.tip)?
+  Api.submitTip(&runtime.gateway, tip.sealed, digest(runtime, sending.address, sending.now))
 }

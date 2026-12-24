@@ -21,6 +21,7 @@ import Domain.Registry as Registry
 import Utils.Dates as Dates
 import Utils.Numbers as Numbers
 import Utils.Query as Query
+import Validation.Question as Asking
 import View.Components.Icons as Icons
 import View.Components.Parts as Parts
 import View.Glossary as Glossary
@@ -281,16 +282,20 @@ fn people(card: &Case.Card) -> Str { match card.people { case Some(count) => Num
 export fn opening(siteUrl: Str, memory: &Question.Memory) -> Html.Html {
   Layout.page(siteUrl, &Seo.meta(TITLE, LEDE, Routes.ASK), [
       Parts.intro(TITLE, LEDE),
-      H.div().class("asking").holding([conversation([]), H.div().class("welcome").holding([H.h2().says("What would you like to know?"), choices(&BEGIN, memory)]), form(memory), method()])
+      H.div().class("asking").holding([conversation([]), H.div().class("welcome").holding([H.h2().says("What would you like to know?"), choices(&BEGIN, memory)]), form(memory, &None)])
     ])
+}
+
+/// The page of a question that was not read, with what was written still in the field.
+export fn refused(siteUrl: Str, trouble: &Asking.Trouble) -> Html.Html {
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta(TITLE, LEDE, Routes.ASK), indexable: false}, [Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([]), form(&Question.NOTHING, &Some(*trouble))])])
 }
 
 /// The page of a question and its answer.
 export fn answered(siteUrl: Str, read: &Inquiry.Reading) -> Html.Html {
   let reply = make(read)
-  let title = if read.text.isEmpty() { TITLE } else { read.text }
-  Layout.page(siteUrl, &Seo.Meta{..Seo.meta(title, LEDE, if read.text.isEmpty() { Routes.ASK } else { address(read.text, &read.given) }), indexable: false}, [
-      Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([turn(read, &reply)]), form(&read.kept), method()])
+  Layout.page(siteUrl, &Seo.Meta{..Seo.meta(TITLE, LEDE, if read.text.isEmpty() { Routes.ASK } else { address(read.text, &read.given) }), indexable: false}, [
+      Parts.intro(TITLE, LEDE), H.div().class("asking").holding([conversation([turn(read, &reply)]), form(&read.kept, &None)])
     ])
 }
 
@@ -318,22 +323,17 @@ fn turn(read: &Inquiry.Reading, reply: &Reply) -> H.Node {
 fn choices(asks: &Array[Str], memory: &Question.Memory) -> H.Node { H.ul().class("choices").holding(asks.map(|ask: Str| H.li().holding([H.a().class("choice").href(address(ask, memory)).says(ask)]))) }
 
 /// Where the next question is written.
-fn form(memory: &Question.Memory) -> H.Node {
-  H.form().class("ask").id("preguntar").action(Routes.ASK).method("get").holding([
-      H.tag("label").class("sr").at("for", "pregunta").says("Your question"),
-      H.div().class("ask-row").holding([
-          H.tag("textarea").name("q").id("pregunta").rows(1).at("maxlength", show(Limits.QUESTION_MAX)).at("autocomplete", "off").at("enterkeyhint", "send").at("required", "required").at("aria-describedby", "cuidado").at("placeholder", "Ask a question"),
-          H.button().submit().class("ask-send").label("Send").holding([Icons.sized("send", 20)])
-        ]),
-      H.p().id("cuidado").class("muted").says("Do not write your name, Social Security number, or other personal data.")
-    ].concat(Question.params(memory).map(|part: Query.Param| H.input().kind("hidden").name(part.name).value(part.value))))
-}
-
-/// How the answers are made, and their limits.
-fn method() -> H.Node {
-  H.details().class("method").holding([
-      H.tag("summary").says("How it works and what it can miss"),
-      H.p().says("In English the assistant looks for known words and for the names of the organizations, and answers with the data of each case. It does not write facts of its own. The Spanish version understands more kinds of questions."),
-      H.p().says("Questions are not stored. The conversation is kept in this browser tab and is erased when you close it.")
-    ])
+fn form(memory: &Question.Memory, trouble: &Option[Asking.Trouble]) -> H.Node {
+  let (complaint, written, described) = match trouble {
+    case Some(found) => ([H.p().id("reparo").class("alert").role("alert").says(found.said)], found.text, "reparo cuidado")
+    case None => ([], "", "cuidado")
+  }
+  H.form().class("ask").id("preguntar").action(Routes.ASK).method("get").holding(complaint.concat([
+        H.tag("label").class("sr").at("for", "pregunta").says("Your question"),
+        H.div().class("ask-row").holding([
+            H.tag("textarea").name("q").id("pregunta").rows(1).at("maxlength", show(Limits.QUESTION_MAX)).at("autocomplete", "off").at("enterkeyhint", "send").at("required", "required").at("aria-describedby", described).at("aria-invalid", if written.isEmpty() { "false" } else { "true" }).at("placeholder", "Ask a question").says(written),
+            H.button().submit().class("ask-send").label("Send").holding([Icons.sized("send", 20)])
+          ]),
+        H.p().id("cuidado").class("muted").says("Do not write your name, Social Security number, or other personal data.")
+      ]).concat(Question.params(memory).map(|part: Query.Param| H.input().kind("hidden").name(part.name).value(part.value))))
 }

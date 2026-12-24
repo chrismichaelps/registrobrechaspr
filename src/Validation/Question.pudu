@@ -1,0 +1,65 @@
+/** @Validation.Question.Asking — the fields of the question form, checked before anything reads them
+ *
+ * The form is an address anyone can write, so its hidden fields are believed no more than its text.
+ */
+
+module Validation.Question
+
+import Constants.Codes as Codes
+import Constants.Limits as Limits
+import Domain.Filters as Filters
+import Domain.Question as Question
+import PuduLangValidator.Rule as Rule
+import PuduLangValidator.Rules.Text as TextRule
+import PuduLangValidator.Validator as Validator
+import Utils.Callback as Callback
+import Utils.Text as Text
+import Validation.Check as Check
+
+/** @Validation.Question.Form — what the form sent: the text already cleaned, and each hidden field as it came */
+export type Form = { text: Str, about: Str, earlier: Str, after: Str, year: Str, sector: Str, cause: Str }
+
+/** @Validation.Question.Trouble — a question that was not read: what was written, and what to put right */
+export type Trouble = { text: Str, said: Str }
+
+/// What only an address on the web has. The page repeats the question, so it must not carry someone's link.
+const LINKS: Array[Str] = ["://", "www.", "javascript:", "data:text"]
+
+/// The form an address carries.
+export fn form(read: Callback.Transform[Str]) -> Form {
+  Form{text: Text.collapse(Text.legible(read("q").take(Limits.QUESTION_READ))), about: read("sobre"), earlier: read("antes"), after: read("tras"), year: read("ano"), sector: read("sector"), cause: read("causa")}
+}
+
+/// Whether a text carries a link.
+fn isLinked(text: Str) -> Bool {
+  let written = text.toLower()
+  !LINKS.filter(|mark: Str| written.contains(mark)).isEmpty()
+}
+
+/// Whether a hidden field is empty or a well-formed slug.
+fn isSlug(value: Str) -> Bool { value.isEmpty() || !Filters.slug(value).isEmpty() }
+
+/// Whether a hidden field is empty or a year.
+fn isYear(value: Str) -> Bool { value.isEmpty() || (value.length() == 4 && value.toInt() != None) }
+
+/// A hidden field, refused as a broken address when `test` does not hold.
+fn hidden(name: Str, select: fn(Form) -> Str, test: fn(Str) -> Bool) -> Rule.Rule[Form] {
+  Rule.build(Rule.withCode(Rule.must(Rule.ruleFor(name, select), test), Codes.BROKEN_ADDRESS))
+}
+
+/// The rules of the form. The text comes first: it is the one a person can put right.
+fn rules() -> Validator.Validator[Form] {
+  let sized = Rule.withCode(TextRule.maximumLength(Rule.stopOnFirst(Rule.ruleFor("q", |sent: Form| sent.text)), Limits.QUESTION_MAX), Codes.QUESTION_LONG)
+  Check.all(&[
+      Rule.build(Rule.withCode(Rule.must(sized, |text: Str| !isLinked(text)), Codes.QUESTION_LINKED)),
+      hidden("sobre", |sent: Form| sent.about, isSlug),
+      hidden("antes", |sent: Form| sent.earlier, Question.isTrail),
+      hidden("tras", |sent: Form| sent.after, isSlug),
+      hidden("ano", |sent: Form| sent.year, isYear),
+      hidden("sector", |sent: Form| sent.sector, isSlug),
+      hidden("causa", |sent: Form| sent.cause, isSlug)
+    ])
+}
+
+/// The form when it may be answered, or the code of what is wrong with it.
+export fn check(sent: Form) -> Result[Form, Str] { Check.run(&rules(), sent) }

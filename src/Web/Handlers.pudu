@@ -30,7 +30,7 @@ import Locale.Catalogue as Catalogue
 import PuduLangMediator.Mediator as Mediator
 import Services.Tips as Tips
 import Utils.Query as Query
-import Utils.Text as Text
+import Validation.Question as Asking
 import View.Components.Organizations as Tiles
 import View.Embeds as Embeds
 import View.Family as Family
@@ -297,16 +297,24 @@ fn directory(app: &Assembly.App, request: &Route.Request) -> Http.Response {
 /// A question to the registry. Its answer is not kept anywhere: a question may say something about who asks. One written in
 /// the other language goes to the assistant that understands it better.
 fn question(app: &Assembly.App, request: &Route.Request) -> Http.Response {
-  let text = Text.collapse(query(request, "q")).take(Limits.QUESTION_MAX)
+  let sent = Asking.form(|name: Str| query(request, name))
+  if let Err(code) = Asking.check(sent) { return refused(app, &sent, code) }
+  let text = sent.text
   let memory = Question.remembered(|name: Str| query(request, name))
-  let sent = |path: Str| Respond.sent(path + Query.render(&[Query.Param{name: "q", value: text}].concat(Question.params(&memory))))
+  let onward = |path: Str| Respond.sent(path + Query.render(&[Query.Param{name: "q", value: text}].concat(Question.params(&memory))))
   let tongue = Inquiry.tongue(&Words.split(text))
   let year = Deadline.today(Time.toMillis(&Time.currentInstant())).year
-  if !Catalogue.isOriginal(&app.runtime.catalogue) { return if tongue == Inquiry.InSpanish { sent(Routes.ASK) } else { inquiry(app, request, text, memory, year) } }
-  if tongue == Inquiry.InEnglish { return sent(Routes.ENGLISH_ASK) }
-  let exam = AskPage.Exam{asked: app.runtime.model.asked, right: app.runtime.model.right}
-  if text.isEmpty() { return Respond.page(app, &AskPage.opening(app.runtime.siteUrl, &introduced(app, memory.about), exam)) }
-  shown(app, request, ask(app, &app.kinds.question, Question.Asked{text: text, memory: memory, year: year}), |read: Array[Question.Reading]| Respond.uncached(app, 200, &AskPage.answered(app.runtime.siteUrl, &read, exam)))
+  if !Catalogue.isOriginal(&app.runtime.catalogue) { return if tongue == Inquiry.InSpanish { onward(Routes.ASK) } else { inquiry(app, request, text, memory, year) } }
+  if tongue == Inquiry.InEnglish { return onward(Routes.ENGLISH_ASK) }
+  if text.isEmpty() { return Respond.page(app, &AskPage.opening(app.runtime.siteUrl, &introduced(app, memory.about))) }
+  shown(app, request, ask(app, &app.kinds.question, Question.Asked{text: text, memory: memory, year: year}), |read: Array[Question.Reading]| Respond.uncached(app, 200, &AskPage.answered(app.runtime.siteUrl, &read)))
+}
+
+/// The form again, with what is wrong and what was written. Nothing of a broken address is kept.
+fn refused(app: &Assembly.App, sent: &Asking.Form, code: Str) -> Http.Response {
+  let trouble = Asking.Trouble{text: sent.text, said: Problem.sentence(code)}
+  let site = app.runtime.siteUrl
+  Respond.uncached(app, Problem.status(&Problem.Invalid), &(if Catalogue.isOriginal(&app.runtime.catalogue) { AskPage.refused(site, &trouble) } else { InquiryPage.refused(site, &trouble) }))
 }
 
 /// A question in English.
@@ -383,12 +391,10 @@ fn newest(cases: &Array[Case.Exported]) -> Array[Case.Exported] {
 /// The address the nearest proxy saw. Earlier entries are written by the sender, so they are not believed.
 export fn sender(forwarded: &Str) -> Str { Option.unwrapOr(Option.fromArray(&forwarded.split(",").reverse()), "").trim() }
 
-/// A posted tip. A browser posting from another site is refused.
+/// A posted tip. A browser always says which site it posts from: another one, or none, is refused.
 fn tip(app: &Assembly.App, request: &Route.Request) -> Http.Response {
   let site = app.runtime.siteUrl
-  if let Some(origin) = Route.header(request, "origin") {
-    if origin != site { return Respond.problem(app, request.path, &Problem.Invalid) }
-  }
+  if Route.header(request, "origin") != Some(site) || !Route.carriesFields(request) { return Respond.problem(app, request.path, &Problem.Invalid) }
   let fields = Route.fieldsOf(request)
   let read = |name: Str| Option.unwrapOr(fields.get(name), "").trim()
   let address = sender(&Option.unwrapOr(Route.header(request, "x-forwarded-for"), request.peer))

@@ -151,6 +151,12 @@ export fn turned(memory: &Memory, about: Str) -> Memory {
   Memory{..NOTHING, about: about, earlier: firstOf(&before)}
 }
 
+/// Whether the text of an address is a list of organizations a conversation could remember.
+export fn isTrail(written: Str) -> Bool {
+  let slugs = written.split(TALKED_BY)
+  written.isEmpty() || (slugs.length() <= TALKED && slugs.filter(|slug: Str| Filters.slug(slug).isEmpty()).isEmpty())
+}
+
 /// Every organization of the conversation, the last first.
 export fn spoken(memory: &Memory) -> Array[Str] { [memory.about].concat(memory.earlier).filter(|slug: Str| !slug.isEmpty()) }
 
@@ -275,6 +281,15 @@ fn isNamed(text: Str) -> Bool {
   letter != letter.toLower()
 }
 
+/// Whether a text holds an address of mail. «@Evertec» names an organization: an address has something before the sign, or a
+/// domain after it.
+fn isMail(text: Str) -> Bool {
+  let written = " " + text.toLower().replace(" arroba ", " @").replace("(at)", "@").replace("[at]", "@")
+  let pieces = written.split("@")
+  let domains = pieces.slice(1, pieces.length()).map(|rest: Str| StdText.dropWhileEnd(Option.unwrapOr(Option.fromArray(&StdText.words(rest)), ""), |c: Char| ".?!,;:)".contains(StdText.singleton(c))))
+  written.replace(" @", " ").contains("@") || !domains.filter(|domain: Str| domain.contains(".")).isEmpty()
+}
+
 /// Whether a text holds what looks like a number or address of a person. Such a question is never read.
 export fn isPrivate(text: Str) -> Bool {
   // «2024 y 2025» are years; «787 555 2024» is a telephone, so a year after other digits counts like them.
@@ -285,6 +300,5 @@ export fn isPrivate(text: Str) -> Bool {
     if isNumber { digits = digits + digitsOf(word) }
     before = isNumber
   }
-  // «@Evertec» names an organization; an address has something before the sign.
-  digits >= 7 || isNamed(text) || (" " + text).replace(" @", " ").contains("@")
+  digits >= 7 || isNamed(text) || isMail(text)
 }
