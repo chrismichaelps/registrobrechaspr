@@ -3502,3 +3502,141 @@ confianza	en que hospital puedo confiar
 confianza	cual plan medico es mas seguro
 plazos	quien castiga a las empresas
 plazos	que agencia se encarga de esto
+que-hacer	dice que mi seguro social fue expuesto
+que-hacer	la carta dice que mi {d} fue expuesto
+que-hacer	me dicen que mi {d} quedo expuesto
+que-hacer	mi {d} fue expuesto
+que-hacer	ya abrieron una cuenta a mi nombre
+que-hacer	abrieron una cuenta a su nombre
+que-hacer	abrieron un prestamo a mi nombre
+que-hacer	sacaron una tarjeta a mi nombre
+que-hacer	me robaron el telefono
+que-hacer	me robaron el celular
+que-hacer	me robaron la cartera
+que-hacer	perdi la cartera con mi seguro social
+que-hacer	me hackearon el facebook
+que-hacer	me hackearon el instagram
+que-hacer	me hackearon el correo
+que-hacer	me hackearon la cuenta
+que-hacer	entraron a mi correo
+que-hacer	me robaron la cuenta
+que-hacer	que hago si tengo cuenta alli
+que-hacer	que hago si soy cliente
+que-hacer	y si tengo cuenta ahi
+que-hacer	que hago si trabaje alli
+que-hacer	que hago si fui paciente
+que-hacer	en cual agencia	que-hacer
+que-hacer	en que agencia	que-hacer
+que-hacer	cual agencia	que-hacer
+que-hacer	tengo que hacerlo en las tres	que-hacer
+que-hacer	en las tres	que-hacer
+que-hacer	hay que hacerlo en todas	que-hacer
+que-hacer	en cual agencia	costo
+que-hacer	en que agencia	costo
+que-hacer	tengo que hacerlo en las tres	costo
+que-hacer	y como lo hago	costo
+que-hacer	donde lo hago	costo
+me-afecta	y si no me llego carta
+me-afecta	no me llego ninguna carta
+me-afecta	no recibi carta
+me-afecta	y si no me avisaron
+me-afecta	nadie me aviso
+datos	eso incluye mi diagnostico
+datos	incluye mi {d}
+datos	tambien mi {d}
+datos	se llevaron mi {d}
+datos	y mi {d}
+datos	eso incluye mi diagnostico	que-paso
+datos	incluye mi {d}	que-paso
+datos	tambien se llevaron {d}	que-paso
+causa	cual es la causa mas comun
+causa	que las causa
+causa	por que subio
+causa	por que aumentaron
+causa	por que hay tantas
+causa	por que hay mas
+fuera	cuanto es 15 por 3
+fuera	cuanto es 20 entre 4
+fuera	que fecha es hoy
+fuera	traduce esto
+fuera	hazme un resumen de un libro
+queja	te odio
+queja	no sabes nada
+confianza	cual es la empresa mas insegura
+confianza	cual es la mas segura
+confianza	a cual banco le confio mi dinero
+confianza	en cual puedo confiar
+plazos	cuantos dias tenemos
+plazos	a quien le informamos
+plazos	que pasa si no informamos
+plazos	y si no cumplen
+plazos	trabajo en un hospital y descubrimos una brecha
+plazos	mi empresa tuvo una brecha que hago
+plazos	somos un negocio y nos hackearon
+plazos	que tiene que hacer mi negocio si lo hackean
+plazos	quien los multa si no avisan
+cuantas	cuantas brechas no dicen cuantas personas
+cuantas	cuantas no tienen cifra
+personas	cuantos fueron en total
+personas	cuantos pacientes fueron
+personas	cuantos clientes fueron
+antiguas	cual fue la primera brecha registrada
+antiguas	la primera brecha del registro
+antiguas	cual es la brecha mas antigua
+antiguas	cuales son las brechas mas antiguas
+antiguas	las mas viejas
+antiguas	la mas vieja del registro
+antiguas	desde que ano hay brechas registradas
+antiguas	cual fue el primer caso registrado
+antiguas	primer caso del registro
+antiguas	las primeras brechas registradas
+antiguas	casos mas antiguos
+antiguas	ordena por las mas antiguas
+antiguas	cual es el caso mas viejo
+antiguas	donde empieza el registro
+antiguas	quien fue el primero en tener una brecha
+culpable	quien fue el responsable del ataque
+culpable	quien ataco a esa empresa
+culpable	quien los hackeo
+culpable	quienes son los responsables
+culpable	que grupo los ataco
+culpable	ya saben quien fue
+culpable	atraparon a los culpables
+culpable	arrestaron a alguien
+culpable	quien esta detras del ataque
+culpable	que hackers fueron
+culpable	de quien es la culpa
+culpable	quien tuvo la culpa
+culpable	quien se llevo los datos
+culpable	quien fue responsable del ataque
+culpable	quien es responsable del ataque
+culpable	responsable del ataque
+culpable	quien fue responsable
+culpable	quienes fueron responsables del ataque
+culpable	quien hizo el ataque
+culpable	quien causo el ataque
+me-afecta	hackearon mi banco
+me-afecta	mi banco fue hackeado
+me-afecta	hackearon mi hospital
+me-afecta	atacaron mi cooperativa
+me-afecta	hackearon mi plan medico
+me-afecta	mi escuela fue hackeada
+avisar	vi que se filtraron expedientes a quien le aviso
+avisar	trabajo ahi y se que hubo una brecha
+avisar	se de una brecha que no han dicho
+avisar	mi patrono oculto una brecha
+antiguas	cuales son las brechas mas antiguas del registro
+antiguas	las brechas mas antiguas
+antiguas	brechas antiguas
+antiguas	cuales son las mas antiguas
+antiguas	lista de las brechas mas antiguas
+antiguas	muestrame las mas antiguas
+antiguas	cuales fueron las brechas mas antiguas
+antiguas	las antiguas
+antiguas	cual es la mas antigua
+gracias	gracias	que-hacer,plazos,contacto,costo
+gracias	ok gracias	que-hacer,plazos,contacto,costo
+gracias	ok	que-hacer,plazos,contacto,costo
+gracias	entendido	que-hacer,plazos,contacto,costo
+gracias	vale	que-hacer,plazos,contacto,costo
+gracias	muy bien	que-hacer,plazos,contacto,costo

@@ -42,7 +42,7 @@ const USES: Array[Point] = [
 
 /// How the assistant gets from a question to its answer.
 const STEPS: Array[Point] = [
-  Point{name: "Aprendió con ejemplos", text: "Se prepararon más de 3,500 frases de ejemplo en español, con distintas maneras de preguntar lo mismo, y se agruparon en 42 intenciones: qué ocurrió, cuántas personas, qué hacer, entre otras."},
+  Point{name: "Aprendió con ejemplos", text: "Se prepararon más de 3,600 frases de ejemplo en español, con distintas maneras de preguntar lo mismo, y se agruparon en 44 intenciones: qué ocurrió, cuántas personas, qué hacer, entre otras."},
   Point{name: "Interpreta la consulta", text: "Separa la consulta en palabras y fragmentos, y calcula qué intención es la más probable. Aparte, reconoce el nombre de la organización, el año o el sector."},
   Point{name: "Recuerda la conversación", text: "Conserva las últimas organizaciones y el último tema. Por eso entiende «¿y cuántas personas?» sin repetir el nombre. Cuando se apoya en ese recuerdo, lo indica."},
   Point{name: "Busca en el registro", text: "Compone la respuesta con los datos publicados de cada caso y enlaza a sus fuentes. No redacta texto libre ni completa lo que falta."},

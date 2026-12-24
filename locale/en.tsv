@@ -787,7 +787,7 @@ De dónde sale cada dato, con enlace a la fuente y el nivel de certeza.	Where ea
 Investigar	Research
 Estadísticas, comparaciones y datos abiertos para descargar sin costo.	Statistics, comparisons, and open data to download at no cost.
 Aprendió con ejemplos	It learned from examples
-Se prepararon más de 3,500 frases de ejemplo en español, con distintas maneras de preguntar lo mismo, y se agruparon en 42 intenciones: qué ocurrió, cuántas personas, qué hacer, entre otras.	More than 3,500 example phrases were prepared in Spanish, with different ways of asking the same thing, and grouped into 42 intentions: what happened, how many people, what to do, among others.
+Se prepararon más de 3,600 frases de ejemplo en español, con distintas maneras de preguntar lo mismo, y se agruparon en 44 intenciones: qué ocurrió, cuántas personas, qué hacer, entre otras.	More than 3,600 example phrases were prepared in Spanish, with different ways of asking the same thing, and grouped into 44 intentions: what happened, how many people, what to do, among others.
 Interpreta la consulta	It interprets the question
 Separa la consulta en palabras y fragmentos, y calcula qué intención es la más probable. Aparte, reconoce el nombre de la organización, el año o el sector.	It splits the question into words and fragments, and works out which intention is most likely. Separately, it recognizes the name of the organization, the year, or the sector.
 Recuerda la conversación	It remembers the conversation
