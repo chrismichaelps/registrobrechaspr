@@ -1,0 +1,50 @@
+/** @Domain.Problem.Failure — why a use case produced no value */
+module Domain.Problem
+
+import Constants.Codes as Codes
+
+/** @Domain.Problem.Problem — every failure a service answers */
+export type Problem
+  = Missing
+  | Invalid
+  | Throttled
+  | Unavailable(Str)
+
+/** @Domain.Problem.Answer — what every use case gives back: a value or a problem */
+export template Answer[R] { Result[R, Problem] }
+
+/// The HTTP status a problem is answered with.
+export fn status(problem: &Problem) -> Int {
+  match problem {
+    case Missing => 404
+    case Invalid => 422
+    case Throttled => 429
+    case Unavailable(_) => 503
+  }
+}
+
+/// The stable code of a problem.
+export fn code(problem: &Problem) -> Str {
+  match problem {
+    case Missing => Codes.NOT_FOUND
+    case Invalid => Codes.INVALID_INPUT
+    case Throttled => Codes.RATE_LIMITED
+    case Unavailable(_) => Codes.UNAVAILABLE
+  }
+}
+
+/// The sentence a person reads for a problem.
+export fn message(problem: &Problem) -> Str {
+  match Codes.MESSAGES.get(code(problem)) {
+    case Some(found) => found
+    case None => Codes.GENERIC
+  }
+}
+
+/// The problem a failed database answer names, from its code and HTTP status.
+export fn fromApi(reason: Str, httpStatus: Int) -> Problem {
+  if httpStatus == 404 && reason == Codes.NOT_FOUND { return Missing }
+  if httpStatus == 422 { return Invalid }
+  if httpStatus == 429 { return Throttled }
+  Unavailable(reason)
+}

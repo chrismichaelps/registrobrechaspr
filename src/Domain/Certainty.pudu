@@ -1,0 +1,15 @@
+/** @Domain.Certainty.Factory — what each kind of certainty means to a reader */
+module Domain.Certainty
+
+/** @Domain.Certainty.Certainty — the label, meaning, and tone of a certainty */
+export type Certainty = { label: Str, meaning: Str, tone: Str }
+
+/// The certainty a kind names. An unknown kind reads as the most cautious one.
+export fn of(kind: Str) -> Certainty {
+  match kind {
+    case "confirmado" => Certainty{label: "Confirmado", meaning: "La organización o una autoridad lo reconoce.", tone: "firm"}
+    case "reportado" => Certainty{label: "Reportado", meaning: "Hay información publicada por fuentes identificadas, con detalles sin confirmar.", tone: "soft"}
+    case "disputado" => Certainty{label: "Disputado", meaning: "La organización niega lo que otras fuentes documentan.", tone: "warn"}
+    case _ => Certainty{label: "Posible", meaning: "Hay indicios, pero ninguna fuente lo confirma.", tone: "soft"}
+  }
+}

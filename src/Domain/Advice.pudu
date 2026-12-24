@@ -1,0 +1,25 @@
+/** @Domain.Advice.Factory — the icon, risk, and next step each kind of data calls for */
+module Domain.Advice
+
+/** @Domain.Advice.Advice — what losing one kind of data means and what to do about it */
+export type Advice = { icon: Str, danger: Str, step: Str, guide: Str }
+
+/// The advice a kind of data calls for.
+export fn of(kind: Str) -> Advice {
+  match kind {
+    case "ssn" => Advice{icon: "id", danger: "Con su número de Seguro Social pueden abrir cuentas de crédito, solicitar beneficios o presentar declaraciones de impuestos a su nombre.", step: "Congele su crédito en las tres agencias. Es gratuito y puede levantar la medida en cualquier momento.", guide: "seguro-social"}
+    case "tarjeta" => Advice{icon: "card", danger: "Con el número de tarjeta pueden intentar compras o hacerse pasar por su banco.", step: "Solicite una tarjeta nueva y active las alertas de cada transacción en la aplicación de su banco.", guide: "tarjeta"}
+    case "cuenta" => Advice{icon: "bank", danger: "Los datos financieros se utilizan para cometer fraudes y para llamadas que aparentan ser de su banco.", step: "Revise sus estados de cuenta y active las alertas de movimientos.", guide: "tarjeta"}
+    case "hipoteca" => Advice{icon: "bank", danger: "Los datos de su préstamo hacen creíble una llamada fraudulenta sobre su hipoteca.", step: "No cambie el destino de sus pagos por una llamada o un correo. Confírmelo en el número que figura en su contrato.", guide: "tarjeta"}
+    case "credenciales" => Advice{icon: "key", danger: "Una contraseña o un PIN expuesto se prueba de inmediato en otras cuentas.", step: "Cámbiela hoy en todos los servicios donde la utilice y active la verificación en dos pasos.", guide: "contrasenas"}
+    case "medica" => Advice{icon: "health", danger: "La información médica no se puede cambiar. Puede utilizarse para fraudes al seguro médico y para extorsión.", step: "Solicite el historial de reclamaciones a su seguro médico y verifique que reconoce cada servicio.", guide: "informacion-medica"}
+    case "seguro-medico" => Advice{icon: "shield", danger: "Con su número de afiliación, otra persona puede recibir servicios médicos a su nombre.", step: "Revise cada explicación de beneficios que reciba y notifique a su seguro médico si algo no le corresponde.", guide: "informacion-medica"}
+    case "licencia" => Advice{icon: "id", danger: "La licencia de conducir permite superar verificaciones de identidad.", step: "Conserve la notificación de la brecha: demuestra que su documento fue expuesto.", guide: "seguro-social"}
+    case "pasaporte" => Advice{icon: "id", danger: "El pasaporte permite superar verificaciones de identidad.", step: "Conserve la notificación de la brecha y consulte si le conviene solicitar uno nuevo.", guide: "seguro-social"}
+    case "electoral" => Advice{icon: "id", danger: "La tarjeta electoral se acepta como identificación en numerosos trámites.", step: "Conserve la notificación de la brecha: demuestra que su documento fue expuesto.", guide: "seguro-social"}
+    case "nacimiento" => Advice{icon: "calendar", danger: "La fecha de nacimiento se utiliza para confirmar la identidad de una persona.", step: "No la proporcione en llamadas que usted no haya iniciado.", guide: "phishing"}
+    case "ingresos" => Advice{icon: "bank", danger: "Conocer sus ingresos permite preparar fraudes a su medida.", step: "Desconfíe de ofertas de ayudas o préstamos que no haya solicitado.", guide: "phishing"}
+    case "contacto" => Advice{icon: "mail", danger: "Con su teléfono, correo electrónico o dirección, los mensajes fraudulentos resultan más creíbles.", step: "No abra enlaces de mensajes inesperados. Visite directamente la página oficial.", guide: "phishing"}
+    case _ => Advice{icon: "user", danger: "Conocer su nombre hace más creíble cualquier fraude.", step: "Desconfíe de los mensajes que ya incluyen datos suyos.", guide: "phishing"}
+  }
+}

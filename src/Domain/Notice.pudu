@@ -1,0 +1,40 @@
+/** @Domain.Notice.Clues — the words, in Spanish and English, by which a letter about a breach says what happened */
+module Domain.Notice
+
+/** @Domain.Notice.Clue — something a letter may say, the words that say it, and the guide that helps with it
+ *
+ * Words are written as they are compared: lower case, without accents or punctuation.
+ */
+
+export type Clue = { name: Str, guide: Str, words: Array[Str] }
+
+/// The data a letter may name.
+export const DATA: Array[Clue] = [
+  Clue{name: "Número de Seguro Social", guide: "seguro-social", words: ["seguro social", "social security", "ssn"]},
+  Clue{name: "Licencia, pasaporte u otra identificación", guide: "seguro-social", words: ["licencia de conducir", "pasaporte", "identificacion oficial", "driver s license", "drivers license", "driver license", "passport", "state id", "government issued", "government id"]},
+  Clue{name: "Tarjeta o cuenta bancaria", guide: "tarjeta", words: ["tarjeta de credito", "tarjeta de debito", "tarjetas de pago", "numero de tarjeta", "cuenta bancaria", "cuentas bancarias", "numero de cuenta", "cuenta financiera", "informacion financiera", "credit card", "debit card", "payment card", "card number", "bank account", "account number", "financial account", "financial information"]},
+  Clue{name: "Contraseña o PIN", guide: "contrasenas", words: ["contrasena", "contrasenas", "credenciales", "password", "passwords", "credentials", "pin"]},
+  Clue{name: "Información médica o del seguro médico", guide: "informacion-medica", words: ["informacion medica", "informacion de salud", "diagnostico", "diagnosticos", "tratamiento", "tratamientos", "expediente medico", "historial medico", "numero de contrato", "seguro medico", "plan medico", "recetas", "medical information", "health information", "medical record", "medical records", "diagnosis", "diagnoses", "treatment", "health insurance", "prescription", "prescriptions"]},
+  Clue{name: "Fecha de nacimiento", guide: "phishing", words: ["fecha de nacimiento", "fechas de nacimiento", "date of birth", "dates of birth", "birth date"]},
+  Clue{name: "Teléfono, correo electrónico o dirección", guide: "phishing", words: ["numero de telefono", "numeros de telefono", "correo electronico", "direccion postal", "direccion residencial", "direccion fisica", "direcciones", "phone number", "phone numbers", "telephone number", "email address", "email addresses", "mailing address", "home address", "address", "addresses"]}
+]
+
+/// What a genuine letter does not ask for.
+export const ALARMS: Array[Clue] = [
+  Clue{name: "Menciona pagos con tarjetas de regalo, criptomonedas o transferencias.", guide: "phishing", words: ["tarjeta de regalo", "tarjetas de regalo", "gift card", "gift cards", "bitcoin", "criptomoneda", "criptomonedas", "western union", "moneygram", "transferencia inmediata", "wire transfer"]},
+  Clue{name: "Pide un pago. Los servicios que se ofrecen tras una brecha suelen ser gratuitos.", guide: "phishing", words: ["debe pagar", "realice un pago", "realice el pago", "envie el pago", "pague", "you must pay", "send payment", "processing fee", "cargo por tramite"]},
+  Clue{name: "Pide que responda con contraseñas, códigos o su número de Seguro Social.", guide: "phishing", words: ["responda con su", "envienos su seguro social", "envienos su contrasena", "envie su contrasena", "confirme su contrasena", "reply with your", "send us your social security", "confirm your password", "codigo de verificacion", "verification code"]},
+  Clue{name: "Le apremia con una amenaza o un plazo de horas.", guide: "phishing", words: ["en 24 horas", "en las proximas 24 horas", "within 24 hours", "de inmediato o", "su cuenta sera cerrada", "su cuenta sera cancelada", "account will be closed", "account will be suspended", "sera arrestado", "arrest"]}
+]
+
+/// What a letter offers for free.
+export const OFFERS: Array[Str] = ["monitoreo de credito", "monitoreo del credito", "supervision de credito", "proteccion de identidad", "proteccion contra el robo de identidad", "credit monitoring", "identity protection", "identity theft protection", "identity monitoring"]
+
+/// Sentences that give advice or ask for data to enroll: what they name was not necessarily exposed.
+export const ADVICE: Array[Str] = [
+  "congel", "alerta de fraude", "informe de credito", "agencias de credito", "equifax", "experian", "transunion", "inscrib", "proporcion", "debera incluir", "para verificar", "responda con", "envienos", "confirme su", "comuniquese", "llame", "escribanos",
+  "freeze", "fraud alert", "credit report", "credit bureau", "enroll", "provide", "you will need", "to verify", "reply with", "send us", "confirm your", "contact us", "call us", "please call", "write to"
+]
+
+/// Words that deny what comes after them.
+export const DENIALS: Array[Str] = ["no", "ni", "not", "nor", "never", "tampoco", "sin"]

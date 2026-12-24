@@ -1,0 +1,98 @@
+/** @Domain.Deadline.Rules — who must tell whom of a breach, how soon, and the day that falls on */
+module Domain.Deadline
+
+import Utils.Dates as Dates
+
+/** @Domain.Deadline.Term — how long a rule gives */
+export type Term = Promptly | Hours(Int) | Days(Int) | Workdays(Int)
+
+/** @Domain.Deadline.Rule — one duty in force: where the people live whom it protects, the bodies it reaches, whom they tell, the time given and when it starts, and where to read it */
+export type Rule = { home: Str, bodies: Array[Str], who: Str, whom: Str, term: Term, limit: Str, since: Str, rule: Str, text: Str }
+
+/** @Domain.Deadline.Body — something a visitor may choose: a kind of organization or a place */
+export type Body = { slug: Str, name: Str }
+
+/** @Domain.Deadline.Asked — the kind of organization, where the person lives, and the day the breach was found, as written */
+export type Asked = { body: Str, home: Str, day: Str }
+
+/** @Domain.Deadline.Due — the day a duty falls on, or none when the rule gives no number */
+export type Due = { rule: Rule, day: Option[Dates.Day] }
+
+/// Where a person may live. A federal rule holds everywhere.
+export const PUERTO_RICO: Str = "puerto-rico"
+export const FLORIDA: Str = "florida"
+const EVERYWHERE: Str = ""
+
+/// Where each law can be read.
+export const PUERTO_RICO_LAW: Str = "https://www.lexjuris.com/lexlex/Leyes2005/lexl2005111.htm"
+export const FLORIDA_LAW: Str = "https://www.flsenate.gov/Laws/Statutes/2025/501.171"
+
+/// The places a visitor may choose, by slug and name.
+export const HOMES: Array[Body] = [Body{slug: PUERTO_RICO, name: "Puerto Rico"}, Body{slug: FLORIDA, name: "Florida"}]
+
+/// The kinds of organization, the general one first.
+export const BODIES: Array[Body] = [
+  Body{slug: "empresa", name: "Empresa o entidad en general"},
+  Body{slug: "salud", name: "Hospital, seguro médico o su proveedor"},
+  Body{slug: "banco", name: "Banco"},
+  Body{slug: "financiera", name: "Entidad financiera no bancaria"},
+  Body{slug: "corretaje", name: "Firma de corretaje o asesor de inversión"},
+  Body{slug: "bolsa", name: "Empresa que cotiza en bolsa"},
+  Body{slug: "tecnologia", name: "Proveedor de tecnología del Gobierno"}
+]
+
+/// The bodies the law of a place reaches. A provider of the Government keeps its data for others and has a rule of its own.
+const HOLDERS: Array[Str] = ["empresa", "salud", "banco", "financiera", "corretaje", "bolsa"]
+
+/// The rules in force for people of Puerto Rico and of Florida.
+export const RULES: Array[Rule] = [
+  Rule{home: PUERTO_RICO, bodies: HOLDERS, who: "Entidades que custodian datos personales de residentes", whom: "DACO", term: Days(10), limit: "10 días, sin prórroga", since: "Desde que detecta la brecha.", rule: "Ley 111-2005", text: PUERTO_RICO_LAW},
+  Rule{home: PUERTO_RICO, bodies: HOLDERS, who: "Entidades que custodian datos personales de residentes", whom: "Las personas afectadas", term: Promptly, limit: "Lo más rápido posible", since: "La ley no fija un número de días.", rule: "Ley 111-2005", text: PUERTO_RICO_LAW},
+  Rule{home: PUERTO_RICO, bodies: [], who: "DACO", whom: "El público", term: Hours(24), limit: "24 horas desde que recibe la notificación", since: "Desde que DACO recibe la notificación.", rule: "Ley 111-2005", text: PUERTO_RICO_LAW},
+  Rule{home: PUERTO_RICO, bodies: ["tecnologia"], who: "Proveedores de tecnología del Gobierno", whom: "PRITS y la agencia", term: Hours(48), limit: "48 horas", since: "Desde que detecta el incidente.", rule: "Ley 40-2024, enmendada por la Ley 140-2026", text: ""},
+  Rule{home: EVERYWHERE, bodies: ["salud"], who: "Hospitales, seguros médicos y sus proveedores", whom: "Las personas afectadas", term: Days(60), limit: "60 días", since: "Desde que descubre la brecha. Es el máximo: debe hacerlo sin demora injustificada.", rule: "HIPAA", text: "https://www.law.cornell.edu/cfr/text/45/164.404"},
+  Rule{home: EVERYWHERE, bodies: ["salud"], who: "Las mismas entidades, si hay 500 o más personas afectadas", whom: "El Departamento de Salud federal y los medios", term: Days(60), limit: "60 días", since: "Desde que descubre la brecha, si hay 500 o más personas afectadas.", rule: "HIPAA", text: "https://www.law.cornell.edu/cfr/text/45/164.408"},
+  Rule{home: EVERYWHERE, bodies: ["banco"], who: "Bancos", whom: "Su regulador federal", term: Hours(36), limit: "36 horas", since: "Desde que determina que el incidente debe notificarse.", rule: "Regla interagencial de 2021", text: "https://www.law.cornell.edu/cfr/text/12/53.3"},
+  Rule{home: EVERYWHERE, bodies: ["bolsa"], who: "Empresas que cotizan en bolsa", whom: "La SEC", term: Workdays(4), limit: "4 días hábiles desde que determinan que es material", since: "Desde que determina que el incidente es material. No se descuentan los feriados.", rule: "Formulario 8-K, partida 1.05", text: ""},
+  Rule{home: EVERYWHERE, bodies: ["financiera"], who: "Entidades financieras no bancarias, si hay 500 o más personas afectadas", whom: "La Comisión Federal de Comercio", term: Days(30), limit: "30 días", since: "Desde que descubre la brecha, si hay 500 o más personas afectadas.", rule: "Regla de Salvaguardas", text: "https://www.law.cornell.edu/cfr/text/16/314.4"},
+  Rule{home: EVERYWHERE, bodies: ["corretaje"], who: "Firmas de corretaje y asesores de inversión", whom: "Las personas afectadas", term: Days(30), limit: "30 días", since: "Desde que tiene conocimiento del acceso no autorizado.", rule: "Reglamento S-P", text: "https://www.law.cornell.edu/cfr/text/17/248.30"},
+  Rule{home: FLORIDA, bodies: HOLDERS, who: "Entidades que custodian datos personales de residentes de Florida", whom: "Las personas afectadas", term: Days(30), limit: "30 días", since: "Desde que determina que hubo una brecha. Puede obtener 15 días más si justifica la demora por escrito ante el estado.", rule: "Florida, sección 501.171", text: FLORIDA_LAW},
+  Rule{home: FLORIDA, bodies: HOLDERS, who: "Las mismas entidades, si hay 500 o más personas afectadas en Florida", whom: "El Departamento de Asuntos Legales de Florida", term: Days(30), limit: "30 días", since: "Desde que determina que hubo una brecha, si hay 500 o más personas afectadas en Florida.", rule: "Florida, sección 501.171", text: FLORIDA_LAW},
+  Rule{home: FLORIDA, bodies: HOLDERS, who: "Las mismas entidades, si notifican a más de 1,000 personas a la vez", whom: "Las agencias de crédito", term: Promptly, limit: "Sin demora injustificada", since: "La ley no fija un número de días.", rule: "Florida, sección 501.171", text: FLORIDA_LAW}
+]
+
+/// Milliseconds of a day, and how far behind universal time Puerto Rico is all year.
+const DAY_MILLIS: Int = 86400000
+const BEHIND_MILLIS: Int = 14400000
+
+/// Today in Puerto Rico, by a clock in milliseconds.
+export fn today(now: Int) -> Dates.Day { Dates.ofCount((now - BEHIND_MILLIS) / DAY_MILLIS) }
+
+/// The kind of organization a text names, or the general one.
+export fn bodyOf(slug: Str) -> Str { if BODIES.filter(|body: Body| body.slug == slug).isEmpty() { BODIES[0].slug } else { slug } }
+
+/// The place a text names, or Puerto Rico.
+export fn homeOf(slug: Str) -> Str { if slug == FLORIDA { FLORIDA } else { PUERTO_RICO } }
+
+/// The day a term ends when it starts on a day. Hours count to the last day they may reach.
+export fn ends(term: &Term, from: &Dates.Day) -> Option[Dates.Day] {
+  let start = Dates.count(from)
+  match *term {
+    case Promptly => None
+    case Days(days) => Some(Dates.ofCount(start + days))
+    case Hours(hours) => Some(Dates.ofCount(start + (hours + 23) / 24))
+    case Workdays(days) => {
+      var at = start
+      var left = days
+      while left > 0 {
+        at = at + 1
+        let weekday = Dates.weekday(&Dates.ofCount(at))
+        if weekday != 0 && weekday != 6 { left = left - 1 }
+      }
+      Some(Dates.ofCount(at))
+    }
+  }
+}
+
+/// What a kind of organization owes people of a place after finding a breach on a day.
+export fn dues(body: Str, home: Str, from: &Dates.Day) -> Array[Due] { RULES.filter(|rule: Rule| rule.bodies.contains(body) && [home, EVERYWHERE].contains(rule.home)).map(|rule: Rule| Due{rule: rule, day: ends(&rule.term, from)}) }

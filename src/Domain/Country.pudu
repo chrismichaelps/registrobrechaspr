@@ -1,0 +1,188 @@
+/** @Domain.Country.Reports — the health breaches reported to the federal government, state by state; never counted with those of Puerto Rico */
+module Domain.Country
+
+import Std.Json as Json
+import Domain.Case as Case
+import Utils.Numbers as Numbers
+
+/** @Domain.Country.State — a state, how many people live there, and how many reports the federal list holds for it */
+export type State = { code: Str, slug: Str, name: Str, population: Int, listed: Int, investigating: Int } derives Json.Decode
+
+/** @Domain.Country.Country — every state, the one with most reports first, and the day the list was read */
+export type Country = { readOn: Str, states: Array[State] } derives Json.Decode
+
+/** @Domain.Country.Report — one report as an organization made it, with the address of that name; its state is named only among those of others, and the people only when the list counts them */
+export type Report = { name: Str, slug: Str, state: Option[Str], logo: Option[Str], entity: Str, people: Option[Int], reportedOn: Str, causes: Array[Str], associate: Bool, investigating: Bool } derives Json.Decode
+
+/** @Domain.Country.Year — the reports of one year */
+export type Year = { year: Int, reports: Int } derives Json.Decode
+
+/** @Domain.Country.Cause — the reports that name a cause */
+export type Cause = { slug: Str, reports: Int } derives Json.Decode
+
+/** @Domain.Country.Detail — one page of the reports of a state, with what sums them all up */
+export type Detail = {
+  slug: Str,
+  name: Str,
+  population: Int,
+  listed: Int,
+  investigating: Int,
+  readOn: Str,
+  found: Int,
+  pages: Int,
+  years: Array[Year],
+  causes: Array[Cause],
+  reports: Array[Report]
+} derives Json.Decode
+
+/** @Domain.Country.Found — one page of the reports a search finds in every state */
+export type Found = { found: Int, pages: Int, reports: Array[Report] } derives Json.Decode
+
+/** @Domain.Country.Named — a name that signs more than one report, and in how many states */
+export type Named = { slug: Str, name: Str, listed: Int, states: Int } derives Json.Decode
+
+/** @Domain.Country.Profile — the reports signed with one name, the latest first; `people` adds them up */
+export type Profile = { slug: Str, name: Str, listed: Int, people: Int, states: Int, readOn: Str, reports: Array[Report] } derives Json.Decode
+
+/** @Domain.Country.Export — the reports as the lines of a table, written by the database */
+export type Export = { readOn: Str, reports: Int, lines: Str } derives Json.Decode
+
+/** @Domain.Country.Measure — what the states are compared by: how many reports, or how many for the people who live there */
+export type Measure = Amount | Rate
+
+/// The word of an address that asks for the reports by population.
+export const BY_POPULATION: Str = "habitantes"
+
+/// The measure an address asks for.
+export fn measureOf(asked: Str) -> Measure { if asked == BY_POPULATION { Rate } else { Amount } }
+
+/// How much a state has of a measure. A rate counts tenths of a report for each 100,000 residents.
+export fn measured(measure: &Measure, state: &State) -> Int {
+  match measure {
+    case Amount => state.listed
+    case Rate => rate(state.listed, state.population)
+  }
+}
+
+/// Tenths of a report for each 100,000 residents.
+export fn rate(reports: Int, population: Int) -> Int { if population <= 0 { 0 } else { (reports * 1000000 + population / 2) / population } }
+
+/// The states from the one with most of a measure to the one with least.
+export fn ranked(measure: &Measure, country: &Country) -> Array[State] {
+  let held = *measure
+  country.states.sortBy(|left: State, right: State| measured(&held, &left) > measured(&held, &right))
+}
+
+/// The code of Puerto Rico, whose cases are the registry itself.
+export const PUERTO_RICO: Str = "PR"
+
+/// Where the reports are published.
+export const PORTAL: Str = "https://ocrportal.hhs.gov/ocr/breach/breach_report.jsf"
+
+/// Other ways to name a state, beside the words of its address. The whole country has none of its own.
+const NAMES: Array[(Str, Str)] = [
+  ("washington dc", "distrito-de-columbia"), ("washington d c", "distrito-de-columbia"), ("district of columbia", "distrito-de-columbia"), ("new york", "nueva-york"), ("new jersey", "nueva-jersey"),
+  ("new mexico", "nuevo-mexico"), ("new hampshire", "nuevo-hampshire"), ("nueva hampshire", "nuevo-hampshire"), ("north carolina", "carolina-del-norte"), ("south carolina", "carolina-del-sur"),
+  ("north dakota", "dakota-del-norte"), ("south dakota", "dakota-del-sur"), ("west virginia", "virginia-occidental"), ("louisiana", "luisiana"), ("mississippi", "misisipi"), ("missouri", "misuri"),
+  ("pennsylvania", "pensilvania"), ("hawaii", "hawai"), ("tejas", "texas"), ("estados unidos", ""), ("eeuu", ""), ("ee uu", ""), ("usa", ""),
+  ("que estado tiene", ""), ("que estados tienen", ""), ("cual estado", ""), ("cuales estados", ""), ("por estado", ""), ("otros estados", ""), ("todos los estados", "")
+]
+
+/// The states whose name changes in English, by the slug of their Spanish name.
+const ENGLISH: Array[(Str, Str)] = [
+  ("distrito-de-columbia", "District of Columbia"), ("hawai", "Hawaii"), ("luisiana", "Louisiana"), ("michigan", "Michigan"), ("misuri", "Missouri"), ("misisipi", "Mississippi"), ("oregon", "Oregon"),
+  ("carolina-del-norte", "North Carolina"), ("carolina-del-sur", "South Carolina"), ("dakota-del-norte", "North Dakota"), ("dakota-del-sur", "South Dakota"), ("nuevo-hampshire", "New Hampshire"),
+  ("nueva-jersey", "New Jersey"), ("nuevo-mexico", "New Mexico"), ("nueva-york", "New York"), ("pensilvania", "Pennsylvania"), ("virginia-occidental", "West Virginia")
+]
+
+/// The English address of a state from the Spanish one.
+export fn slugInEnglish(slug: Str) -> Str {
+  for (known, name) in ENGLISH { if known == slug { return name.toLower().replace(" ", "-") } }
+  slug
+}
+
+/// The Spanish address of a state from the English one.
+export fn slugInSpanish(slug: Str) -> Str {
+  for (known, name) in ENGLISH { if name.toLower().replace(" ", "-") == slug { return known } }
+  slug
+}
+
+/// States shown beside the figures of the whole country.
+const LEADING: Int = 5
+
+/// The states some words name. The whole country comes first, and on its own it brings the states with most reports. The
+/// longest name wins: «Virginia Occidental» is not Virginia. Puerto Rico is the registry itself, so it is never there.
+export fn mentioned(words: &Array[Str], country: &Country) -> Array[State] {
+  // Florida and others are also the names of towns.
+  if country.states.isEmpty() || words.contains("municipio") { return [] }
+  let others = country.states.filter(|state: State| state.code != PUERTO_RICO)
+  let everyone = State{code: "", slug: "", name: "Estados Unidos", population: Numbers.sum(&country.states.map(|state: State| state.population)), listed: listed(country), investigating: Numbers.sum(&country.states.map(|state: State| state.investigating))}
+  var names: Array[(Str, State)] = []
+  for state in [everyone].concat(others) {
+    for name in NAMES.filter(|known: (Str, Str)| known[1] == state.slug).map(|known: (Str, Str)| known[0]).push(state.slug.replace("-", " ")) { if !name.isEmpty() { names = names.push((name, state)) } }
+  }
+  var text = " " + words.join(" ") + " "
+  var found: Array[Str] = []
+  for one in names.sortBy(|left: (Str, State), right: (Str, State)| left[0].length() > right[0].length()) {
+    if text.contains(" " + one[0] + " ") {
+      found = found.push(one[1].slug)
+      text = text.replace(" " + one[0] + " ", " | ")
+    }
+  }
+  if found == [""] { return [everyone].concat(others.slice(0, if others.length() < LEADING { others.length() } else { LEADING })) }
+  [everyone].concat(others).filter(|state: State| found.contains(state.slug))
+}
+
+/// The name of a state inside a sentence.
+export fn spoken(name: Str) -> Str { if name == "Distrito de Columbia" { "el " + name } else { name } }
+
+/// Reports of the whole country.
+export fn listed(country: &Country) -> Int { Numbers.sum(&country.states.map(|state: State| state.listed)) }
+
+/// The most any state has of a measure.
+export fn most(measure: &Measure, country: &Country) -> Int {
+  var found = 0
+  for state in country.states {
+    let own = measured(measure, &state)
+    if own > found { found = own }
+  }
+  found
+}
+
+/// The least any state has of a measure: where the scale of a rate begins. That of an amount begins at zero.
+export fn least(measure: &Measure, country: &Country) -> Int {
+  if measure == &Amount || country.states.isEmpty() { return 0 }
+  var found = measured(measure, &country.states[0])
+  for state in country.states {
+    let own = measured(measure, &state)
+    if own < found { found = own }
+  }
+  found
+}
+
+/// How a kind of organization is said.
+export fn entityName(slug: Str) -> Str {
+  match slug {
+    case "proveedor" => "Proveedor de salud"
+    case "seguro" => "Seguro médico"
+    case "asociado" => "Empresa que presta servicios a entidades de salud"
+    case "compensacion" => "Centro de intercambio de datos de salud"
+    case _ => "Organización de salud"
+  }
+}
+
+/// How a cause is said.
+export fn causeName(slug: Str) -> Str {
+  match slug {
+    case "ataque" => "Ataque informático"
+    case "acceso" => "Acceso o divulgación sin autorización"
+    case "robo" => "Robo"
+    case "perdida" => "Pérdida"
+    case "desecho" => "Eliminación indebida"
+    case "otra" => "Otra causa"
+    case _ => "Causa sin precisar"
+  }
+}
+
+/// The years as the values of a filter, the latest first.
+export fn yearChoices(years: &Array[Year]) -> Array[Case.Choice] { years.reverse().map(|year: Year| Case.Choice{slug: show(year.year), name: show(year.year), cases: year.reports}) }

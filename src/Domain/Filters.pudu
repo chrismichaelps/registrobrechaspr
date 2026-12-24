@@ -1,0 +1,89 @@
+/** @Domain.Filters.Asked — what a visitor asked a listing for */
+module Domain.Filters
+
+import Std.Option as Option
+import Std.Text as StdText
+import Constants.Limits as Limits
+import Utils.Callback as Callback
+import Utils.Query as Query
+
+/** @Domain.Filters.Cases — the filters of a listing of cases; empty text means any */
+export type Cases = { record: Str, query: Str, year: Str, risk: Str, sector: Str, cause: Str, repeated: Bool, after: Str }
+
+/** @Domain.Filters.Organizations — the filters of the directory */
+export type Organizations = { search: Str, area: Str, repeating: Bool, cursor: Str }
+
+/** @Domain.Filters.Reports — which reports of a state, or of all of them when none is named, are asked for, and which page of them */
+export type Reports = { state: Str, query: Str, year: Str, page: Int }
+
+/// Characters of a slug.
+const SLUG_CHARS: Str = "abcdefghijklmnopqrstuvwxyz0123456789-"
+
+/// The text when it is a well-formed slug, or nothing.
+export fn slug(value: Str) -> Str {
+  if value.length() <= Limits.SLUG_MAX && StdText.allChars(value, |c: Char| SLUG_CHARS.contains(StdText.singleton(c))) { value } else { "" }
+}
+
+/// Whole numbers between two bounds, or nothing.
+fn within(value: Str, least: Int, most: Int) -> Str {
+  match value.trim().toInt() {
+    case Some(given) => if given >= least && given <= most { show(given) } else { "" }
+    case None => ""
+  }
+}
+
+/// A search as it is sent: spaces collapsed, bounded.
+export fn search(value: Str) -> Str { StdText.words(value.take(Limits.QUERY_MAX * 2)).join(" ").take(Limits.QUERY_MAX) }
+
+/// The filters of a query string; a value the listing does not know is dropped.
+export fn cases(record: Str, read: Callback.Transform[Str]) -> Cases {
+  Cases {
+    record: record,
+    query: search(read("q")),
+    year: within(read("ano"), 2000, 2100),
+    risk: within(read("riesgo"), 0, 4),
+    sector: slug(read("sector")),
+    cause: slug(read("causa")),
+    repeated: read("mas") == "1",
+    after: read("desde").take(40)
+  }
+}
+
+/// The directory filters of a query string.
+export fn organizations(read: Callback.Transform[Str]) -> Organizations {
+  Organizations{search: search(read("q")), area: slug(read("sector")), repeating: read("mas") == "1", cursor: read("desde").take(40)}
+}
+
+/// The filters of the reports of a state. The federal list begins in 2009.
+export fn reports(state: Str, read: Callback.Transform[Str]) -> Reports {
+  Reports{state: state, query: search(read("q")), year: within(read("ano"), 2009, 2100), page: Option.unwrapOr(within(read("pagina"), 1, Limits.REPORT_PAGES).toInt(), 1)}
+}
+
+/// The search among the reports of every state.
+export fn everywhere(read: Callback.Transform[Str]) -> Reports { Reports{..reports("", read), year: ""} }
+
+/// Those filters as the parameters of their address.
+export fn reportParams(asked: &Reports) -> Array[Query.Param] { Query.present(&[Query.Param{name: "q", value: asked.query}, Query.Param{name: "ano", value: asked.year}]) }
+
+/// The filters of a listing as the parameters of its address: the one list that links, sharing, titles, and
+/// the filters shown on the page are all made from.
+export fn params(asked: &Cases) -> Array[Query.Param] {
+  Query.present(&[
+      Query.Param{name: "q", value: asked.query}, Query.Param{name: "ano", value: asked.year}, Query.Param{name: "riesgo", value: asked.risk},
+      Query.Param{name: "sector", value: asked.sector}, Query.Param{name: "causa", value: asked.cause}, Query.Param{name: "mas", value: flag(asked.repeated)}
+    ])
+}
+
+/// The filters of the directory as the parameters of its address.
+export fn directoryParams(asked: &Organizations) -> Array[Query.Param] {
+  Query.present(&[Query.Param{name: "q", value: asked.search}, Query.Param{name: "sector", value: asked.area}, Query.Param{name: "mas", value: flag(asked.repeating)}])
+}
+
+/// A truth as a parameter.
+fn flag(on: Bool) -> Str { if on { "1" } else { "" } }
+
+/// The address of a listing with its filters, starting after a cursor.
+export fn address(path: Str, chosen: &Array[Query.Param], after: Str) -> Str { path + Query.render(&chosen.push(Query.Param{name: "desde", value: after})) }
+
+/// A numeric filter as the database reads it.
+export fn number(value: &Str) -> Option[Int] { if value.isEmpty() { None } else { value.toInt() } }

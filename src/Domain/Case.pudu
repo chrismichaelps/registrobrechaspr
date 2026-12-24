@@ -1,0 +1,140 @@
+/** @Domain.Case.Records — breaches and incidents as the registry publishes them */
+module Domain.Case
+
+import Std.Json as Json
+import Std.Option as Option
+import Domain.Shapes as Shapes
+import Utils.Dates as Dates
+
+/** @Domain.Case.DataType — one kind of personal data */
+export type DataType = { slug: Str, name: Str } derives Json.Decode, Json.Encode
+
+/** @Domain.Case.Card — a case as a listing shows it; risk 0 means not determined yet */
+export type Card = {
+  slug: Str,
+  record: Str,
+  certainty: Str,
+  risk: Int,
+  title: Str,
+  summary: Str,
+  @json("reported_on") reportedOn: Str,
+  @json("date_precision") datePrecision: Str,
+  people: Option[Int],
+  organization: Str,
+  @json("organization_slug") organizationSlug: Str,
+  logo: Option[Str],
+  public: Bool,
+  sector: Str,
+  @json("sector_slug") sectorSlug: Str,
+  cause: Str,
+  @json("cause_slug") causeSlug: Str,
+  grouped: Bool,
+  provider: Option[Str],
+  data: Array[DataType]
+} derives Json.Decode, Json.Encode
+
+/** @Domain.Case.Party — another organization involved in a case */
+export type Party = { slug: Str, name: Str, logo: Option[Str], role: Str } derives Json.Decode
+
+/** @Domain.Case.Document — a file as it was read, so anyone can tell whether it changed */
+export type Document = { format: Str, bytes: Int, pages: Option[Int], sha256: Str } derives Json.Decode
+
+/** @Domain.Case.Source — a source and the fields it supports */
+export type Source = {
+  publisher: Str,
+  title: Str,
+  url: Str,
+  kind: Str,
+  official: Bool,
+  @json("published_on") publishedOn: Option[Str],
+  @json("accessed_on") accessedOn: Str,
+  note: Option[Str],
+  archive: Option[Str],
+  document: Option[Document],
+  fields: Array[Str]
+} derives Json.Decode
+
+/** @Domain.Case.Moment — one dated step of a case */
+export type Moment = { on: Str, text: Str } derives Json.Decode
+
+/** @Domain.Case.Change — what the registry changed on a day */
+export type Change = { on: Str, fields: Array[Str] } derives Json.Decode
+
+/** @Domain.Case.Penalty — a sanction linked to a case or an organization */
+export type Penalty = {
+  authority: Str,
+  @json("amount_usd") amountUsd: Option[Int],
+  @json("decided_on") decidedOn: Str,
+  summary: Str,
+  url: Str
+} derives Json.Decode
+
+/** @Domain.Case.Story — what a case tells, shared by its page and the open data files */
+export type Story = {
+  card: Card,
+  @json("what_happened") whatHappened: Str,
+  response: Option[Str],
+  @json("scope_note") scopeNote: Option[Str],
+  @json("people_note") peopleNote: Option[Str],
+  @json("detected_on") detectedOn: Option[Str],
+  @json("reviewed_on") reviewedOn: Str
+} derives Json.Decode
+
+/** @Domain.Case.Detail — everything the page of a case shows */
+export type Detail extends Story = {
+  @json("dedup_note") dedupNote: Option[Str],
+  @json("occurred_text") occurredText: Option[Str],
+  website: Option[Str],
+  parties: Array[Party],
+  sources: Array[Source],
+  events: Array[Moment],
+  changes: Array[Change],
+  group: Array[Card],
+  more: Array[Card],
+  sanctions: Array[Penalty]
+} derives Json.Decode
+
+/** @Domain.Case.Choice — a filter value and how many records hold it */
+export type Choice = { slug: Str, name: Str, cases: Int } derives Json.Decode
+
+/** @Domain.Case.Choices — every value the filters offer */
+export type Choices = {
+  total: Int,
+  years: Array[Choice],
+  risks: Array[Choice],
+  sectors: Array[Choice],
+  causes: Array[Choice]
+} derives Json.Decode
+
+/** @Domain.Case.Page — a page of cases; `near` says the match was by similar name */
+export type Page extends Shapes.Listed[Card] = { near: Bool, filters: Choices } derives Json.Decode
+
+/** @Domain.Case.Exported — a case with its story and sources, for the open data files */
+export type Exported extends Story = { id: Int, @json("occurred_on") occurredOn: Option[Str], sources: Array[Str] } derives Json.Decode
+
+/// The record name of a breach: personal data was exposed.
+export const BREACH: Str = "brecha"
+/// The record name of an incident: an attack without proven exposure.
+export const INCIDENT: Str = "incidente"
+
+/// Whether a card is a breach.
+export fn isBreach(card: &Card) -> Bool { card.record == BREACH }
+
+/// Days between the detection of a case and its report, when both days are known.
+export fn waited(card: &Card, detectedOn: &Option[Str]) -> Option[Int] {
+  match (Option.andThen(*detectedOn, |day: Str| Dates.real(day)), Dates.real(card.reportedOn)) {
+    case (Some(found), Some(told)) => if card.datePrecision == "dia" && Dates.count(&told) >= Dates.count(&found) { Some(Dates.count(&told) - Dates.count(&found)) } else { None }
+    case _ => None
+  }
+}
+
+/// The name of a risk level.
+export fn riskName(risk: Int) -> Str {
+  match risk {
+    case 4 => "Muy alto"
+    case 3 => "Alto"
+    case 2 => "Medio"
+    case 1 => "Bajo"
+    case _ => "Por determinar"
+  }
+}

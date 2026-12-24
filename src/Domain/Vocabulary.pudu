@@ -1,0 +1,74 @@
+/** @Domain.Vocabulary.Everyday — the words people type, and what the registry calls the same thing */
+module Domain.Vocabulary
+
+import Std.Option as Option
+import Std.Text as StdText
+import Constants.Routes as Routes
+
+/// Everyday words that never appear in a case, with the words that do.
+const SAID: Map[Str, Str] = mapOf([
+    ("ssn", "seguro social"), ("ss", "seguro social"), ("hackeo", "acceso no autorizado"), ("hackeos", "acceso no autorizado"), ("hackearon", "acceso no autorizado"),
+    ("hacker", "acceso no autorizado"), ("hackers", "acceso no autorizado"), ("jaqueo", "acceso no autorizado"), ("clave", "contraseñas"), ("claves", "contraseñas"),
+    ("password", "contraseñas"), ("passwords", "contraseñas"), ("secuestro", "ransomware"), ("virus", "ransomware"), ("agua", "acueductos"),
+    ("laptop", "computadora"), ("laptops", "computadoras"), ("suplidor", "proveedor"), ("peaje", "autoexpreso"), ("peajes", "autoexpreso"), ("universidad", "upr")
+  ])
+
+/** @Domain.Vocabulary.Topic — a page of the site and the words that ask for it */
+type Topic = { path: Str, label: Str, words: Array[Str] }
+
+/// The pages people look for by name, with the words that ask for them.
+const TOPICS: Array[Topic] = [
+  Topic{path: Routes.RESEARCH, label: "Para prensa e investigación", words: ["prensa", "noticia", "noticias", "periodista", "periodistas", "periodico", "periódico", "medios", "reportaje", "investigacion", "investigación", "citar", "press", "news", "research", "cite"]},
+  Topic{path: Routes.SOURCES, label: "Origen de cada dato, con sus documentos", words: ["pdf", "documento", "documentos", "fuente", "fuentes", "evidencia", "prueba", "pruebas", "referencia", "referencias", "document", "documents", "source", "sources", "evidence"]},
+  Topic{path: Routes.GUIDES, label: "Qué hacer si sus datos fueron expuestos", words: ["ayuda", "congelar", "credito", "crédito", "robo", "robaron", "identidad", "estafa", "estafas", "fraude", "protegerme", "help", "freeze", "credit", "stolen", "identity", "scam", "fraud", "protect"]},
+  Topic{path: Routes.SANCTIONS, label: "Multas y acuerdos", words: ["multa", "multas", "sancion", "sanción", "sanciones", "demanda", "pleito", "fine", "fines", "penalty", "penalties", "settlement", "lawsuit"]},
+  Topic{path: Routes.DEADLINES, label: "Plazos legales y dónde presentar una querella", words: ["ley", "leyes", "plazo", "plazos", "querella", "denuncia", "denunciar", "daco", "law", "laws", "deadline", "deadlines", "complaint"]},
+  Topic{path: Routes.COUNTRY, label: "Brechas de salud en Estados Unidos", words: ["usa", "eeuu", "estados", "states", "florida", "orlando", "miami", "texas", "york", "jersey", "massachusetts", "pensilvania", "pennsylvania", "connecticut", "illinois", "ohio", "georgia", "california"]},
+  Topic{path: Routes.DATA, label: "Descargar los datos", words: ["datos", "csv", "json", "excel", "descargar", "data", "download"]}
+]
+
+/// Words that name a sector, without accents.
+const SECTORS: Map[Str, Str] = mapOf([
+    ("salud", "salud"), ("hospital", "salud"), ("hospitales", "salud"), ("clinica", "salud"), ("clinicas", "salud"), ("medico", "salud"), ("medicos", "salud"), ("laboratorios", "salud"), ("farmacias", "salud"),
+    ("plan", "seguros"), ("planes", "seguros"), ("seguros", "seguros"), ("aseguradora", "seguros"), ("aseguradoras", "seguros"),
+    ("banco", "banca"), ("bancos", "banca"), ("cooperativa", "banca"), ("cooperativas", "banca"),
+    ("gobierno", "gobierno"), ("agencia", "gobierno"), ("agencias", "gobierno"), ("municipio", "gobierno"), ("municipios", "gobierno"),
+    ("escuela", "educacion"), ("escuelas", "educacion"), ("universidad", "educacion"), ("universidades", "educacion"), ("educacion", "educacion"),
+    ("tienda", "comercio"), ("tiendas", "comercio"), ("comercios", "comercio"), ("telefonicas", "telecom"), ("telecomunicaciones", "telecom"), ("energia", "energia")
+  ])
+
+/// Words that name a cause, without accents.
+const CAUSES: Map[Str, Str] = mapOf([
+    ("ransomware", "ransomware"), ("phishing", "phishing"), ("proveedor", "proveedor"), ("proveedores", "proveedor"), ("empleado", "interno"), ("empleados", "interno"), ("configuracion", "configuracion")
+  ])
+
+/// The sector that words without accents name, or nothing. «Planes médicos» are plans before they are doctors.
+export fn sectorOf(words: &Array[Str]) -> Str { named(words, &SECTORS) }
+
+/// The cause that words without accents name, or nothing.
+export fn causeOf(words: &Array[Str]) -> Str { named(words, &CAUSES) }
+
+/// The words that name a sector or a cause: none of them says which organization is meant.
+export fn common() -> Array[Str] { SECTORS.keys().concat(CAUSES.keys()) }
+
+/// What the first word found in a table stands for, or nothing.
+fn named(words: &Array[Str], table: &Map[Str, Str]) -> Str {
+  for word in *words { if let Some(found) = table.get(word) { return found } }
+  ""
+}
+
+/// How health insurance is called on the island.
+const INSURANCE: Array[Str] = ["plan medico", "plan médico", "planes medicos", "planes médicos"]
+
+/// The search with everyday words replaced by the registry's own.
+export fn plain(query: Str) -> Str {
+  let said = StdText.words(query).map(|word: Str| Option.unwrapOr(SAID.get(word.toLower()), word)).join(" ")
+  let small = said.toLower()
+  if INSURANCE.contains(small) { "seguro médico" } else { said }
+}
+
+/// The pages a search seems to ask for.
+export fn topics(query: Str) -> Array[Routes.Link] {
+  let words = StdText.words(query.toLower())
+  TOPICS.filter(|topic: Topic| !words.filter(|word: Str| topic.words.contains(word)).isEmpty()).map(|topic: Topic| Routes.Link{path: topic.path, label: topic.label})
+}

@@ -1,0 +1,131 @@
+/** @Domain.Registry.Pages — what the pages other than a case are built from */
+module Domain.Registry
+
+import Std.Json as Json
+import Domain.Case as Case
+import Domain.Country as Country
+import Domain.Shapes as Shapes
+
+/** @Domain.Registry.OrganizationCard — an organization with its counters */
+export type OrganizationCard = {
+  slug: Str,
+  name: Str,
+  logo: Option[Str],
+  sector: Str,
+  @json("sector_slug") sectorSlug: Str,
+  public: Bool,
+  breaches: Int,
+  incidents: Int,
+  provided: Int,
+  affected: Int,
+  @json("last_reported_on") lastReportedOn: Option[Str]
+} derives Json.Decode, Json.Encode
+
+/** @Domain.Registry.Directory — a page of organizations */
+export type Directory extends Shapes.Listed[OrganizationCard] = { sectors: Array[Case.Choice] } derives Json.Decode
+
+/** @Domain.Registry.Profile — everything the page of an organization shows */
+export type Profile = {
+  card: OrganizationCard,
+  @json("legal_name") legalName: Option[Str],
+  website: Option[Str],
+  @json("logo_source") logoSource: Option[Str],
+  @json("logo_license") logoLicense: Option[Str],
+  people: Option[Int],
+  cases: Array[Case.Card],
+  related: Array[Case.Card],
+  sanctions: Array[Case.Penalty]
+} derives Json.Decode
+
+/** @Domain.Registry.Totals — the size of the registry */
+export type Totals = {
+  @json("updated_on") updatedOn: Option[Str],
+  breaches: Int,
+  incidents: Int,
+  people: Int,
+  organizations: Int,
+  sources: Int,
+  @json("sanctions_usd") sanctionsUsd: Int
+} derives Json.Decode
+
+/** @Domain.Registry.Year — the records of one year */
+export type Year = { year: Int, breaches: Int, incidents: Int, people: Int } derives Json.Decode
+
+/** @Domain.Registry.Series — the records by year and by kind of data */
+export type Series = { years: Array[Year], data: Array[Case.Choice] } derives Json.Decode
+
+/** @Domain.Registry.Home — the home page */
+export type Home = {
+  totals: Totals,
+  series: Series,
+  worst: Array[Case.Card],
+  latest: Case.Page,
+  incidents: Array[Case.Card]
+} derives Json.Decode
+
+/** @Domain.Registry.Statistics — the statistics page */
+export type Statistics = { totals: Totals, series: Series, filters: Case.Choices, largest: Array[Case.Card] } derives Json.Decode
+
+/** @Domain.Registry.Report — the statistics with every case they were counted from, and the rest of the country apart */
+export type Report = { statistics: Statistics, cases: Array[Case.Exported], country: Country.Country }
+
+/** @Domain.Registry.Provider — a provider and the cases that came from it */
+export type Provider = { organization: OrganizationCard, cases: Array[Case.Card] } derives Json.Decode
+
+/** @Domain.Registry.Sanction — a sanction with its organization */
+export type Sanction extends Case.Penalty = {
+  organization: Str,
+  @json("organization_slug") organizationSlug: Str,
+  logo: Option[Str],
+  @json("case_slug") caseSlug: Option[Str]
+} derives Json.Decode
+
+/** @Domain.Registry.Sanctions — the sanctions page */
+export type Sanctions = { @json("total_usd") totalUsd: Int, items: Array[Sanction] } derives Json.Decode
+
+/** @Domain.Registry.Period — a quarter of government detections */
+export type Period extends Shapes.Severities[Option[Int]] = {
+  slug: Str,
+  @json("starts_on") startsOn: Str,
+  @json("ends_on") endsOn: Str,
+  total: Int,
+  incidents: Int,
+  alerts: Int,
+  notes: Array[Str],
+  url: Str
+} derives Json.Decode
+
+/** @Domain.Registry.Month — a month of government detections by severity */
+export type Month extends Shapes.Severities[Int] = { month: Str } derives Json.Decode
+
+/** @Domain.Registry.Advisory — a federal security advisory */
+export type Advisory = { title: Str, url: Str, kind: Str, @json("published_on") publishedOn: Str } derives Json.Decode
+
+/** @Domain.Registry.Threats — the threats page */
+export type Threats = { periods: Array[Period], months: Array[Month], advisories: Array[Advisory] } derives Json.Decode
+
+/** @Domain.Registry.Note — a record left out, one waiting, or a known limit */
+export type Note = { kind: Str, name: Option[Str], detail: Option[Str], reason: Str } derives Json.Decode
+
+/** @Domain.Registry.Citation — a case that rests on a source */
+export type Citation = { slug: Str, record: Str, title: Str } derives Json.Decode
+
+/** @Domain.Registry.Reference — a source with everything in the registry that rests on it */
+export type Reference extends Case.Source = { cases: Array[Citation], sanctions: Bool, threats: Bool } derives Json.Decode
+
+/** @Domain.Registry.Library — the sources page */
+export type Library = { @json("updated_on") updatedOn: Option[Str], sources: Array[Reference], notes: Array[Note] } derives Json.Decode
+
+/** @Domain.Registry.Entry — an address of the sitemap */
+export type Entry = { slug: Str, @json("updated_on") updatedOn: Str } derives Json.Decode
+
+/** @Domain.Registry.CaseEntry — the address of a case, under breaches or incidents */
+export type CaseEntry extends Entry = { record: Str } derives Json.Decode
+
+/** @Domain.Registry.Index — every case and organization address */
+export type Index = { cases: Array[CaseEntry], organizations: Array[Entry] } derives Json.Decode
+
+/// The source inside a reference.
+export fn sourceOf(item: &Reference) -> Case.Source {
+  Case.Source{publisher: item.publisher, title: item.title, url: item.url, kind: item.kind, official: item.official, publishedOn: item.publishedOn, accessedOn: item.accessedOn, note: item.note, archive: item.archive, document: item.document, fields: item.fields}
+}

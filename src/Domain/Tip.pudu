@@ -1,0 +1,23 @@
+/** @Domain.Tip.Sealed — what a person sends about a possible breach, closed before it leaves the browser */
+module Domain.Tip
+
+import Std.Text as StdText
+import Constants.Limits as Limits
+
+/** @Domain.Tip.Tip — the sealed text and `trap`, a field people never see
+ *
+ * The text is three base64url parts joined by dots: the key of this one message, closed with the public key of the
+ * mailbox; the starting value of the cipher; and the message. Only the owner of the private key can read it.
+ */
+
+export type Tip = { sealed: Str, trap: Str }
+
+/// Letters of a sealed text.
+const LETTERS: Str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+/// Whether a text has the shape of a sealed one. What it says cannot be known here.
+export fn isSealed(text: Str) -> Bool {
+  let parts = text.split(".")
+  let sized = text.length() >= Limits.TIP_SEALED_MIN && text.length() <= Limits.TIP_SEALED_MAX
+  sized && parts.length() == 3 && parts.filter(|part: Str| part.isEmpty() || !StdText.allChars(part, |c: Char| LETTERS.contains(StdText.singleton(c)))).isEmpty()
+}

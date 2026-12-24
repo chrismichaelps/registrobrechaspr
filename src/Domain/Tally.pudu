@@ -1,0 +1,68 @@
+/** @Domain.Tally.Counts — the breaches of the registry counted by what they have in common */
+module Domain.Tally
+
+import Std.Option as Option
+import Domain.Case as Case
+import Utils.Callback as Callback
+
+/** @Domain.Tally.Count — a group and how many breaches it holds */
+export type Count = { slug: Str, name: Str, cases: Int }
+
+/** @Domain.Tally.Origin — where a breach began */
+export type Origin =
+  | Attack
+  | Inside
+  | Supplier
+  | Mistake
+  | Theft
+  | Unknown
+
+/// Where the breaches of a cause began.
+export fn originOf(cause: Str) -> Origin {
+  match cause {
+    case "ransomware" | "hackeo" | "phishing" => Attack
+    case "interno" => Inside
+    case "proveedor" => Supplier
+    case "envio" | "configuracion" => Mistake
+    case "robo" => Theft
+    case _ => Unknown
+  }
+}
+
+/// How many breaches pass a test, under a name.
+fn counted(cases: &Array[Case.Exported], name: Str, test: Callback.Predicate[Case.Card]) -> Count { Count{slug: "", name: name, cases: cases.filter(|found: Case.Exported| test(found.card)).length()} }
+
+/// The breaches by where they began, the most first.
+export fn origins(cases: &Array[Case.Exported]) -> Array[Count] {
+  let of = |origin: Origin, name: Str| counted(cases, name, |card: Case.Card| originOf(card.causeSlug) == origin)
+  [
+    of(Attack, "Ataque informático externo"), of(Mistake, "Error de la organización"), of(Inside, "Persona con acceso interno"),
+    of(Theft, "Robo o pérdida de equipos"), of(Supplier, "Proveedor externo"), of(Unknown, "Sin determinar")
+  ].filter(|found: Count| found.cases > 0).sortBy(|left: Count, right: Count| left.cases > right.cases)
+}
+
+/// The breaches by how many people each reached.
+export fn sizes(cases: &Array[Case.Exported]) -> Array[Count] {
+  let between = |least: Int, most: Int, name: Str| counted(cases, name, |card: Case.Card| match card.people {
+      case Some(people) => people >= least && people < most
+      case None => false
+    })
+  [
+    between(0, 5000, "Menos de 5,000"), between(5000, 25000, "De 5,000 a 24,999"), between(25000, 100000, "De 25,000 a 99,999"),
+    between(100000, 1000000000, "100,000 o más"), counted(cases, "Sin cifra publicada", |card: Case.Card| Option.isNone(&card.people))
+  ]
+}
+
+/// The breaches of private and of public organizations.
+export fn owners(cases: &Array[Case.Exported]) -> Array[Count] { [counted(cases, "Privadas", |card: Case.Card| !card.public), counted(cases, "Públicas", |card: Case.Card| card.public)] }
+
+/// The organizations with more than one breach, the most first.
+export fn repeated(cases: &Array[Case.Exported]) -> Array[Count] {
+  var names: Map[Str, Count] = mapOf([])
+  for found in *cases {
+    let slug = found.card.organizationSlug
+    let before = Option.unwrapOr(names.get(slug), Count{slug: slug, name: found.card.organization, cases: 0})
+    names = names.insert(slug, Count{..before, cases: before.cases + 1})
+  }
+  names.values().filter(|found: Count| found.cases > 1).sortBy(|left: Count, right: Count| left.cases > right.cases || (left.cases == right.cases && left.name < right.name))
+}

@@ -1,0 +1,8 @@
+/** @Domain.Shapes.Templates — the record shapes several pages share */
+module Domain.Shapes
+
+/** @Domain.Shapes.Listed — one page of a listing: its items, how many match, and the cursor of the next page */
+export template Listed[T] { { items: Array[T], total: Int, next: Option[Str] } }
+
+/** @Domain.Shapes.Severities — a count for each severity, optional where a report leaves one out */
+export template Severities[N] { { critical: N, high: N, medium: N, low: N } }
