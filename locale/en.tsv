@@ -243,10 +243,10 @@ Buscar	Search
 ¿Recibió una carta que dice que sus datos fueron expuestos?	Did you get a letter saying your data was exposed?
 Entender mi carta	Understand my letter
 Congelar mi crédito sin costo	Freeze my credit for free
-Más personas afectadas que habitantes	More people affected than residents
-personas afectadas en {} brechas desde {}	people affected in {} breaches since {}
-habitantes de Puerto Rico	residents of Puerto Rico
-Una misma persona puede figurar en varias brechas y algunos casos incluyen a residentes de otras jurisdicciones. Las brechas sin cifra publicada no se suman.	One person can be in several breaches, and some cases include residents of other places. Breaches without a published figure are not added.
+Las cifras publicadas suman más que la población	The published figures add up to more than the population
+suma de las personas afectadas en las brechas con cifra publicada desde {}	sum of the people affected in the breaches with a published figure since {}
+habitantes de Puerto Rico en julio de {}, según la Oficina del Censo	residents of Puerto Rico in July {}, by the Census Bureau
+La suma no equivale a personas distintas: una misma persona puede figurar en varias brechas, y algunos casos, como el de Inmediata, incluyen a residentes de otros estados. Las brechas sin cifra publicada no se suman.	The sum does not mean different people: one person can be in several breaches, and some cases, such as Inmediata, include residents of other states. Breaches without a published figure are not added.
 Consultar el origen de estas cifras	See where these figures come from
 Datos que permiten suplantar su identidad	Data that lets someone impersonate you
 Expuesto en {} brechas	Exposed in {} breaches
@@ -749,14 +749,13 @@ Este formulario necesita JavaScript para cifrar el mensaje antes de enviarlo. Ac
 Organización	Organization
 Enlace a la fuente (opcional)	Link to the source (optional)
 Una noticia, un comunicado de la empresa o un documento oficial.	A news story, a company statement, or an official document.
-Un enlace completo que comience con https://	A complete link that starts with https://
 Descripción	Description
 Qué datos, cuándo ocurrió y cómo tuvo conocimiento.	What data, when it happened, and how you learned about it.
 Correo electrónico (opcional)	Email (optional)
 Solo si desea recibir preguntas de seguimiento.	Only if you want follow-up questions.
 No complete este campo	Do not fill in this field
 Cifrar y enviar	Encrypt and send
-El mensaje se cifra en su dispositivo antes de enviarse. El sitio y su base de datos no pueden leerlo, y se elimina a los {} días.	The message is encrypted on your device before it is sent. The site and its database cannot read it, and it is deleted after {} days.
+El mensaje se cifra en su dispositivo antes de enviarse. El sitio y su base de datos no pueden leerlo. Se elimina {} días después de revisarse y, como máximo, {} días después de recibirse.	The message is encrypted on your device before it is sent. The site and its database cannot read it. It is deleted {} days after it is reviewed and, at most, {} days after it is received.
 Qué información se conserva	What information is kept
 
 // Purpose
@@ -805,7 +804,6 @@ Para qué sirve	What it is for
 Cómo funciona el asistente	How the assistant works
 Consultar al asistente	Ask the assistant
 Acerca del registro	About the registry
-Cómo se creó el modelo	How the model was built
 
 // Criteria
 Qué casos se incluyen, cómo se clasifican y cómo se corrigen.	Which cases are included, how they are classified, and how they are corrected.
@@ -1054,7 +1052,7 @@ Naturaleza del registro	What the registry is
 Es una recopilación informativa de casos publicados por autoridades, organizaciones y prensa. No es una página oficial del Gobierno ni permite realizar trámites: para presentar una querella o una denuncia, acuda a DACO, a la Policía o a la autoridad federal correspondiente. La información no constituye asesoramiento legal.	It is an informative collection of cases published by authorities, organizations, and the press. It is not an official government page and does not process anything: to file a complaint or a report, go to DACO, the police, or the federal authority in charge. The information is not legal advice.
 Privacidad	Privacy
 El sitio no utiliza cuentas de usuario, publicidad, rastreadores ni cookies. Las organizaciones que usted sigue, los planes de su familia, los nombres que les asigne y el tamaño del texto se guardan únicamente en su navegador. La carta que pega en el lector no se envía ni se guarda. La conversación con el asistente se conserva solo en la pestaña abierta y se borra al cerrarla.	The site uses no user accounts, advertising, trackers, or cookies. The organizations you follow, your family's plans, the names you give them, and the text size are kept only in your browser. The letter you paste into the reader is not sent or stored. The conversation with the assistant stays only in the open tab and is erased when you close it.
-El formulario para informar una brecha cifra el mensaje en su dispositivo. Se guarda cifrado y solo puede abrirlo el responsable del registro con una clave que no está en el sitio ni en su base de datos. Se elimina a los {} días.	The form to report a breach encrypts the message on your device. It is stored encrypted, and only the person in charge of the registry can open it, with a key that is not on the site or in its database. It is deleted after {} days.
+El formulario para informar una brecha cifra el mensaje en su dispositivo. Se guarda cifrado y solo puede abrirlo el responsable del registro con una clave que no está en el sitio ni en su base de datos. Se elimina {} días después de revisarse y, como máximo, {} días después de recibirse. Cuando llega un informe, el responsable recibe un aviso por correo que no incluye su contenido.	The form to report a breach encrypts the message on your device. It is stored encrypted, and only the person in charge of the registry can open it, with a key that is not on the site or in its database. It is deleted {} days after it is reviewed and, at most, {} days after it is received. When a report arrives, the person in charge receives an email notice that does not include its contents.
 Para limitar los envíos repetidos se guarda un código irreversible, distinto cada día, que se borra al cabo de un día. La dirección IP no se guarda junto con el mensaje.	To limit repeated submissions, an irreversible code is stored, different each day and erased after a day. The IP address is not stored with the message.
 Marcas y logotipos	Trademarks and logos
 Los nombres y logotipos pertenecen a sus titulares. Se utilizan únicamente para identificar a la organización de la que trata cada ficha y no indican relación con ella.	Names and logos belong to their owners. They are used only to identify the organization each page is about and do not indicate a relationship with it.
@@ -1308,3 +1306,14 @@ Elija un estado	Choose a state
 Ver sus informes	See its reports
 Ver el mapa y todos los estados	See the map and every state
 Departamento de Asuntos del Consumidor de Puerto Rico. Recibe los avisos de las organizaciones que sufrieron una brecha y las querellas de los consumidores.	The Department of Consumer Affairs of Puerto Rico. It receives the notices of organizations that had a breach and the complaints of consumers.
+La consulta es demasiado larga. Escríbala en {} caracteres o menos.	The question is too long. Write it in {} characters or fewer.
+La consulta no puede incluir enlaces. Escriba el nombre de la organización.	The question cannot include links. Write the name of the organization.
+La dirección de esta consulta está incompleta o fue modificada. Escriba su consulta de nuevo.	The address of this question is incomplete or was changed. Write your question again.
+Escriba el nombre de la organización.	Write the name of the organization.
+El nombre debe tener al menos {} caracteres.	The name must have at least {} characters.
+El enlace debe comenzar con https:// o http://.	The link must start with https:// or http://.
+El enlace debe incluir un sitio válido, como https://ejemplo.com/noticia.	The link must include a valid site, such as https://example.com/story.
+Describa lo ocurrido.	Describe what happened.
+La descripción debe tener al menos {} caracteres.	The description must have at least {} characters.
+Quite los números de Seguro Social y de tarjeta.	Remove Social Security and card numbers.
+Escriba un correo electrónico válido, como nombre@ejemplo.com.	Write a valid email address, such as name@example.com.

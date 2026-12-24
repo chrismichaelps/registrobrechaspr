@@ -55,15 +55,15 @@ fn scale(totals: &Registry.Totals) -> H.Node {
       H.p().holding([H.strong().says(Numbers.grouped(amount)), H.span().says(label)]),
       H.tag("svg").class("scale-bar").at("width", "100%").at("height", "28").at("aria-hidden", "true").holding([H.tag("rect").at("width", show(Numbers.percent(amount, most)) + "%").at("height", "28")])
     ])
-  let title = if totals.people > App.POPULATION { "Más personas afectadas que habitantes" } else { "Personas afectadas y población" }
+  let title = if totals.people > App.POPULATION { "Las cifras publicadas suman más que la población" } else { "Personas afectadas y población" }
   Parts.band("plain", [
       H.h2().class("shout").says(title),
       H.div().class("scale-rows").holding([
-          bar("exposed", totals.people, "personas afectadas en " + Numbers.grouped(totals.breaches) + " brechas desde 2010"),
-          bar("living", App.POPULATION, "habitantes de Puerto Rico")
+          bar("exposed", totals.people, "suma de las personas afectadas en las brechas con cifra publicada desde 2010"),
+          bar("living", App.POPULATION, "habitantes de Puerto Rico en julio de 2026, según la Oficina del Censo")
         ]),
       H.p().class("fine").holding([
-          H.words("Una misma persona puede figurar en varias brechas y algunos casos incluyen a residentes de otras jurisdicciones. Las brechas sin cifra publicada no se suman. "),
+          H.words("La suma no equivale a personas distintas: una misma persona puede figurar en varias brechas, y algunos casos, como el de Inmediata, incluyen a residentes de otros estados. Las brechas sin cifra publicada no se suman. "),
           H.a().href(Routes.SOURCES).says("Consultar el origen de estas cifras")
         ])
     ])

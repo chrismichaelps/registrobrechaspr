@@ -14,10 +14,10 @@ export const DESCRIPTION: Str = "Registro público de brechas de seguridad con d
 export const THEME_COLOR: Str = "#0b2545"
 
 /// Query suffix of every file address, so a deployment replaces cached copies; the style sheet repeats it for its pictures.
-export const ASSET_VERSION: Str = "36"
+export const ASSET_VERSION: Str = "37"
 
-/// People living in Puerto Rico on July 1, 2025, by the estimate the sources page cites as `censo-poblacion`.
-export const POPULATION: Int = 3184835
+/// People living in Puerto Rico on July 1, 2026, by the estimate the sources page cites as `censo-poblacion`.
+export const POPULATION: Int = 3175130
 
 /// The file the training in `model/` writes and the server reads when it starts.
 export const QUESTION_MODEL: Str = "model/preguntas.json"
