@@ -1,0 +1,1310 @@
+// The site in English. Each line is a Spanish text of the site, a tab, and what it says in English.
+// {} stands for a number and {*} for any text; the English side takes them in order, or by place as {1}.
+
+// Dates
+{} de enero de {}	January {1}, {2}
+{} de febrero de {}	February {1}, {2}
+{} de marzo de {}	March {1}, {2}
+{} de abril de {}	April {1}, {2}
+{} de mayo de {}	May {1}, {2}
+{} de junio de {}	June {1}, {2}
+{} de julio de {}	July {1}, {2}
+{} de agosto de {}	August {1}, {2}
+{} de septiembre de {}	September {1}, {2}
+{} de octubre de {}	October {1}, {2}
+{} de noviembre de {}	November {1}, {2}
+{} de diciembre de {}	December {1}, {2}
+enero de {}	January {}
+febrero de {}	February {}
+marzo de {}	March {}
+abril de {}	April {}
+mayo de {}	May {}
+junio de {}	June {}
+julio de {}	July {}
+agosto de {}	August {}
+septiembre de {}	September {}
+octubre de {}	October {}
+noviembre de {}	November {}
+diciembre de {}	December {}
+{} ene {}	Jan {1}, {2}
+{} feb {}	Feb {1}, {2}
+{} mar {}	Mar {1}, {2}
+{} abr {}	Apr {1}, {2}
+{} may {}	May {1}, {2}
+{} jun {}	Jun {1}, {2}
+{} jul {}	Jul {1}, {2}
+{} ago {}	Aug {1}, {2}
+{} sep {}	Sep {1}, {2}
+{} oct {}	Oct {1}, {2}
+{} nov {}	Nov {1}, {2}
+{} dic {}	Dec {1}, {2}
+ene {}	Jan {}
+feb {}	Feb {}
+mar {}	Mar {}
+abr {}	Apr {}
+may {}	May {}
+jun {}	Jun {}
+jul {}	Jul {}
+ago {}	Aug {}
+sep {}	Sep {}
+oct {}	Oct {}
+nov {}	Nov {}
+dic {}	Dec {}
+ene	Jan
+abr	Apr
+ago	Aug
+dic	Dec
+enero de {} a marzo de {}	January {} to March {}
+abril de {} a junio de {}	April {} to June {}
+julio de {} a septiembre de {}	July {} to September {}
+octubre de {} a diciembre de {}	October {} to December {}
+
+// Figures
+{} mil	{}K
+{} millón	{} million
+{} millones	{} million
+${} millón	${} million
+${} millones	${} million
+{} persona	{} person
+{} personas	{} people
+{}: {} persona	{}: {} person
+{}: {} personas	{}: {} people
+{*}, {*}: {*} personas	{*}, {*}: {*} people
+{} brecha	{} breach
+{} brechas	{} breaches
+{} brechas.	{} breaches.
+{}: {} brecha	{}: {} breach
+{}: {} brechas	{}: {} breaches
+{} incidente	{} incident
+{} incidentes	{} incidents
+{} incidentes.	{} incidents.
+{} caso	{} case
+{} casos	{} cases
+{} informe	{} report
+{} informes	{} reports
+{}: {} informe	{}: {} report
+{}: {} informes	{}: {} reports
+{} organización	{} organization
+{} organizaciones	{} organizations
+{} informes · {} %	{} reports · {}%
+{} informes · <{} %	{} reports · <{}%
+{} informe · {} %	{} report · {}%
+{} informe · <{} %	{} report · <{}%
+{} %	{}%
+<{} %	<{}%
+{*} por cada {*} habitantes	{*} per {*} residents
+{*}: {*} detecciones	{*}: {*} detections
+personas	people
+persona	person
+en total	in total
+
+// Shapes shared by many texts
+{*} · {*}	{*} · {*}
+{*} ({*})	{*} ({*})
+«{*}»	“{*}”
+{*}. Consulte la lista:	{*}. See the list:
+es_PR	en_US
+RSS	RSS
+
+// The words of the registry
+Muy alto	Very high
+Alto	High
+Medio	Medium
+Bajo	Low
+Por determinar	To be determined
+Confirmado	Confirmed
+Reportado	Reported
+Disputado	Disputed
+Posible	Possible
+La organización o una autoridad lo reconoce.	The organization or an authority acknowledges it.
+Hay información publicada por fuentes identificadas, con detalles sin confirmar.	Identified sources have published information, with details not yet confirmed.
+La organización niega lo que otras fuentes documentan.	The organization denies what other sources document.
+Hay indicios, pero ninguna fuente lo confirma.	There are signs, but no source confirms it.
+Gobierno y municipios	Government and municipalities
+Salud	Health
+Seguros	Insurance
+Banca y cooperativas	Banks and credit unions
+Pagos	Payments
+Telecomunicaciones	Telecommunications
+Energía, agua y servicios públicos	Energy, water, and utilities
+Educación	Education
+Comercio y distribución	Retail and distribution
+Tecnología y proveedores	Technology and vendors
+Servicios profesionales	Professional services
+Otro	Other
+Ransomware	Ransomware
+Persona con acceso interno	Insider
+Robo o pérdida de equipo	Stolen or lost equipment
+Robo o pérdida de equipos	Stolen or lost equipment
+Acceso no autorizado	Unauthorized access
+Falla en un proveedor	Vendor failure
+Envío a destinatario equivocado	Sent to the wrong recipient
+Error de configuración	Configuration error
+Phishing	Phishing
+Sin determinar	Not determined
+Nombre y apellidos	Full name
+Dirección, teléfono o correo	Address, phone, or email
+Fecha de nacimiento	Date of birth
+Tarjeta de crédito o débito	Credit or debit card
+Información médica	Medical information
+Número de Seguro Social	Social Security number
+Licencia de conducir	Driver's license
+Pasaporte	Passport
+Contraseñas o PIN	Passwords or PIN
+Datos de hipoteca	Mortgage data
+Tarjeta electoral	Voter ID card
+Seguro médico y reclamaciones	Health insurance and claims
+Datos financieros	Financial data
+Datos sin especificar	Data not specified
+Datos: {*}	Data: {*}
+Personas sin precisar	People not stated
+Personas afectadas sin precisar	People affected not stated
+Riesgo	Risk
+Riesgo {*}	Risk: {*}
+Causa	Cause
+Sector	Sector
+Año	Year
+vía {*}	via {*}
+
+// States whose name changes
+Hawái	Hawaii
+Luisiana	Louisiana
+Míchigan	Michigan
+Misuri	Missouri
+Misisipi	Mississippi
+Carolina del Norte	North Carolina
+Dakota del Norte	North Dakota
+Nuevo Hampshire	New Hampshire
+Nueva Jersey	New Jersey
+Nuevo México	New Mexico
+Nueva York	New York
+Oregón	Oregon
+Pensilvania	Pennsylvania
+Carolina del Sur	South Carolina
+Dakota del Sur	South Dakota
+Virginia Occidental	West Virginia
+Distrito de Columbia	District of Columbia
+el Distrito de Columbia	the District of Columbia
+Estados Unidos	United States
+
+// Around every page
+Ir al contenido	Skip to content
+Opciones de accesibilidad	Accessibility options
+Cada dato incluye su fuente.	Every fact includes its source.
+Consultar las fuentes	See the sources
+English	Español
+Menú	Menu
+Brechas	Breaches
+Organizaciones	Organizations
+Estadísticas	Statistics
+Protección	Protection
+Consultas	Ask
+Fuentes	Sources
+Mis organizaciones	My organizations
+Informar una brecha	Report a breach
+Brechas nuevas	New breaches
+Registro	Registry
+Incidentes	Incidents
+Proveedores	Vendors
+Sanciones	Penalties
+Amenazas	Threats
+Mapa de Estados Unidos	Map of the United States
+Guías	Guides
+Entienda su carta	Understand your letter
+Mi plan	My plan
+Si vive fuera de Puerto Rico	If you live outside Puerto Rico
+Consultar al registro	Ask the registry
+Glosario	Glossary
+Proyecto	Project
+Criterios	Criteria
+Prensa e investigación	Press and research
+Datos abiertos	Open data
+Gráficas para otras páginas	Charts for other sites
+Accesibilidad	Accessibility
+Aviso legal	Legal notice
+Plazos de notificación	Notification deadlines
+Registro público de brechas de datos personales en Puerto Rico. Cada dato incluye su fuente.	Public registry of personal data breaches in Puerto Rico. Every fact includes its source.
+Creado por	Created by
+, sin patrocinadores. Este sitio no utiliza cookies. No es una página oficial del Gobierno.	, without sponsors. This site does not use cookies. It is not an official government page.
+Este registro no sustituye una querella ni una notificación legal. Las marcas y los logotipos pertenecen a sus titulares y se utilizan únicamente para identificar a cada organización.	This registry does not replace a complaint or a legal notice. Trademarks and logos belong to their owners and are used only to identify each organization.
+Consultar al asistente del registro	Ask the registry's assistant
+Casos de {*}	Cases of {*}
+Brechas Puerto Rico: ¿quién perdió tus datos?	Brechas Puerto Rico: who lost your data?
+Brechas Puerto Rico: cifras y fuentes	Brechas Puerto Rico: figures and sources
+Brechas Puerto Rico: medidas de protección	Brechas Puerto Rico: how to protect yourself
+Brechas Puerto Rico: consulte si sus datos fueron expuestos	Brechas Puerto Rico: check whether your data was exposed
+
+// Front page
+¿Sus datos fueron expuestos?	Was your data exposed?
+Registro público de brechas de seguridad con datos personales expuestos en Puerto Rico: organizaciones, datos afectados, fuentes y medidas de protección.	Public registry of security breaches that exposed personal data in Puerto Rico: organizations, data involved, sources, and how to protect yourself.
+Consulte si su banco, su hospital o una agencia figura en el registro y qué medidas puede tomar.	Check whether your bank, hospital, or an agency is in the registry and what you can do.
+Banco, hospital, agencia…	Bank, hospital, agency…
+Buscar	Search
+¿Recibió una carta que dice que sus datos fueron expuestos?	Did you get a letter saying your data was exposed?
+Entender mi carta	Understand my letter
+Congelar mi crédito sin costo	Freeze my credit for free
+Más personas afectadas que habitantes	More people affected than residents
+personas afectadas en {} brechas desde {}	people affected in {} breaches since {}
+habitantes de Puerto Rico	residents of Puerto Rico
+Una misma persona puede figurar en varias brechas y algunos casos incluyen a residentes de otras jurisdicciones. Las brechas sin cifra publicada no se suman.	One person can be in several breaches, and some cases include residents of other places. Breaches without a published figure are not added.
+Consultar el origen de estas cifras	See where these figures come from
+Datos que permiten suplantar su identidad	Data that lets someone impersonate you
+Expuesto en {} brechas	Exposed in {} breaches
+Expuesto en {} brecha	Exposed in {} breach
+Con su número de Seguro Social pueden abrir cuentas de crédito, solicitar beneficios o presentar declaraciones de impuestos a su nombre.	With your Social Security number, someone can open credit accounts, apply for benefits, or file tax returns in your name.
+Qué hacer: {*}	What to do: {*}
+Qué hacer	What to do
+La información médica no se puede cambiar. Puede utilizarse para fraudes al seguro médico y para extorsión.	Medical information cannot be changed. It can be used for health insurance fraud and for extortion.
+La licencia de conducir permite superar verificaciones de identidad.	A driver's license can be used to pass identity checks.
+Con el número de tarjeta pueden intentar compras o hacerse pasar por su banco.	With a card number, someone can try to make purchases or pretend to be your bank.
+Brechas más recientes	Latest breaches
+Filtrar brechas	Filter breaches
+Filtrar incidentes	Filter incidents
+Más de una brecha	More than one breach
+Aplicar	Apply
+Ver las {} brechas	See all {} breaches
+Brechas de mayor riesgo del último año	Highest-risk breaches of the last year
+personas afectadas	people affected
+Qué hacer según el dato expuesto	What to do for each kind of data
+Número de Seguro Social expuesto	Exposed Social Security number
+Congele su crédito cuanto antes. Es gratuito e impide que se abran cuentas a su nombre.	Freeze your credit as soon as you can. It is free and keeps anyone from opening accounts in your name.
+Tarjeta o cuenta bancaria expuesta	Exposed card or bank account
+Solicite una tarjeta nueva y active las alertas de cada transacción.	Ask for a new card and turn on alerts for every transaction.
+Contraseña expuesta	Exposed password
+Cámbiela en todos los servicios donde la utilice, comenzando por su correo electrónico.	Change it everywhere you use it, starting with your email.
+Información médica expuesta	Exposed medical information
+Verifique que nadie utilice su seguro médico y solicite información a su proveedor de salud.	Check that nobody is using your health insurance and ask your provider for information.
+Mensajes sospechosos	Suspicious messages
+Después de una brecha son frecuentes los mensajes fraudulentos que incluyen su nombre, su banco o su médico.	After a breach, fraudulent messages that mention your name, bank, or doctor are common.
+Tiempo que tiene cada organización para notificar una brecha.	How long each organization has to report a breach.
+El contexto, en cifras	The context, in figures
+brechas informadas en {}	breaches reported in {}
+en {}	in {}
+brechas documentadas desde {}	breaches documented since {}
+incidentes, contados aparte	incidents, counted separately
+de las brechas implican un riesgo muy alto	of the breaches carry a very high risk
+de {} brechas	of {} breaches
+millones en multas y acuerdos con autoridades	million in fines and settlements with authorities
+organizaciones en el registro	organizations in the registry
+Brechas informadas por año	Breaches reported per year
+Debajo de cada año figura su total. {} incluye lo publicado hasta el {} de diciembre de {}.	Each year shows its total below. {1} includes what was published through December {2}, {3}.
+Debajo de cada año figura su total. {*} incluye lo publicado hasta el {*}.	Each year shows its total below. {*} includes what was published through {*}.
+Cómo se producen	How they happen
+Las causas más frecuentes. En rojo, los ataques informáticos externos.	The most common causes. External cyberattacks are in red.
+Riesgo para las personas	Risk to people
+Según el tipo de dato expuesto.	By the kind of data exposed.
+Ver todas las estadísticas	See all the statistics
+Incidentes sin exposición de datos demostrada	Incidents without proven exposure of data
+Se presentan por separado y no se suman a las brechas.	They are shown separately and not added to the breaches.
+Ver todos los incidentes	See all incidents
+Información verificable	Information you can verify
+{*} fuentes: portales federales, informes del Gobierno, notificaciones de las empresas, tribunales y prensa. Cada una enlaza al documento original e indica qué casos respalda. Última revisión: {*}.	{*} sources: federal portals, government reports, company notices, courts, and the press. Each one links to the original document and says which cases it supports. Last reviewed: {*}.
+Ver todas las fuentes	See all the sources
+
+// Listings
+Brechas de datos	Data breaches
+Casos en los que quedaron expuestos datos personales, del más reciente al más antiguo.	Cases in which personal data was exposed, from newest to oldest.
+Buscar una organización, un dato o una causa	Search for an organization, a kind of data, or a cause
+Resultados	Results
+Páginas	Pages
+Ver más antiguos	See older ones
+Ver más	See more
+Siguientes	Next
+Anteriores	Previous
+Página {} de {}	Page {} of {}
+Enviar por WhatsApp	Send by WhatsApp
+Copiar enlace	Copy link
+Ataques o fallas en los que no se ha demostrado la exposición de datos personales. Se presentan por separado y no se suman a las brechas.	Attacks or failures in which no exposure of personal data has been proven. They are shown separately and not added to the breaches.
+Empresas, hospitales y agencias que figuran en el registro como responsables, proveedores o entidades afectadas.	Companies, hospitals, and agencies in the registry as the ones responsible, as vendors, or as affected entities.
+Buscar una organización	Search for an organization
+proveedor en {} caso	vendor in {} case
+proveedor en {} casos	vendor in {} cases
+afectada en {} caso	affected in {} case
+afectada en {} casos	affected in {} cases
+Filtros en uso	Filters in use
+Quitar	Clear
+Quitar {*}	Remove {*}
+Brechas: {*}	Breaches: {*}
+Incidentes: {*}	Incidents: {*}
+Organizaciones: {*}	Organizations: {*}
+{*} brechas. {*} y más.	{*} breaches. {*} and more.
+{*} brechas. {*}.	{*} breaches. {*}.
+{*} incidentes. {*} y más.	{*} incidents. {*} and more.
+{*} incidentes. {*}.	{*} incidents. {*}.
+{} organizaciones en el registro de brechas de Puerto Rico.	{} organizations in Puerto Rico's breach registry.
+No se encontraron casos	No cases found
+La ausencia de una organización no demuestra que no haya tenido una brecha: es posible que no se haya publicado.	The absence of an organization does not prove that it had no breach: it may not have been made public.
+Entender una carta que recibí	Understand a letter I got
+Buscar {*} en Estados Unidos	Search for {*} in the United States
+No figura en el registro	Not in the registry
+Esto no demuestra que no haya tenido una brecha: es posible que no se haya publicado.	This does not prove that it had no breach: it may not have been made public.
+Página no encontrada	Page not found
+Esta página no existe o cambió de dirección.	This page does not exist or has moved.
+Buscar en el registro	Search the registry
+Ir al inicio	Go to the front page
+No fue posible mostrar esta página	This page could not be shown
+Reintentar	Try again
+
+// Vendors, penalties, threats
+Empresas que administraban datos de otras organizaciones cuando ocurrió el caso. La falla de un solo proveedor puede afectar a muchas.	Companies that handled other organizations' data when the case happened. One vendor's failure can affect many.
+Multas y acuerdos con autoridades por brechas de organizaciones de Puerto Rico.	Fines and settlements with authorities over breaches at organizations in Puerto Rico.
+sanciones y acuerdos	penalties and settlements
+Fuente	Source
+Ver la brecha	See the breach
+HHS, Oficina para los Derechos Civiles	HHS, Office for Civil Rights
+Procuradurías de {} jurisdicciones	Attorneys general of {} jurisdictions
+HHS, Oficina para los Derechos Civiles, {*}.	HHS, Office for Civil Rights, {*}.
+FCC, {*}.	FCC, {*}.
+Procuradurías de {*} jurisdicciones, {*}.	Attorneys general of {*} jurisdictions, {*}.
+El acuerdo de la demanda colectiva contra el Hospital Auxilio Mutuo no se incluye en la suma: es un acuerdo civil entre las partes y aún no cuenta con la aprobación final del tribunal.	The settlement of the class action against Hospital Auxilio Mutuo is not included in the total: it is a civil agreement between the parties and does not yet have the court's final approval.
+Detecciones de los sistemas del Gobierno de Puerto Rico y avisos federales más recientes.	Detections by the systems of the Government of Puerto Rico and the latest federal advisories.
+Una detección es un evento que un sistema registró o bloqueó. No equivale a una brecha ni a una persona afectada.	A detection is an event that a system recorded or blocked. It is not the same as a breach or an affected person.
+Detecciones del Gobierno	Government detections
+Detecciones por mes en {}	Detections per month in {}
+detecciones	detections
+incidentes atendidos	incidents handled
+alertas emitidas	alerts issued
+Informe trimestral de PRITS	PRITS quarterly report
+Avisos federales recientes	Recent federal advisories
+Los publica CISA, la agencia federal de ciberseguridad. Aplican a cualquier organización que use esos productos, no a un caso de Puerto Rico.	Published by CISA, the federal cybersecurity agency. They apply to any organization that uses those products, not to a case in Puerto Rico.
+Vulnerabilidad en uso por atacantes	Vulnerability in use by attackers
+Sistema industrial	Industrial system
+Equipo médico	Medical equipment
+
+// Statistics
+Estadísticas de brechas de datos en Puerto Rico	Data breach statistics for Puerto Rico
+Evolución, causas, sectores y alcance de las brechas publicadas en el registro.	Trends, causes, sectors, and reach of the breaches published in the registry.
+Las brechas en Puerto Rico, en cifras	Breaches in Puerto Rico, in figures
+Descargar CSV	Download CSV
+Descargar JSON	Download JSON
+Evolución anual	Year by year
+Personas afectadas por año	People affected per year
+Suma solo las brechas con una cifra publicada. Una misma persona puede figurar en varias.	Adds only breaches with a published figure. One person can be in several.
+Un aumento anual no implica necesariamente más ataques. Los años anteriores a {} reflejan casi exclusivamente casos de salud, porque la autoridad federal de ese sector es la única que publica un archivo histórico.	A yearly increase does not necessarily mean more attacks. The years before {} show almost only health cases, because that sector's federal authority is the only one that publishes a historical file.
+Cada brecha, según su alcance	Each breach, by its reach
+Personas afectadas en cada brecha	People affected in each breach
+Cada punto es una brecha con cifra publicada. Cada línea representa diez veces más personas que la anterior.	Each dot is a breach with a published figure. Each line stands for ten times more people than the one before.
+Riesgo muy alto	Very high risk
+Riesgo menor o por determinar	Lower risk or to be determined
+Ataque informático externo	External cyberattack
+Otras causas	Other causes
+Causa de la brecha	Cause of the breach
+Porcentaje sobre las {} brechas publicadas.	Percentage of the {} published breaches.
+Origen	Origin
+Dónde comenzó cada brecha.	Where each breach began.
+Error de la organización	Error by the organization
+Proveedor externo	Outside vendor
+A quién afectan	Who they affect
+Sector de la organización	Sector of the organization
+Personas afectadas por brecha	People affected per breach
+Menos de {}	Under {}
+De {} a {}	{} to {}
+{} o más	{} or more
+Sin cifra publicada	No published figure
+Tipo de organización	Type of organization
+Privadas	Private
+Públicas	Public
+Organizaciones con más de una brecha	Organizations with more than one breach
+Brechas publicadas de cada una.	Published breaches of each one.
+Qué datos quedan expuestos	What data is exposed
+Tipos de datos	Kinds of data
+Una brecha puede exponer varios tipos de datos, por lo que los porcentajes suman más de {}.	One breach can expose several kinds of data, so the percentages add up to more than {}.
+Brechas de mayor alcance	Farthest-reaching breaches
+El resto del país	The rest of the country
+Brechas de información de salud informadas al gobierno federal en cada estado. Se muestran aparte: no se suman a ninguna otra cifra de esta página.	Health information breaches reported to the federal government in each state. They are shown separately and not added to any other figure on this page.
+Estados con más informes	States with the most reports
+Porcentaje sobre los {} informes con un estado indicado.	Percentage of the {} reports that name a state.
+Compararlos según sus habitantes	Compare them by population
+Cómo se clasifican los casos	How cases are classified
+
+// The United States
+Brechas de salud en Estados Unidos	Health data breaches in the United States
+Brechas de salud en Estados Unidos: {*}	Health data breaches in the United States: {*}
+Brechas de salud en {*}	Health data breaches in {*}
+Informes de brechas de información de salud presentados al gobierno federal, estado por estado.	Reports of health information breaches filed with the federal government, state by state.
+Buscar una organización en todos los estados	Search for an organization in every state
+Dónde se informan	Where they are reported
+Cuanto más oscuro es el color, más informes hay. Elija un estado para consultar sus informes uno por uno.	The darker the color, the more reports there are. Choose a state to read its reports one by one.
+Medida del mapa	Map measure
+Cantidad	Number
+Por {} habitantes	Per {} residents
+Todos los estados	All states
+Quiénes informan más de una vez	Who reports more than once
+Nombres con más informes	Names with the most reports
+{} nombres firman más de un informe. Se reúnen por el nombre tal como se escribió.	{} names signed more than one report. They are grouped by the name exactly as written.
+Cómo leer estas cifras	How to read these figures
+Solo incluyen información de salud y casos que afectaron a {} o más personas: son los que la ley federal obliga a publicar.	They include only health information and cases affecting {} or more people: the ones federal law requires to be published.
+Un estado con más habitantes y más hospitales suele tener más informes. Para compararlos, use la vista por cada {} habitantes.	A state with more residents and more hospitals usually has more reports. To compare them, use the view per {} residents.
+Una proporción alta no significa que un estado proteja peor los datos: allí puede tener su sede una empresa que atiende a personas de todo el país. En un estado pequeño, además, pocos informes bastan para elevarla.	A high rate does not mean that a state protects data worse: a company that serves people across the country may be based there. In a small state, a few reports are also enough to raise it.
+Los informes que el portal publica sin indicar un estado no figuran en el mapa.	Reports that the portal publishes without naming a state are not on the map.
+Estas cifras no se suman a las del registro de Puerto Rico, que además reúne casos de otros sectores y otras fuentes.	These figures are not added to those of the Puerto Rico registry, which also gathers cases from other sectors and sources.
+Lista consultada el {*}. Fuentes:	List read on {*}. Sources:
+Departamento de Salud federal	U.S. Department of Health and Human Services
+; Oficina del Censo,	; Census Bureau,
+estimación de habitantes a julio de {}	population estimate for July {}
+contorno de los estados	outline of the states
+Descargar todos los informes (CSV)	Download every report (CSV)
+Insertar el mapa en otra página	Put the map on another site
+{} informes en todos los estados	{} reports in all states
+{} informe en todos los estados	{} report in all states
+Proveedor de salud	Health care provider
+Seguro médico	Health plan
+Empresa que presta servicios a entidades de salud	Business that serves health care entities
+Centro de intercambio de datos de salud	Health care clearinghouse
+Organización de salud	Health organization
+Ataque informático	Hacking or IT incident
+Acceso o divulgación sin autorización	Unauthorized access or disclosure
+Robo	Theft
+Pérdida	Loss
+Eliminación indebida	Improper disposal
+Otra causa	Other cause
+Causa sin precisar	Cause not stated
+Con un proveedor externo implicado	With an outside vendor involved
+En investigación federal	Under federal investigation
+{} informes de brechas de información de salud presentados al gobierno federal.	{} reports of health information breaches filed with the federal government.
+{} informe de brechas de información de salud presentado al gobierno federal.	{} report of a health information breach filed with the federal government.
+informes desde {}	reports since {}
+informe desde {}	report since {}
+por cada {} habitantes	per {} residents
+en investigación federal	under federal investigation
+La cifra de personas incluye a todas las afectadas por cada informe, vivan donde vivan. El estado es el que indicó la organización, no el lugar de residencia de las personas.	The number of people includes everyone affected in each report, wherever they live. The state is the one the organization gave, not where the people live.
+Evolución y causas	Trends and causes
+Informes por año	Reports per year
+{*} incluye lo publicado hasta el {*}.	{*} includes what was published through {*}.
+Causas	Causes
+Un informe puede indicar más de una causa.	A report can give more than one cause.
+Los informes	The reports
+Lista consultada el {*}. Los nombres figuran como los escribió cada organización. Los logotipos pertenecen a sus titulares, son los actuales y solo sirven para identificarla; si no hay uno confirmado, se muestran sus iniciales. Fuente:	List read on {*}. Names appear as each organization wrote them. Logos belong to their owners, are the current ones, and only serve to identify each organization; if none is confirmed, its initials are shown. Source:
+Descargar estos informes (CSV)	Download these reports (CSV)
+Ver el mapa de Estados Unidos	See the map of the United States
+
+// Deadlines
+Plazos de notificación de una brecha	Deadlines to report a breach
+Calcule la fecha límite que tiene una organización para notificar una brecha y a quién debe informar.	Work out an organization's deadline to report a breach and whom it must tell.
+Empresa o entidad en general	Company or entity in general
+Hospital, seguro médico o su proveedor	Hospital, health plan, or its vendor
+Banco	Bank
+Entidad financiera no bancaria	Non-bank financial company
+Firma de corretaje o asesor de inversión	Brokerage firm or investment adviser
+Empresa que cotiza en bolsa	Publicly traded company
+Proveedor de tecnología del Gobierno	Government technology vendor
+Residencia de la persona	Where the person lives
+Fecha en que detectó la brecha	Date it detected the breach
+Calcular	Work out
+Todos los plazos	All the deadlines
+Entidad	Entity
+Notifica a	Reports to
+Plazo	Deadline
+Norma	Rule
+Entidades que custodian datos personales de residentes	Entities that hold residents' personal data
+{} días, sin prórroga	{} days, with no extension
+Ley {}-{}	Act {}-{}
+Las personas afectadas	The people affected
+Lo más rápido posible	As quickly as possible
+El público	The public
+{} horas desde que recibe la notificación	{} hours after receiving the notice
+Proveedores de tecnología del Gobierno	Government technology vendors
+PRITS y la agencia	PRITS and the agency
+{} horas	{} hours
+Ley {}-{}, enmendada por la Ley {}-{}	Act {}-{}, amended by Act {}-{}
+Hospitales, seguros médicos y sus proveedores	Hospitals, health plans, and their vendors
+{} días	{} days
+Las mismas entidades, si hay {} o más personas afectadas	The same entities, if {} or more people are affected
+El Departamento de Salud federal y los medios	The federal health department and the media
+Bancos	Banks
+Su regulador federal	Their federal regulator
+Regla interagencial de {}	Interagency rule of {}
+Empresas que cotizan en bolsa	Publicly traded companies
+La SEC	The SEC
+{} días hábiles desde que determinan que es material	{} business days after deciding that it is material
+Formulario {}-K, partida {}	Form {}-K, item {}
+Entidades financieras no bancarias, si hay {} o más personas afectadas	Non-bank financial companies, if {} or more people are affected
+La Comisión Federal de Comercio	The Federal Trade Commission
+Regla de Salvaguardas	Safeguards Rule
+Firmas de corretaje y asesores de inversión	Brokerage firms and investment advisers
+Reglamento S-P	Regulation S-P
+Entidades que custodian datos personales de residentes de Florida	Entities that hold personal data of Florida residents
+Florida, sección {}	Florida, section {}
+Las mismas entidades, si hay {} o más personas afectadas en Florida	The same entities, if {} or more people in Florida are affected
+El Departamento de Asuntos Legales de Florida	The Florida Department of Legal Affairs
+Las mismas entidades, si notifican a más de {} personas a la vez	The same entities, if they notify more than {} people at once
+Las agencias de crédito	The credit bureaus
+Sin demora injustificada	Without unreasonable delay
+Consecuencias de no notificar	What happens if they do not report
+En Puerto Rico, la Ley {}-{} permite a DACO imponer multas de ${} a ${} por cada violación. Las personas afectadas pueden, además, reclamar daños ante los tribunales.	In Puerto Rico, Act {}-{} allows DACO to impose fines of ${} to ${} for each violation. The people affected can also claim damages in court.
+Si vive en Florida	If you live in Florida
+Si no recibió una notificación	If you did not get a notice
+Comuníquese primero por escrito con la organización y conserve la respuesta. Si no responde, puede presentar una querella ante el Departamento de Asuntos del Consumidor (DACO). Si se trata de un hospital o un seguro médico, también puede acudir a la Oficina de Derechos Civiles federal.	First write to the organization and keep its answer. If it does not reply, you can file a complaint with Puerto Rico's Department of Consumer Affairs (DACO). For a hospital or health plan, you can also go to the federal Office for Civil Rights.
+Visitar DACO	Visit DACO
+Visitar la oficina federal	Visit the federal office
+Esta es información general y no constituye asesoramiento legal. Los plazos con enlace se verificaron con el texto de la norma; los demás provienen de un resumen del bufete MZLS. En caso de discrepancia, prevalece el texto de la ley.	This is general information, not legal advice. Deadlines with a link were checked against the text of the rule; the others come from a summary by the law firm MZLS. If they differ, the text of the law prevails.
+Si detectó la brecha el {*}	If it detected the breach on {*}
+Notificar a DACO	Report to DACO
+Desde que detecta la brecha.	From when it detects the breach.
+Venció hace {} días	Expired {} days ago
+Venció ayer	Expired yesterday
+Vence hoy	Expires today
+Vence mañana	Expires tomorrow
+Vence en {} días	Expires in {} days
+Notificar a las personas afectadas	Tell the people affected
+La ley no fija un número de días.	The law does not set a number of days.
+Lo antes posible	As soon as possible
+Las fechas suponen que cada plazo comenzó el día indicado. El plazo legal puede comenzar en otro momento, por ejemplo, cuando la organización confirma el alcance.	The dates assume that each deadline began on that day. The legal deadline can begin at another time, for example when the organization confirms the extent.
+
+// Protection
+Medidas recomendadas según el dato expuesto, en orden de prioridad y con enlaces oficiales.	Recommended steps for each kind of data, in order of priority and with official links.
+Calcule la fecha límite que tiene una organización para notificar.	Work out an organization's deadline to report.
+Mi plan de protección	My protection plan
+Indique qué datos quedaron expuestos y obtenga sus pasos en orden.	Say what data was exposed and get your steps in order.
+Marque qué datos quedaron expuestos y obtenga los pasos en orden, con enlaces oficiales y teléfonos. Puede crear un plan para cada persona de su familia.	Check what data was exposed and get the steps in order, with official links and phone numbers. You can make a plan for each person in your family.
+Planes de mi familia	My family's plans
+¿Para quién es el plan?	Who is the plan for?
+Para mí	For me
+Para un menor	For a child
+Para una persona mayor	For an older person
+Nombre o apodo (opcional)	Name or nickname (optional)
+Sirve para distinguir los planes. Se queda en este dispositivo.	It helps tell the plans apart. It stays on this device.
+¿Qué datos quedaron expuestos?	What data was exposed?
+Seguro Social, licencia o pasaporte	Social Security, license, or passport
+Tarjeta o cuenta bancaria	Card or bank account
+Contraseña o PIN	Password or PIN
+Información médica o del seguro médico	Medical or health insurance information
+Teléfono, correo electrónico o dirección	Phone, email, or address
+Crear el plan	Make the plan
+El registro no guarda lo que usted marca. Los planes, los nombres y los pasos completados se anotan solo en este navegador.	The registry does not store what you check. Plans, names, and completed steps are kept only in this browser.
+Actualizar el plan	Update the plan
+Hoy	Today
+Esta semana	This week
+Solo si alguien usa sus datos	Only if someone uses your data
+Completado: {*}	Done: {*}
+Congele su crédito en Equifax	Freeze your credit at Equifax
+Debe hacerlo en las tres agencias, porque cada una mantiene su propio historial. La congelación no afecta su puntaje de crédito ni sus cuentas actuales.	You must do it at all three bureaus, because each one keeps its own history. A freeze does not affect your credit score or your current accounts.
+Congelar en Equifax	Freeze at Equifax
+Llamar al {*}	Call {*}
+Repita el proceso en Experian	Do the same at Experian
+Conserve los datos de la cuenta que cree: los necesitará para levantar la congelación cuando solicite un préstamo.	Keep the details of the account you create: you will need them to lift the freeze when you apply for a loan.
+Congelar en Experian	Freeze at Experian
+Finalice en TransUnion	Finish at TransUnion
+Con el crédito congelado en las tres agencias, casi ninguna entidad podrá abrir cuentas nuevas a su nombre.	With your credit frozen at all three bureaus, almost no company will be able to open new accounts in your name.
+Congelar en TransUnion	Freeze at TransUnion
+Solicite un PIN para sus impuestos federales	Get a PIN for your federal taxes
+El IRS asigna un número necesario para presentar una declaración con su Seguro Social. De esta forma, nadie podrá presentarla en su lugar.	The IRS gives you a number that is required to file a return with your Social Security number. That way, nobody can file it in your place.
+Solicitar el PIN del IRS	Get the IRS PIN
+Revise su informe de crédito	Check your credit report
+Puede solicitarlo gratis cada semana. Verifique que no haya cuentas, direcciones o consultas que no reconozca.	You can get it free every week. Look for accounts, addresses, or inquiries you do not recognize.
+Solicitar el informe gratuito	Get the free report
+Congele también el crédito de sus hijos menores	Freeze your minor children's credit too
+Si un menor de {} años figura en la brecha, su padre, madre o tutor puede solicitar la congelación sin costo. El trámite se realiza por separado en cada agencia y es distinto al de los adultos.	If a child under {} is in the breach, a parent or guardian can ask for a freeze at no cost. It is done separately at each bureau and is different from the process for adults.
+Cómo solicitarla para un menor (en inglés)	How to request it for a child
+Si alguien usa su número, notifique al Seguro Social	If someone uses your number, tell Social Security
+La Oficina del Inspector General recibe denuncias por internet o por teléfono, de lunes a viernes, de {} a. m. a {} p. m., hora del este.	The Office of the Inspector General takes reports online or by phone, Monday to Friday, {} a.m. to {} p.m. Eastern Time.
+Cómo denunciar (en inglés)	How to report it
+Si ya utilizaron su identidad, presente una denuncia	If your identity was already used, file a report
+La Comisión Federal de Comercio ofrece un plan de recuperación y un informe que los bancos aceptan. Presente también una denuncia ante la Policía.	The Federal Trade Commission offers a recovery plan and a report that banks accept. File a police report too.
+Denunciar en RobodeIdentidad.gov	Report it at IdentityTheft.gov
+Imprimir o guardar en PDF	Print or save as PDF
+Agregar a mi plan	Add to my plan
+Ninguna entidad legítima cobra por congelar el crédito ni solicita el número de Seguro Social por mensaje.	No legitimate company charges to freeze your credit or asks for your Social Security number by message.
+Bloquee la tarjeta desde la aplicación	Lock the card from the app
+La mayoría de los bancos permite bloquearla de inmediato. Después, solicite el reemplazo.	Most banks let you lock it right away. Then ask for a replacement.
+Active las alertas	Turn on alerts
+Reciba una notificación por cada compra. Un cargo pequeño que no reconoce puede ser una prueba previa a uno mayor.	Get a notice for every purchase. A small charge you do not recognize can be a test before a bigger one.
+Dispute los cargos cuanto antes	Dispute charges as soon as you can
+Con una tarjeta de débito, notificar en los primeros dos días hábiles limita su responsabilidad. Con una de crédito, la ley federal la limita a ${}. Llame al número que figura al dorso de la tarjeta.	With a debit card, reporting within the first two business days limits your liability. With a credit card, federal law limits it to ${}. Call the number on the back of the card.
+Cambie el PIN	Change the PIN
+Hágalo en la aplicación o en un cajero automático, sobre todo si el caso incluye contraseñas o números PIN.	Do it in the app or at an ATM, above all if the case includes passwords or PINs.
+Actualice sus pagos automáticos	Update your automatic payments
+Identifique qué servicios se cobran a esa tarjeta para evitar interrupciones.	Find which services charge that card so none is interrupted.
+Su banco no le solicitará el PIN, el CVV ni un código de verificación por teléfono.	Your bank will not ask for your PIN, CVV, or a verification code by phone.
+Comience por su correo electrónico	Start with your email
+Quien accede a su correo puede restablecer las demás contraseñas.	Whoever gets into your email can reset your other passwords.
+Cámbiela en cada sitio donde la haya repetido	Change it everywhere you reused it
+Los atacantes prueban la misma combinación en bancos, tiendas y redes sociales.	Attackers try the same combination at banks, stores, and social networks.
+Active la verificación en dos pasos	Turn on two-step verification
+Es más segura con una aplicación o una llave de acceso que con mensajes de texto.	It is safer with an app or a passkey than with text messages.
+Utilice un gestor de contraseñas	Use a password manager
+Genera una contraseña larga y distinta para cada cuenta, y la recuerda por usted.	It makes a long, different password for each account and remembers it for you.
+Cierre las sesiones abiertas	Close open sessions
+En la configuración de seguridad de cada cuenta, cierre la sesión de los dispositivos que no reconozca.	In each account's security settings, sign out the devices you do not recognize.
+No acceda al sitio desde el enlace de un mensaje: escriba la dirección directamente.	Do not go to the site from a link in a message: type the address yourself.
+Revise cada explicación de beneficios	Check every explanation of benefits
+Verifique que no haya consultas, recetas o equipos que usted no recibió.	Look for visits, prescriptions, or equipment you did not receive.
+Solicite el historial de reclamaciones a su seguro médico	Ask your health plan for your claims history
+Solicite también que se registre en su expediente que sus datos fueron expuestos.	Ask it to note on your file that your data was exposed.
+Solicite su expediente médico y corrija los errores	Get your medical record and correct any errors
+Tiene derecho a recibir una copia y a solicitar la corrección de lo que no le corresponda. Un expediente con información de otra persona puede afectar su tratamiento.	You have the right to a copy and to ask for corrections of anything that is not yours. A record with someone else's information can affect your treatment.
+Presente una queja federal	File a federal complaint
+La Oficina de Derechos Civiles investiga a hospitales, seguros médicos y laboratorios. El plazo es de {} días desde que tuvo conocimiento del hecho.	The Office for Civil Rights investigates hospitals, health plans, and laboratories. The deadline is {} days from when you learned about it.
+Presentar una queja	File a complaint
+Si tiene Medicare, notifíquelo	If you have Medicare, tell them
+Denuncie los cargos que no reconozca y solicite un número nuevo si el suyo se está utilizando.	Report charges you do not recognize and ask for a new number if yours is being used.
+Denunciar en Medicare	Report to Medicare
+Si alguien amenaza con publicar su información médica, no pague ni responda. Conserve los mensajes y presente una denuncia ante la Policía.	If someone threatens to publish your medical information, do not pay or reply. Keep the messages and report it to the police.
+Desconfíe de los mensajes urgentes	Be wary of urgent messages
+Frases como «su cuenta será cerrada hoy» buscan una reacción inmediata. Ninguna organización legítima actúa de esa manera.	Phrases like “your account will be closed today” seek an immediate reaction. No legitimate organization acts that way.
+No utilice el enlace ni el teléfono del mensaje	Do not use the link or phone number in the message
+Visite la página oficial o llame al número que figura en su tarjeta, contrato o factura.	Go to the official page or call the number on your card, contract, or bill.
+No comparta códigos de verificación	Do not share verification codes
+Quien le solicita un código que usted acaba de recibir está intentando acceder a su cuenta.	Anyone asking for a code you just received is trying to get into your account.
+Denuncie el mensaje	Report the message
+Reenvíe los mensajes de texto fraudulentos al {} y denuncie el fraude ante la Comisión Federal de Comercio.	Forward fraudulent text messages to {} and report the fraud to the Federal Trade Commission.
+Denunciar el fraude	Report the fraud
+Si ya proporcionó sus datos, actúe según el tipo de dato	If you already gave your data, act by kind of data
+Contraseña: cámbiela. Tarjeta: bloquéela. Seguro Social: congele su crédito.	Password: change it. Card: lock it. Social Security: freeze your credit.
+Una carta sobre una brecha puede ser legítima. Compruébelo en la página oficial de la organización antes de inscribirse en cualquier servicio.	A letter about a breach can be genuine. Check on the organization's official page before you sign up for any service.
+
+// The letter
+Pegue la carta que recibió, en español o en inglés, y obtenga qué datos menciona, qué fechas importan y qué hacer.	Paste the letter you got, in English or Spanish, and see what data it mentions, which dates matter, and what to do.
+Texto de la carta	Text of the letter
+¿La tiene en papel? Tómele una foto con el teléfono, mantenga presionado el texto en la foto, cópielo y péguelo aquí.	Do you have it on paper? Take a photo with your phone, press and hold the text in the photo, copy it, and paste it here.
+Explicar mi carta	Explain my letter
+Ver un ejemplo	See an example
+Lo que dice su carta	What your letter says
+Tenga cuidado	Be careful
+Menciona pagos con tarjetas de regalo, criptomonedas o transferencias.	It mentions payments with gift cards, cryptocurrency, or transfers.
+Pide un pago. Los servicios que se ofrecen tras una brecha suelen ser gratuitos.	It asks for a payment. Services offered after a breach are usually free.
+Pide que responda con contraseñas, códigos o su número de Seguro Social.	It asks you to reply with passwords, codes, or your Social Security number.
+Le apremia con una amenaza o un plazo de horas.	It pressures you with a threat or a deadline of hours.
+Estas señales son frecuentes en los fraudes. No pague ni responda hasta confirmarlo en la página oficial.	These signs are common in scams. Do not pay or reply until you confirm it on the official page.
+Quién la envía	Who sent it
+Datos que menciona	Data it mentions
+Licencia, pasaporte u otra identificación	License, passport, or other ID
+No indica qué datos se expusieron	It does not say what data was exposed
+Puede preguntárselo a la organización por escrito con la carta que aparece más abajo.	You can ask the organization in writing with the letter below.
+Fechas importantes	Important dates
+Le ofrecen protección	They offer you protection
+Qué hacer ahora	What to do now
+Confirme que la carta es auténtica: busque el teléfono en la página oficial de la organización, no en la carta.	Confirm that the letter is genuine: look for the phone number on the organization's official page, not in the letter.
+Siga los pasos según los datos mencionados.	Follow the steps for the data it mentions.
+Conserve la carta: puede necesitarla para reclamar.	Keep the letter: you may need it to make a claim.
+Crear mi plan con estos datos	Make my plan with this data
+Calcular si avisaron a tiempo	Check whether they told you in time
+Responda a la organización	Write back to the organization
+Ábrala en su correo o cópiela, complete los campos entre corchetes y envíela a la organización. Usted escribe la dirección: búsquela en la página oficial. No incluya su número de Seguro Social.	Open it in your email or copy it, fill in the fields in brackets, and send it to the organization. You write the address: look for it on the official page. Do not include your Social Security number.
+Escribir por correo	Write by email
+Copiar carta	Copy letter
+Cómo leerla por su cuenta	How to read it yourself
+Busque qué datos menciona: Seguro Social, tarjeta, contraseña, información médica o contacto.	Look for what data it mentions: Social Security, card, password, medical information, or contact details.
+Busque la fecha límite para inscribirse en el monitoreo gratuito, si lo ofrecen.	Look for the deadline to sign up for free monitoring, if they offer it.
+No llame al número de la carta sin compararlo con el de la página oficial de la organización.	Do not call the number in the letter without checking it against the organization's official page.
+Marcar los datos y crear mi plan	Check the data and make my plan
+La carta se lee dentro de su navegador: no se envía ni se guarda. El resultado es orientativo y puede omitir algo; lea también la carta completa.	The letter is read inside your browser: it is not sent or stored. The result is a guide and can miss something; read the whole letter too.
+
+// Outside Puerto Rico
+Si sus datos estaban en una organización de Puerto Rico, puede protegerse desde cualquier lugar. Compare qué ley le aplica si vive en Florida.	If your data was held by an organization in Puerto Rico, you can protect yourself from anywhere. Compare which law applies to you if you live in Florida.
+Lo que no cambia	What does not change
+Congelar su crédito en las tres agencias es gratuito en cualquier estado.	Freezing your credit at the three bureaus is free in every state.
+La ley federal de salud (HIPAA) obliga a hospitales y seguros médicos a avisarle en un máximo de {} días, también en Puerto Rico.	The federal health law (HIPAA) requires hospitals and health plans to tell you within {} days, in Puerto Rico too.
+Puede reclamar por escrito a una organización de la isla sin viajar.	You can make a written claim to an organization on the island without traveling.
+Si se mudó, haga esto primero	If you moved, do this first
+Actualice su dirección en los bancos, hospitales y seguros que dejó en la isla. Si la organización tiene su dirección anterior, es posible que la carta no le llegue.	Update your address with the banks, hospitals, and insurers you left on the island. If the organization has your old address, the letter may not reach you.
+Cierre las cuentas que ya no usa y pida confirmación por escrito.	Close accounts you no longer use and ask for written confirmation.
+Siga a esas organizaciones en este registro para enterarse si se publica un caso nuevo.	Follow those organizations in this registry to find out if a new case is published.
+Crear mi plan	Make my plan
+Puerto Rico y Florida	Puerto Rico and Florida
+Aviso a las personas	Notice to people
+Lo más rápido posible; la ley no fija un número de días.	As quickly as possible; the law does not set a number of days.
+{} días como máximo, con una prórroga posible de {} días.	{} days at most, with a possible extension of {} days.
+Aviso a la autoridad	Notice to the authority
+A DACO, en {} días.	To DACO, within {} days.
+Al Departamento de Asuntos Legales, en {} días, si hay {} o más personas afectadas en Florida.	To the Department of Legal Affairs, within {} days, if {} or more people in Florida are affected.
+Aviso a las agencias de crédito	Notice to the credit bureaus
+La Ley {}-{} se dirige a DACO y a las personas afectadas.	Act {}-{} is about DACO and the people affected.
+Sin demora injustificada, si se notifica a más de {} personas a la vez.	Without unreasonable delay, if more than {} people are notified at once.
+Multas	Fines
+De ${} a ${} por cada violación.	${} to ${} for each violation.
+Hasta ${} por no notificar, por cada brecha.	Up to ${} for not reporting, for each breach.
+Demandas	Lawsuits
+Las personas afectadas pueden reclamar daños ante los tribunales.	The people affected can claim damages in court.
+Esta ley no crea por sí misma un derecho a demandar. Pueden existir otras vías legales.	This law does not by itself create a right to sue. There may be other legal avenues.
+Calcular los plazos en Florida	Work out the deadlines in Florida
+Dónde reclamar desde Florida	Where to complain from Florida
+Comience por la organización, por escrito. Si no responde, puede acudir a la Oficina del Fiscal General de Florida o denunciar ante la Comisión Federal de Comercio. Si el caso es de una organización de Puerto Rico, también puede dirigirse a DACO.	Start with the organization, in writing. If it does not reply, you can go to the Florida Attorney General's Office or report it to the Federal Trade Commission. If the case is from an organization in Puerto Rico, you can also contact DACO.
+Fiscal General de Florida	Florida Attorney General
+Denunciar ante la FTC	Report to the FTC
+Las brechas informadas en Florida	Breaches reported in Florida
+El registro reúne casos de Puerto Rico. Aparte, puede consultar los informes de brechas de salud que organizaciones de Florida presentaron al gobierno federal. Las de otros sectores no figuran: ese estado mantiene confidenciales las notificaciones mientras investiga.	The registry gathers cases from Puerto Rico. Separately, you can read the health breach reports that organizations in Florida filed with the federal government. Those of other sectors are not there: that state keeps notices confidential while it investigates.
+Ver los informes de Florida	See the reports from Florida
+Ver los demás estados	See the other states
+Información general; no constituye asesoramiento legal. Fuentes:	General information, not legal advice. Sources:
+Estatutos de Florida, sección {}	Florida Statutes, section {}
+
+// On the device
+Sin conexión	No connection
+Esta página necesita internet. Las guías de protección están guardadas en su dispositivo y puede leerlas ahora.	This page needs the internet. The protection guides are saved on your device and you can read them now.
+Siga a su banco, su hospital o su seguro médico. Si se publica un caso nuevo, la campana se lo indicará cuando vuelva al sitio.	Follow your bank, hospital, or health plan. If a new case is published, the bell will tell you when you come back to the site.
+No sigue a ninguna organización	You are not following any organization
+Abra la página de una organización y seleccione «Seguir».	Open an organization's page and choose “Follow”.
+Buscar organizaciones	Look for organizations
+Avisos en este dispositivo	Notices on this device
+El navegador puede revisar el registro por su cuenta, alrededor de una vez al día, y avisarle si hay un caso nuevo. No requiere correo ni cuenta, y el sitio no sabe a quién sigue.	The browser can check the registry on its own, about once a day, and tell you if there is a new case. It needs no email or account, and the site does not know whom you follow.
+Activar avisos	Turn on notices
+La lista se guarda únicamente en este navegador. El sitio no crea cuentas, no envía correos ni registra a quién sigue. Si borra los datos del navegador, la lista se pierde.	The list is kept only in this browser. The site does not create accounts, send emails, or record whom you follow. If you clear the browser's data, the list is lost.
+Seguir	Follow
+
+// Reporting
+Utilice este formulario para informar una brecha, aportar una fuente o solicitar una corrección.	Use this form to report a breach, give a source, or ask for a correction.
+No escriba números de Seguro Social, contraseñas, números de tarjeta ni datos personales de terceros. No envíe archivos filtrados ni enlaces a ellos.	Do not write Social Security numbers, passwords, card numbers, or other people's personal data. Do not send leaked files or links to them.
+Este formulario necesita JavaScript para cifrar el mensaje antes de enviarlo. Actívelo para poder escribir.	This form needs JavaScript to encrypt the message before sending it. Turn it on to write.
+Organización	Organization
+Enlace a la fuente (opcional)	Link to the source (optional)
+Una noticia, un comunicado de la empresa o un documento oficial.	A news story, a company statement, or an official document.
+Un enlace completo que comience con https://	A complete link that starts with https://
+Descripción	Description
+Qué datos, cuándo ocurrió y cómo tuvo conocimiento.	What data, when it happened, and how you learned about it.
+Correo electrónico (opcional)	Email (optional)
+Solo si desea recibir preguntas de seguimiento.	Only if you want follow-up questions.
+No complete este campo	Do not fill in this field
+Cifrar y enviar	Encrypt and send
+El mensaje se cifra en su dispositivo antes de enviarse. El sitio y su base de datos no pueden leerlo, y se elimina a los {} días.	The message is encrypted on your device before it is sent. The site and its database cannot read it, and it is deleted after {} days.
+Qué información se conserva	What information is kept
+
+// Purpose
+Reunir en un solo lugar la información pública sobre brechas de datos personales en Puerto Rico.	To gather in one place the public information about personal data breaches in Puerto Rico.
+El problema	The problem
+Muchas personas conocen una brecha meses después de ocurrida, mediante una carta que informa que su nombre, su número de Seguro Social o su diagnóstico pudieron quedar expuestos. En otros casos, la notificación no llega.	Many people learn about a breach months after it happened, from a letter saying that their name, Social Security number, or diagnosis may have been exposed. In other cases, no notice arrives.
+Información pública, pero dispersa	Public information, but scattered
+Una parte se publica en un portal federal en inglés; otra, en notificaciones presentadas ante autoridades de otros estados; otra, en noticias que pierden visibilidad con rapidez. En Puerto Rico la ley obliga a informar al Departamento de Asuntos del Consumidor (DACO), pero no se localizó un archivo público donde consultar esos informes.	Some of it is published on a federal portal in English; some, in notices filed with authorities of other states; some, in news stories that quickly fade from view. In Puerto Rico the law requires reporting to the Department of Consumer Affairs (DACO), but no public file of those reports was found.
+Este registro reúne esa información en español e indica la fuente de cada dato.	This registry gathers that information in Spanish and English and gives the source of every fact.
+Principios	Principles
+Las organizaciones que custodian datos personales son responsables de protegerlos, también cuando la falla ocurre en un proveedor.	Organizations that hold personal data are responsible for protecting it, even when the failure happens at a vendor.
+La notificación oportuna permite a las personas tomar medidas de protección.	Timely notice lets people protect themselves.
+Cuando no se conoce el número de personas afectadas, el registro lo indica.	When the number of people affected is not known, the registry says so.
+La información debe poder verificarse. Por ello se distingue entre lo confirmado, lo reportado y lo que está en disputa.	Information must be verifiable. That is why what is confirmed, what is reported, and what is disputed are kept apart.
+Límites	Limits
+El registro no publica datos filtrados ni enlaces a ellos. No da por ciertas las afirmaciones de grupos criminales. Identifica organizaciones, no personas.	The registry does not publish leaked data or links to it. It does not take the claims of criminal groups as true. It identifies organizations, not people.
+Ver las brechas	See the breaches
+Consultar los criterios	Read the criteria
+Quien no sabe que sus datos quedaron expuestos no puede protegerse a tiempo.	A person who does not know their data was exposed cannot protect themselves in time.
+Un número de Seguro Social no se reemplaza como una tarjeta: quien lo obtiene puede intentar usarlo años después. Saber que hubo una brecha permite congelar el crédito, vigilar las cuentas y desconfiar de llamadas que mencionan datos reales.	A Social Security number is not replaced like a card: whoever gets it can try to use it years later. Knowing about a breach lets people freeze their credit, watch their accounts, and distrust calls that mention real details.
+También permite a periodistas, investigadores y autoridades ver lo que un caso aislado no muestra: qué sectores se repiten, qué proveedores afectan a varias organizaciones y cuánto tardan los avisos.	It also lets journalists, researchers, and authorities see what a single case does not show: which sectors come up again, which vendors affect several organizations, and how long notices take.
+Consultar	Look up
+Si una organización figura en el registro, qué ocurrió y qué datos quedaron expuestos.	Whether an organization is in the registry, what happened, and what data was exposed.
+Protegerse	Protect yourself
+Qué hacer según el dato expuesto, con guías gratuitas y un plan propio.	What to do for each kind of exposed data, with free guides and a plan of your own.
+Verificar	Verify
+De dónde sale cada dato, con enlace a la fuente y el nivel de certeza.	Where each fact comes from, with a link to the source and the level of certainty.
+Investigar	Research
+Estadísticas, comparaciones y datos abiertos para descargar sin costo.	Statistics, comparisons, and open data to download at no cost.
+Aprendió con ejemplos	It learned from examples
+Se prepararon más de 3,500 frases de ejemplo en español, con distintas maneras de preguntar lo mismo, y se agruparon en 42 intenciones: qué ocurrió, cuántas personas, qué hacer, entre otras.	More than 3,500 example phrases were prepared in Spanish, with different ways of asking the same thing, and grouped into 42 intentions: what happened, how many people, what to do, among others.
+Interpreta la consulta	It interprets the question
+Separa la consulta en palabras y fragmentos, y calcula qué intención es la más probable. Aparte, reconoce el nombre de la organización, el año o el sector.	It splits the question into words and fragments, and works out which intention is most likely. Separately, it recognizes the name of the organization, the year, or the sector.
+Recuerda la conversación	It remembers the conversation
+Conserva las últimas organizaciones y el último tema. Por eso entiende «¿y cuántas personas?» sin repetir el nombre. Cuando se apoya en ese recuerdo, lo indica.	It keeps the last organizations and the last topic. That is why it understands “and how many people?” without the name again. When it relies on that memory, it says so.
+Busca en el registro	It searches the registry
+Compone la respuesta con los datos publicados de cada caso y enlaza a sus fuentes. No redacta texto libre ni completa lo que falta.	It puts the answer together from the published data of each case and links to its sources. It does not write free text or fill in what is missing.
+Pregunta si duda	It asks when in doubt
+Si no está seguro, ofrece opciones para elegir. Si un nombre no figura en el registro, lo dice.	If it is not sure, it offers options to choose from. If a name is not in the registry, it says so.
+El asistente utiliza un modelo de inteligencia artificial pequeño, creado desde cero para este registro. No es un producto de otra empresa, y las consultas no se envían a ningún servicio externo de inteligencia artificial.	The assistant uses a small artificial intelligence model, built from scratch for this registry. It is not another company's product, and questions are not sent to any outside artificial intelligence service.
+Se programó y se entrenó en Pudu, el mismo lenguaje en el que está escrito este sitio. Por su tamaño, responde desde el propio servidor del sitio, sin equipos especiales.	It was programmed and trained in Pudu, the same language this site is written in. It is small enough to answer from the site's own server, without special equipment.
+No es un asistente general: solo conoce este registro y la manera de proteger los datos personales. El modelo entrenado interpreta consultas en español; en inglés, el asistente reconoce palabras clave y entiende menos maneras de preguntar.	It is not a general assistant: it only knows this registry and how to protect personal data. The trained model interprets questions in Spanish; in English, the assistant recognizes keywords and understands fewer ways of asking.
+Puede equivocarse al interpretar una consulta. Se evalúa con preguntas que no formaron parte de su entrenamiento, y el resultado se publica en la página del asistente.	It can misread a question. It is tested with questions that were not part of its training, and the result is published on the assistant's page.
+Por qué hace falta	Why it is needed
+Para qué sirve	What it is for
+Cómo funciona el asistente	How the assistant works
+Consultar al asistente	Ask the assistant
+Acerca del registro	About the registry
+Cómo se creó el modelo	How the model was built
+
+// Criteria
+Qué casos se incluyen, cómo se clasifican y cómo se corrigen.	Which cases are included, how they are classified, and how they are corrected.
+Brecha o incidente	Breach or incident
+Se considera brecha cuando una fuente identificada informa que quedaron expuestos datos personales. Se considera incidente cuando hubo un ataque o una falla, pero no se ha demostrado la exposición de datos. Los incidentes no se suman a las cifras de brechas.	It is a breach when an identified source reports that personal data was exposed. It is an incident when there was an attack or a failure but no exposure of data has been proven. Incidents are not added to the breach figures.
+Casos incluidos	Cases included
+Casos que afectan a organizaciones de Puerto Rico o a sus residentes, con al menos una fuente que pueda consultarse. Solo se publican organizaciones: los informes a nombre de una persona natural quedan excluidos.	Cases that affect organizations in Puerto Rico or its residents, with at least one source that can be read. Only organizations are published: reports in the name of an individual are left out.
+Certeza	Certainty
+Mide el uso indebido que podría hacerse de los datos expuestos en cada caso. No es una calificación de la organización.	It measures the misuse that could be made of the data exposed in each case. It is not a rating of the organization.
+Información médica o del seguro médico, o una tarjeta que puede utilizarse con su PIN.	Medical or health insurance information, or a card that can be used with its PIN.
+Seguro Social, identificaciones, tarjetas o datos financieros.	Social Security, IDs, cards, or financial data.
+Datos de contacto o de perfil.	Contact or profile data.
+Solo el correo electrónico.	Only the email address.
+Las fuentes no indican qué datos quedaron expuestos.	The sources do not say what data was exposed.
+Un hecho, un caso	One event, one case
+Un mismo hecho puede aparecer varias veces en un portal oficial. Se publica una sola vez y la ficha indica qué informes se unificaron. Cuando la falla de un proveedor afecta a varias organizaciones, cada una tiene su ficha y todas enlazan al mismo origen.	The same event can appear several times on an official portal. It is published once, and its page says which reports were merged. When a vendor's failure affects several organizations, each has its own page and all of them link to the same origin.
+Fechas y cifras	Dates and figures
+Los casos se ordenan por la fecha en que se informaron, no por la fecha del ataque. Si solo se conoce el mes o el año, se muestra ese dato. Si no existe una cifra de personas afectadas, se indica que no se conoce.	Cases are ordered by the date they were reported, not the date of the attack. If only the month or year is known, that is what is shown. If there is no figure of people affected, it says that it is not known.
+Correcciones	Corrections
+Cada ficha muestra la fecha de su última revisión y los cambios realizados. Las personas y las organizaciones pueden	Each page shows when it was last reviewed and the changes made. People and organizations can
+solicitar una corrección	ask for a correction
+con una fuente que la respalde.	with a source that supports it.
+Quién está detrás	Who is behind it
+, profesional de desarrollo de software, creó y mantiene este registro como iniciativa ciudadana independiente.	, a software developer, created and maintains this registry as an independent citizen initiative.
+No es una página oficial del Gobierno de Puerto Rico ni del Gobierno federal, y no tiene relación con las organizaciones que figuran en ella. No recibe patrocinio ni publica anuncios.	It is not an official page of the Government of Puerto Rico or the federal government, and it has no relationship with the organizations listed in it. It has no sponsors and shows no ads.
+Perfil en GitHub	GitHub profile
+Perfil en LinkedIn	LinkedIn profile
+
+// Sources
+La información de este registro proviene de {} fuentes; {} son oficiales. Todas pueden consultarse.	The information in this registry comes from {} sources; {} are official. All of them can be read.
+Origen de la información	Where the information comes from
+Tipos de fuente	Kinds of source
+Registros oficiales	Official records
+Informes del Gobierno	Government reports
+Multas y acuerdos	Fines and settlements
+Documentos ante la SEC	SEC filings
+Tribunales	Courts
+Avisos de las organizaciones	Notices from the organizations
+Prensa	Press
+Otras	Others
+Límites de la información	Limits of the information
+Sin verificar y excluidos	Unverified and left out
+Portales en los que la ley obliga a informar las brechas.	Portals where the law requires breaches to be reported.
+Oficial	Official
+{*}. Publicado el {*}. Consultado el {*}.	{*}. Published {*}. Read {*}.
+{*}. Consultado el {*}.	{*}. Read {*}.
+{*}. Publicado el {*}.	{*}. Published {*}.
+Copia archivada: {*}	Archived copy: {*}
+Copia archivada	Archived copy
+Respalda {} fichas	Supports {} cases
+Respalda {} ficha	Supports {} case
+Respalda:	Supports:
+Abrir el documento PDF: {*}	Open the PDF document: {*}
+PDF, {} páginas, {} KB	PDF, {} pages, {} KB
+PDF, {} páginas, {} MB	PDF, {} pages, {} MB
+PDF, {} página, {} KB	PDF, {} page, {} KB
+Huella del archivo consultado	Fingerprint of the file that was read
+SHA-{*}, {*}.	SHA-{*}, {*}.
+Qué es	What it is
+Publicados por agencias.	Published by agencies.
+Página de amenazas	Threats page
+Página de sanciones	Penalties page
+Documento o comunicado de la autoridad.	Document or statement from the authority.
+Informes de las empresas a sus inversionistas.	Company reports to their investors.
+Avisos y documentos judiciales.	Court notices and documents.
+Información publicada por la propia organización.	Information published by the organization itself.
+Reportajes con autor y fecha.	Stories with an author and a date.
+Fuentes secundarias o con interés en el caso. Se indica en cada una.	Secondary sources, or ones with an interest in the case. Each one says so.
+Sin verificar	Unverified
+Existen indicios, pero no son suficientes para publicar un caso.	There are signs, but not enough to publish a case.
+Excluidos	Left out
+Figuran en fuentes oficiales, pero no cumplen los criterios de publicación.	They appear in official sources but do not meet the criteria for publication.
+{} personas, informado el {}-{}-{}	{} people, reported on {}-{}-{}
+Departamento de Justicia de New Hampshire	New Hampshire Department of Justice
+PRITS, Oficina para la Evaluación de Incidentes Cibernéticos	PRITS, Office for the Evaluation of Cyber Incidents
+Instituto de Estadísticas de Puerto Rico, con datos del Censo federal	Puerto Rico Institute of Statistics, with federal Census data
+Procuraduría General de Maine	Maine Attorney General
+Procuraduría General de Vermont	Vermont Attorney General
+Tribunal de Distrito de EE. UU., Puerto Rico	U.S. District Court, Puerto Rico
+ProPublica y Centro de Periodismo Investigativo	ProPublica and Centro de Periodismo Investigativo
+
+// Press and research
+Para prensa e investigación	For press and researchers
+Datos descargables, documentos originales e indicaciones para citar.	Data to download, original documents, and how to cite.
+Documentos originales	Original documents
+Cada fuente con su enlace, su PDF cuando existe, su copia archivada y los casos que respalda.	Each source with its link, its PDF when there is one, its archived copy, and the cases it supports.
+Tabla completa (CSV)	Full table (CSV)
+Una fila por caso, para cualquier hoja de cálculo.	One row per case, for any spreadsheet.
+Registro completo (JSON)	Full registry (JSON)
+Con el relato y las fuentes de cada caso.	With the account and sources of each case.
+Por año, causa, sector, riesgo y tipo de dato.	By year, cause, sector, risk, and kind of data.
+Los informes federales de cada estado, con buscador. No se suman a los de Puerto Rico.	The federal reports of each state, with a search. They are not added to those of Puerto Rico.
+Informes de Estados Unidos (CSV)	Reports from the United States (CSV)
+Más de {} informes federales de brechas de salud, uno por fila.	More than {} federal reports of health breaches, one per row.
+Gráficas para su página	Charts for your site
+Con la fuente incluida; se actualizan solas.	With the source included; they update themselves.
+Multas y acuerdos, con la autoridad y el documento de cada uno.	Fines and settlements, with the authority and document of each one.
+Método	Method
+Casos nuevos (RSS)	New cases (RSS)
+Para lectores de noticias.	For news readers.
+Antes de publicar una cifra	Before you publish a figure
+El total de personas suma casos, no personas distintas. Una misma persona puede figurar en varias brechas.	The total number of people adds up cases, not different people. One person can be in several breaches.
+Algunos casos incluyen a personas que no residen en Puerto Rico. Consulte la nota de cada ficha.	Some cases include people who do not live in Puerto Rico. Read the note on each page.
+Muchas brechas no tienen cifra pública. El total real es mayor o desconocido: utilice expresiones como «al menos» o «con cifra publicada».	Many breaches have no public figure. The real total is higher or unknown: use wording such as “at least” or “with a published figure”.
+El portal federal de salud solo publica casos de {} personas o más. La proporción de casos de salud refleja también que ese sector está obligado a informar.	The federal health portal publishes only cases of {} people or more. The share of health cases also reflects that this sector is required to report.
+Un incidente no es una brecha. No debe afirmarse que hubo una filtración si la ficha indica que no se ha demostrado.	An incident is not a breach. Do not say there was a leak if the page says it has not been proven.
+La ausencia de una organización no demuestra que no haya tenido una brecha.	The absence of an organization does not prove that it had no breach.
+Cómo verificar un dato	How to verify a fact
+Abra la ficha y consulte la sección «Fuentes». Cada una indica qué información respalda: personas, fechas, datos o relato.	Open the case and read the “Sources” section. Each one says what information it supports: people, dates, data, or account.
+Abra el documento original. Si cambió o ya no está disponible, utilice la copia archivada cuando exista.	Open the original document. If it changed or is no longer available, use the archived copy when there is one.
+Si es un PDF revisado en su totalidad, compare su huella SHA-{} con la del archivo que descargue.	If it is a PDF that was read in full, compare its SHA-{} fingerprint with that of the file you download.
+Cuando un sitio no permite la lectura automatizada, se indica en la nota de la fuente. Consúltelo directamente antes de citarlo.	When a site does not allow automated reading, the note on the source says so. Read it yourself before you cite it.
+Cómo citar	How to cite
+Cada ficha incluye una cita lista para copiar. Para el registro completo:	Each case includes a citation ready to copy. For the whole registry:
+Brechas Puerto Rico. Registro de brechas de datos personales. Consultado el [fecha]. {*}	Brechas Puerto Rico. Registry of personal data breaches. Read on [date]. {*}
+Qué significa cada columna	What each column means
+Columna	Column
+Qué contiene	What it holds
+Contiene	Holds
+Identificador permanente del caso.	Permanent identifier of the case.
+brecha o incidente. No deben sumarse.	brecha (breach) or incidente (incident). They must not be added together.
+confirmado, reportado, disputado o posible.	confirmado, reportado, disputado, or posible (confirmed, reported, disputed, possible).
+Título de la ficha.	Title of the case.
+Entidad que custodiaba los datos.	Entity that held the data.
+Sector de la organización.	Sector of the organization.
+Nivel de riesgo según los datos expuestos. Vacío en los incidentes.	Level of risk by the data exposed. Empty for incidents.
+Cómo ocurrió.	How it happened.
+Tipos de datos, separados por punto y coma.	Kinds of data, separated by semicolons.
+Un valor vacío indica que la cifra no se conoce. No equivale a cero.	An empty value means the figure is not known. It is not zero.
+Alcance de la cifra.	What the figure covers.
+Fecha en que se informó. Es la que ordena el registro.	Date it was reported. It is the one that orders the registry.
+dia, mes o ano. Si dice mes o ano, el resto de la fecha es relleno.	dia, mes, or ano (day, month, year). If it says mes or ano, the rest of the date is filler.
+Fecha en que ocurrió, si se conoce.	Date it happened, if known.
+Fecha en que se detectó, si se conoce.	Date it was detected, if known.
+Empresa contratada donde ocurrió la falla.	Contracted company where the failure happened.
+Descripción breve del caso.	Short description of the case.
+Aclaraciones sobre la información disponible.	Clarifications about the information available.
+Fecha de la última revisión.	Date of the last review.
+Dirección de la página del caso.	Address of the case's page.
+Direcciones de los documentos originales, separadas por espacios.	Addresses of the original documents, separated by spaces.
+Aportar un documento	Give a document
+Una carta de notificación, una demanda o un informe público contribuyen a completar el registro.	A notification letter, a lawsuit, or a public report helps complete the registry.
+Enviar el enlace	Send the link
+. No envíe datos personales de terceros.	. Do not send other people's personal data.
+
+// Glossary
+Definiciones de los términos técnicos utilizados en el registro.	Definitions of the technical terms used in the registry.
+Brecha de datos	Data breach
+Acceso, copia o divulgación de datos personales sin autorización. Puede deberse a un ataque, a un robo o a un error.	Access, copying, or disclosure of personal data without authorization. It can be due to an attack, a theft, or an error.
+Incidente	Incident
+Ataque, intento o falla en el que no se ha demostrado que se expusieran datos personales.	An attack, attempt, or failure in which it has not been proven that personal data was exposed.
+Programa que bloquea los archivos de una organización. Los atacantes exigen un pago para restablecerlos y, con frecuencia, obtienen antes una copia.	A program that locks an organization's files. The attackers demand payment to restore them and often take a copy first.
+Ingreso sin permiso a un sistema informático. Se conoce comúnmente como hackeo.	Entering a computer system without permission. Commonly known as hacking.
+Mensaje que suplanta a un banco, un empleador o una agencia para obtener una contraseña o lograr que se abra un archivo.	A message that pretends to be from a bank, employer, or agency to get a password or make someone open a file.
+La falla ocurrió en una empresa externa a la que la organización había confiado los datos.	The failure happened at an outside company the organization had trusted with the data.
+Los datos quedaron accesibles en internet porque un sistema no estaba protegido correctamente.	The data could be reached on the internet because a system was not properly protected.
+Un empleado o contratista consultó, utilizó o compartió datos sin autorización.	An employee or contractor viewed, used, or shared data without authorization.
+Se perdió o fue robado un equipo, un disco o documentos con datos personales.	A device, a drive, or documents with personal data were lost or stolen.
+Una carta, un correo electrónico o un archivo con datos personales llegó a otra persona.	A letter, email, or file with personal data reached someone else.
+Las fuentes no explican cómo ocurrió.	The sources do not explain how it happened.
+Congelar el crédito	Credit freeze
+Medida gratuita que impide a las agencias de crédito compartir su historial, por lo que no pueden abrirse cuentas nuevas a su nombre. Puede levantarse en cualquier momento.	A free measure that keeps credit bureaus from sharing your history, so new accounts cannot be opened in your name. It can be lifted at any time.
+Verificación en dos pasos	Two-step verification
+Además de la contraseña, el servicio solicita un código o una huella digital. Aunque alguien obtenga la contraseña, no podrá acceder a la cuenta.	Besides the password, the service asks for a code or a fingerprint. Even if someone gets the password, they cannot get into the account.
+Ley federal que protege la información médica. Obliga a hospitales y seguros médicos a notificar a las personas cuando esa información queda expuesta.	Federal law that protects medical information. It requires hospitals and health plans to notify people when that information is exposed.
+Huella SHA-{}	SHA-{} fingerprint
+Código que se calcula a partir de un archivo. Si el archivo cambia en un solo carácter, el código también cambia. Permite comprobar que un documento es el mismo que se consultó.	A code worked out from a file. If a single character of the file changes, so does the code. It lets you check that a document is the same one that was read.
+
+// Accessibility
+Adapte el sitio a su manera de ver, leer y utilizar una pantalla.	Fit the site to the way you see, read, and use a screen.
+Los cambios se aplican de inmediato y se guardan únicamente en este navegador.	Changes apply right away and are kept only in this browser.
+Escuchar la página	Listen to the page
+Restablecer todo	Reset everything
+Elija lo que más le ayude	Choose what helps you most
+Veo poco	I have low vision
+Texto y cursor grandes, alto contraste	Large text and cursor, high contrast
+Me cuesta leer	Reading is hard for me
+Letra clara, más espacio y regla	Clear letters, more space, and a ruler
+Me distraigo	I get distracted
+Sin movimiento ni imágenes, con franja	No motion or images, with a reading band
+Me afecta el movimiento	Motion affects me
+Página quieta y tonos suaves	Still page and soft tones
+Me cuesta pulsar	Tapping is hard for me
+Botones y cursor grandes	Large buttons and cursor
+Soy una persona mayor	I am an older person
+Texto y botones grandes, voz lenta	Large text and buttons, slow voice
+Texto	Text
+Tamaño	Size
+Normal	Normal
+Grande	Large
+Muy grande	Very large
+Máximo	Largest
+Letra más clara	Clearer letters
+Una letra ancha, con formas fáciles de distinguir.	A wide typeface with shapes that are easy to tell apart.
+Más espacio	More space
+Separa las letras, las palabras y las líneas.	Spreads out letters, words, and lines.
+Texto más grueso	Heavier text
+Da más cuerpo a todo el texto.	Makes all the text bolder.
+Color	Color
+Colores	Colors
+Del sitio	Site colors
+Contraste claro	Light contrast
+Contraste oscuro	Dark contrast
+Tonos suaves	Soft tones
+Sin color	No color
+Destacar los enlaces	Highlight links
+Todos los enlaces aparecen subrayados y en negrita.	Every link is underlined and bold.
+Lectura	Reading
+Ayuda para seguir la línea	Help following the line
+Ninguna	None
+Regla	Ruler
+Franja	Band
+Velocidad de la voz	Voice speed
+Lenta	Slow
+Rápida	Fast
+Ocultar imágenes	Hide images
+Quita la bandera y los logotipos. Los gráficos permanecen.	Removes the flag and the logos. Charts stay.
+Movimiento y manejo	Motion and handling
+Detener el movimiento	Stop motion
+Detiene la bandera, las animaciones y la vibración.	Stops the flag, the animations, and the vibration.
+Botones más grandes	Larger buttons
+Amplía los botones, los campos y el borde del elemento activo.	Enlarges buttons, fields, and the outline of the active element.
+Cursor más grande	Larger cursor
+Para quienes utilizan un ratón o un panel táctil.	For people who use a mouse or a touchpad.
+Declaración de accesibilidad	Accessibility statement
+Funciones disponibles	What you can do
+Navegar por todo el sitio con el teclado. La tecla / lleva a la búsqueda.	Move through the whole site with the keyboard. The / key goes to the search.
+Abrir las opciones de accesibilidad desde cualquier página, con el botón redondo de la derecha, encima del que abre el asistente.	Open the accessibility options from any page, with the round button on the right, above the one that opens the assistant.
+Escuchar cualquier página, a la velocidad que prefiera, desde esas mismas opciones.	Listen to any page, at the speed you prefer, from those same options.
+Ampliar el texto hasta {} % sin perder contenido.	Enlarge the text up to {}% without losing content.
+Consultar los valores de los gráficos como texto, también con un lector de pantalla.	Read the values of the charts as text, also with a screen reader.
+Detener la bandera y las animaciones desde las opciones. Si el dispositivo ya está configurado para reducir el movimiento, el sitio lo respeta.	Stop the flag and the animations from the options. If your device is already set to reduce motion, the site respects it.
+Consultar el contenido sin JavaScript. Lo requieren las opciones de accesibilidad, «Seguir», «Copiar», la lectura en voz alta, el lector de cartas y los planes guardados.	Read the content without JavaScript. It is needed for the accessibility options, “Follow”, “Copy”, reading aloud, the letter reader, and saved plans.
+Imprimir las guías y las fichas.	Print the guides and the cases.
+Norma de referencia	Reference standard
+El sitio toma como objetivo las Pautas de Accesibilidad para el Contenido Web (WCAG) {}, nivel AA. La revisión es interna, con pruebas automáticas y manuales. Ninguna entidad externa lo ha certificado.	The site aims for the Web Content Accessibility Guidelines (WCAG) {}, level AA. The review is internal, with automatic and manual tests. No outside entity has certified it.
+Las opciones de accesibilidad son una ayuda adicional: no sustituyen un sitio bien construido ni el lector de pantalla o las herramientas que usted ya utilice.	The accessibility options are extra help: they do not replace a well-built site, or the screen reader or tools you already use.
+Limitaciones conocidas	Known limitations
+Informar un problema	Report a problem
+Si encuentra una barrera de accesibilidad,	If you find an accessibility barrier,
+indique en qué página ocurre	tell us which page it is on
+
+// Legal notice
+Naturaleza del sitio, privacidad y solicitudes de corrección.	What the site is, privacy, and requests for correction.
+Naturaleza del registro	What the registry is
+Es una recopilación informativa de casos publicados por autoridades, organizaciones y prensa. No es una página oficial del Gobierno ni permite realizar trámites: para presentar una querella o una denuncia, acuda a DACO, a la Policía o a la autoridad federal correspondiente. La información no constituye asesoramiento legal.	It is an informative collection of cases published by authorities, organizations, and the press. It is not an official government page and does not process anything: to file a complaint or a report, go to DACO, the police, or the federal authority in charge. The information is not legal advice.
+Privacidad	Privacy
+El sitio no utiliza cuentas de usuario, publicidad, rastreadores ni cookies. Las organizaciones que usted sigue, los planes de su familia, los nombres que les asigne y el tamaño del texto se guardan únicamente en su navegador. La carta que pega en el lector no se envía ni se guarda. La conversación con el asistente se conserva solo en la pestaña abierta y se borra al cerrarla.	The site uses no user accounts, advertising, trackers, or cookies. The organizations you follow, your family's plans, the names you give them, and the text size are kept only in your browser. The letter you paste into the reader is not sent or stored. The conversation with the assistant stays only in the open tab and is erased when you close it.
+El formulario para informar una brecha cifra el mensaje en su dispositivo. Se guarda cifrado y solo puede abrirlo el responsable del registro con una clave que no está en el sitio ni en su base de datos. Se elimina a los {} días.	The form to report a breach encrypts the message on your device. It is stored encrypted, and only the person in charge of the registry can open it, with a key that is not on the site or in its database. It is deleted after {} days.
+Para limitar los envíos repetidos se guarda un código irreversible, distinto cada día, que se borra al cabo de un día. La dirección IP no se guarda junto con el mensaje.	To limit repeated submissions, an irreversible code is stored, different each day and erased after a day. The IP address is not stored with the message.
+Marcas y logotipos	Trademarks and logos
+Los nombres y logotipos pertenecen a sus titulares. Se utilizan únicamente para identificar a la organización de la que trata cada ficha y no indican relación con ella.	Names and logos belong to their owners. They are used only to identify the organization each page is about and do not indicate a relationship with it.
+Correcciones y respuesta	Corrections and replies
+Si una ficha contiene un error,	If a page contains an error,
+solicite la corrección	ask for the correction
+con una fuente que pueda consultarse. Las organizaciones pueden solicitar que se incluya su versión.	with a source that can be read. Organizations can ask for their version to be included.
+
+// Open data
+El registro completo para descargar, analizar o reutilizar.	The whole registry to download, analyze, or reuse.
+Una fila por caso. Compatible con cualquier hoja de cálculo.	One row per case. Works with any spreadsheet.
+Cada caso con sus datos, su descripción y sus fuentes.	Each case with its data, description, and sources.
+Los informes federales de brechas de salud de los demás estados. No se suman a los de Puerto Rico.	The federal reports of health breaches in the other states. They are not added to those of Puerto Rico.
+Las brechas más recientes, para lectores de noticias.	The latest breaches, for news readers.
+Gráficas	Charts
+Para mostrarlas en otra página, con su fuente.	To show them on another site, with their source.
+Brechas e incidentes publicados: organización, sector, certeza, riesgo, causa, tipos de datos, personas afectadas cuando se conoce la cifra, fechas y enlaces a las fuentes. No contiene datos personales.	Published breaches and incidents: organization, sector, certainty, risk, cause, kinds of data, people affected when the figure is known, dates, and links to the sources. It contains no personal data.
+La tabla de Estados Unidos	The United States table
+Una fila por informe: código y nombre del estado, organización como firmó, identificador de ese nombre, tipo de organización, personas afectadas, fecha del informe, causas separadas por punto y coma, y si participó un proveedor externo o la investigación sigue abierta. Cada estado ofrece también su propia tabla. Fuente: Departamento de Salud federal.	One row per report: code and name of the state, organization as it signed, identifier of that name, type of organization, people affected, date of the report, causes separated by semicolons, and whether an outside vendor was involved or the investigation is still open. Each state also offers its own table. Source: U.S. Department of Health and Human Services.
+Condiciones de uso	Terms of use
+Pueden reutilizarse citando a Brechas Puerto Rico y la fecha de descarga. Un valor vacío en «personas» indica que la cifra no se conoce: no equivale a cero. Los incidentes no deben sumarse a las brechas.	The data can be reused by citing Brechas Puerto Rico and the date of download. Its columns are named in Spanish. An empty value for people means the figure is not known: it is not zero. Incidents must not be added to breaches.
+brechas de datos	data breaches
+seguridad	security
+
+// Charts for other sites
+Muestre estas gráficas en su medio o en su página. Se actualizan solas e incluyen la fuente.	Show these charts in your publication or on your site. They update themselves and include the source.
+Cómo usarlas	How to use them
+Copie el código de la gráfica que necesita y péguelo en su página, donde quiera que aparezca.	Copy the code of the chart you need and paste it into your page where you want it to appear.
+Si queda cortada en pantallas estrechas, aumente el valor de «height».	If it is cut off on narrow screens, raise the value of “height”.
+No elimine la línea de la fuente. Las gráficas no usan cookies ni registran a quien las ve.	Do not remove the source line. The charts use no cookies and do not record who sees them.
+Brechas informadas por año en Puerto Rico	Breaches reported per year in Puerto Rico
+Personas afectadas por año en Puerto Rico	People affected per year in Puerto Rico
+Cómo se producen las brechas en Puerto Rico	How breaches happen in Puerto Rico
+Informes de brechas de salud por estado	Health breach reports by state
+Informes de brechas de salud por estado, desde {}	Health breach reports by state, since {}
+Estados con más informes por habitante	States with the most reports per resident
+Informes desde {} por cada {} habitantes.	Reports since {} per {} residents.
+<iframe src="{*}" title="{*}" {*}	<iframe src="{*}" title="{*}" {*}
+Copiar código	Copy code
+Abrir sola	Open on its own
+Descargar los datos completos	Download the full data
+
+// A case
+Datos expuestos	Data exposed
+Datos posiblemente afectados	Data possibly affected
+Medidas recomendadas	Recommended steps
+El pasaporte permite superar verificaciones de identidad.	A passport can be used to pass identity checks.
+La tarjeta electoral se acepta como identificación en numerosos trámites.	The voter ID card is accepted as identification in many places.
+Conocer su nombre hace más creíble cualquier fraude.	Knowing your name makes any scam more believable.
+Congele su crédito en las tres agencias. Es gratuito y puede levantar la medida en cualquier momento.	Freeze your credit at the three bureaus. It is free and you can lift it at any time.
+Guía: {*}	Guide: {*}
+Ver los pasos	See the steps
+Conserve la notificación de la brecha: demuestra que su documento fue expuesto.	Keep the breach notice: it proves that your document was exposed.
+Conserve la notificación de la brecha y consulte si le conviene solicitar uno nuevo.	Keep the breach notice and ask whether you should request a new one.
+Desconfíe de los mensajes que ya incluyen datos suyos.	Be wary of messages that already include your data.
+La fecha de nacimiento se utiliza para confirmar la identidad de una persona.	A date of birth is used to confirm a person's identity.
+Solicite el historial de reclamaciones a su seguro médico y verifique que reconoce cada servicio.	Ask your health plan for your claims history and check that you recognize every service.
+No la proporcione en llamadas que usted no haya iniciado.	Do not give it on calls you did not make.
+Los datos de su préstamo hacen creíble una llamada fraudulenta sobre su hipoteca.	Your loan data makes a fraudulent call about your mortgage believable.
+No cambie el destino de sus pagos por una llamada o un correo. Confírmelo en el número que figura en su contrato.	Do not change where your payments go because of a call or an email. Confirm it at the number on your contract.
+Una contraseña o un PIN expuesto se prueba de inmediato en otras cuentas.	An exposed password or PIN is tried on other accounts right away.
+Solicite una tarjeta nueva y active las alertas de cada transacción en la aplicación de su banco.	Ask for a new card and turn on alerts for every transaction in your bank's app.
+Cámbiela hoy en todos los servicios donde la utilice y active la verificación en dos pasos.	Change it today everywhere you use it and turn on two-step verification.
+Con su teléfono, correo electrónico o dirección, los mensajes fraudulentos resultan más creíbles.	With your phone, email, or address, fraudulent messages are more believable.
+No abra enlaces de mensajes inesperados. Visite directamente la página oficial.	Do not open links in unexpected messages. Go straight to the official page.
+Con su número de afiliación, otra persona puede recibir servicios médicos a su nombre.	With your member number, someone else can receive medical services in your name.
+Los datos financieros se utilizan para cometer fraudes y para llamadas que aparentan ser de su banco.	Financial data is used for fraud and for calls that pretend to be from your bank.
+Revise cada explicación de beneficios que reciba y notifique a su seguro médico si algo no le corresponde.	Check every explanation of benefits you get and tell your health plan if something is not yours.
+Revise sus estados de cuenta y active las alertas de movimientos.	Check your statements and turn on activity alerts.
+Las fuentes no precisan qué datos quedaron expuestos.	The sources do not say exactly what data was exposed.
+No se ha demostrado la exposición de datos personales.	No exposure of personal data has been proven.
+Consulte a la organización si sus datos fueron afectados y cuáles son.	Ask the organization whether your data was affected and which data it was.
+Utilizar el modelo de carta	Use the letter template
+Qué ocurrió	What happened
+Respuesta de la agencia	The agency's response
+Respuesta de la organización	The organization's response
+Las fuentes consultadas no lo indican.	The sources consulted do not say.
+Sanciones y acuerdos	Penalties and settlements
+Sin multa	No fine
+Ver fuente	See source
+{*}, {*}. Consultado el {*}. Respalda: {*}.	{*}, {*}. Read {*}. Supports: {*}.
+{*}. Consultado el {*}. Respalda: {*}.	{*}. Read {*}. Supports: {*}.
+{*}, {*}. Consultado el {*}.	{*}, {*}. Read {*}.
+Notificar a {*}	Report to {*}
+su regulador federal	their federal regulator
+Cronología	Timeline
+Modelo de carta para solicitar información	Letter template to ask for information
+Última revisión: {*}.	Last reviewed: {*}.
+Solicitar una corrección	Ask for a correction
+Cambios en este caso	Changes to this case
+Sin precisar	Not stated
+Resumen	Summary
+Personas afectadas	People affected
+Proveedor	Vendor
+También afectada	Also affected
+Ocurrió	Happened
+Se detectó	Detected
+Se informó	Reported
+De la detección al informe	From detection to report
+Comparar con los plazos legales	Compare with the legal deadlines
+{} día	{} day
+persona afectada	person affected
+Casos del mismo origen	Cases with the same origin
+Más de {*}	More about {*}
+Compartir o citar	Share or cite
+Copiar cita	Copy citation
+{*}. «{*}». Ficha revisada el {*}. {*}	{*}. “{*}”. Case reviewed {*}. {*}
+Asunto: Solicitud de información sobre mis datos personales\n\n[organización]:\n\nMi nombre es [nombre completo]. Recibí una carta suya sobre un incidente de seguridad que involucra mis datos personales. Solicito que respondan por escrito a lo siguiente:\n\n{}. Cuáles de mis datos quedaron expuestos.\n{}. En qué fechas ocurrió el incidente y cuándo tuvieron conocimiento.\n{}. Qué medidas adoptaron y qué protección me ofrecen sin costo, y hasta qué fecha puedo solicitarla.\n{}. A quién puedo dirigirme para dar seguimiento a esta solicitud.\n\nPueden responder a [correo electrónico o dirección].\n\nAtentamente,\n[nombre completo]\n[fecha]	Subject: Request for information about my personal data\n\n[organization]:\n\nMy name is [full name]. I received a letter from you about a security incident that involves my personal data. Please answer the following in writing:\n\n{}. Which of my data was exposed.\n{}. On what dates the incident happened and when you learned about it.\n{}. What measures you took, what protection you offer me at no cost, and until what date I can request it.\n{}. Whom I can contact to follow up on this request.\n\nYou can reply to [email or address].\n\nSincerely,\n[full name]\n[date]
+Asunto: Solicitud de información sobre mis datos personales\n\n{*}:\n\nMi nombre es [nombre completo] y soy [cliente, paciente, empleado]. Tengo conocimiento del incidente de seguridad informado {*}. Solicito que respondan por escrito a lo siguiente:\n\n{*}\n\nPueden responder a [correo electrónico o dirección].\n\nAtentamente,\n[nombre completo]\n[fecha]	Subject: Request for information about my personal data\n\n{*}:\n\nMy name is [full name] and I am a [customer, patient, employee]. I know about the security incident reported {*}. Please answer the following in writing:\n\n{*}\n\nYou can reply to [email or address].\n\nSincerely,\n[full name]\n[date]
+el {*}	on {*}
+en {*}	in {*}
+{}. Si mis datos personales quedaron expuestos y cuáles son.\n{}. En qué fechas ocurrió y cuándo tuvieron conocimiento.\n{}. Qué medidas adoptaron y si ofrecen monitoreo de crédito o protección de identidad sin costo.\n{}. A quién puedo dirigirme para dar seguimiento a esta solicitud.	{}. Whether my personal data was exposed and which data it is.\n{}. On what dates it happened and when you learned about it.\n{}. What measures you took and whether you offer credit monitoring or identity protection at no cost.\n{}. Whom I can contact to follow up on this request.
+{}. Si mis datos personales quedaron expuestos y cuáles son.\n{}. En qué fechas ocurrió y cuándo tuvieron conocimiento.\n{}. Qué medidas adoptaron y si ofrecen monitoreo de crédito o protección de identidad sin costo.\n{}. A quién puedo dirigirme para dar seguimiento a esta solicitud.\n{}. Una copia del informe de las divulgaciones de mi información de salud, según la regla de privacidad de HIPAA ({} CFR {}).	{}. Whether my personal data was exposed and which data it is.\n{}. On what dates it happened and when you learned about it.\n{}. What measures you took and whether you offer credit monitoring or identity protection at no cost.\n{}. Whom I can contact to follow up on this request.\n{}. A copy of the accounting of disclosures of my health information, under the HIPAA privacy rule ({} CFR {}).
+tipo de registro	type of record
+título	title
+resumen	summary
+qué ocurrió	what happened
+respuesta	response
+alcance	scope
+certeza	certainty
+riesgo	risk
+causa	cause
+fecha	date
+fechas	dates
+relato	account
+tipos de datos	kinds of data
+sector	sector
+datos	data
+fuentes	sources
+
+// An organization
+{*} en el registro: {*}.	{*} in the registry: {*}.
+RSS de {*}	RSS for {*}
+personas afectadas en las brechas con cifra publicada	people affected in the breaches with a published figure
+Si esta organización tenía sus datos	If this organization had your data
+Los pasos del plan corresponden a los datos expuestos en sus brechas.	The steps in the plan match the data exposed in its breaches.
+Crear mi plan de protección	Make my protection plan
+Página oficial	Official page
+Sin cifra	No figure
+de personas afectadas	of people affected
+Logotipo: {*}.	Logo: {*}.
+Marca de su titular; uso solo para identificar a la organización	Trademark of its owner; used only to identify the organization
+casos de otras organizaciones	cases of other organizations
+caso de otra organización	case of another organization
+También figura en	Also appears in
+incidente sin exposición demostrada	incident without proven exposure
+incidentes sin exposición demostrada	incidents without proven exposure
+brecha	breach
+brechas	breaches
+, datos al {*}	, data as of {*}
+Fuente:	Source:
+Bufete demandante: fuente interesada.	Law firm for the plaintiffs: an interested source.
+La lectura en voz alta depende de las voces instaladas en su dispositivo. Los documentos originales enlazados pertenecen a terceros: algunos archivos PDF del Gobierno y de tribunales pueden no ser compatibles con lectores de pantalla, y varios están en inglés. Por ello, cada ficha resume su contenido.	Reading aloud depends on the voices installed on your device. The linked original documents belong to others: some government and court PDF files may not work with screen readers, and many are in Spanish. That is why each page summarizes what they say.
+{*}: {*}.	{*}: {*}.
+
+// Shown only at times
+No fue posible consultar el registro en este momento. Inténtelo de nuevo en unos minutos.	The registry could not be reached just now. Try again in a few minutes.
+Revise los datos del formulario.	Check the details in the form.
+Se recibieron varios envíos desde su conexión. Espere una hora e inténtelo de nuevo.	Several messages arrived from your connection. Wait an hour and try again.
+Ocurrió un error. Inténtelo de nuevo.	Something went wrong. Try again.
+Conocer sus ingresos permite preparar fraudes a su medida.	Knowing your income lets someone tailor a scam to you.
+Desconfíe de ofertas de ayudas o préstamos que no haya solicitado.	Be wary of offers of aid or loans you did not ask for.
+Desde que DACO recibe la notificación.	From when DACO receives the notice.
+Desde que detecta el incidente.	From when it detects the incident.
+Desde que descubre la brecha. Es el máximo: debe hacerlo sin demora injustificada.	From when it discovers the breach. This is the maximum: it must do so without unreasonable delay.
+Desde que descubre la brecha, si hay {} o más personas afectadas.	From when it discovers the breach, if {} or more people are affected.
+Desde que determina que el incidente debe notificarse.	From when it determines that the incident must be reported.
+Desde que determina que el incidente es material. No se descuentan los feriados.	From when it determines that the incident is material. Holidays are not taken out.
+Desde que tiene conocimiento del acceso no autorizado.	From when it learns of the unauthorized access.
+Desde que determina que hubo una brecha. Puede obtener {} días más si justifica la demora por escrito ante el estado.	From when it determines that there was a breach. It can get {} more days if it justifies the delay to the state in writing.
+Desde que determina que hubo una brecha, si hay {} o más personas afectadas en Florida.	From when it determines that there was a breach, if {} or more people in Florida are affected.
+Indique una fecha válida, entre el {*} y hoy.	Give a valid date, between {*} and today.
+Queda {} día	{} day left
+Quedan {} días	{} days left
+Venció hace {} día	Expired {} day ago
+{*}: brechas de salud en Estados Unidos	{*}: health data breaches in the United States
+Plan de protección para un menor	Protection plan for a child
+Plan de protección para una persona mayor	Protection plan for an older person
+Congele el crédito del menor	Freeze the child's credit
+Si tiene menos de {} años, lo solicita su padre, madre o tutor en cada una de las tres agencias, sin costo. A los {} o {} años puede solicitarlo el propio menor.	If the child is under {}, a parent or guardian asks each of the three bureaus for it, at no cost. At {} or {}, the minor can ask for it.
+Cómo hacerlo (FTC, en inglés)	How to do it (FTC)
+Pregunte si existe un informe de crédito a su nombre	Ask whether there is a credit report in the child's name
+Por lo general, un menor no debe tener uno. Pida a cada agencia una búsqueda manual con su número de Seguro Social. Si aparece un informe, alguien pudo haber usado su identidad.	In general, a child should not have one. Ask each bureau for a manual search with the child's Social Security number. If a report turns up, someone may have used the child's identity.
+Atienda las señales de alerta	Watch for warning signs
+Por ejemplo, el cobro de una cuenta que nadie abrió, una carta del IRS a nombre del menor o el rechazo de un beneficio porque su número ya está en uso.	For example, a bill for an account nobody opened, a letter from the IRS in the child's name, or a benefit denied because the number is already in use.
+Si ya utilizaron su identidad, repórtelo	If the identity was already used, report it
+Pida a las empresas que cierren las cuentas falsas, solicite a las tres agencias que las eliminen y presente un informe ante la Comisión Federal de Comercio.	Ask the companies to close the false accounts, ask the three bureaus to remove them, and file a report with the Federal Trade Commission.
+Haga los trámites junto a esa persona	Do the paperwork together with that person
+Cada agencia verifica la identidad de la persona titular, por lo que conviene que esté presente. Si usted actúa con un poder o una tutela, pregunte antes qué documentos exigen.	Each bureau checks the identity of the person, so it helps for them to be present. If you act with a power of attorney or as a guardian, ask first which documents they require.
+Acuerden qué hacer ante una llamada urgente	Agree on what to do about an urgent call
+Colgar, no pagar ni compartir códigos, y llamar a un familiar o al número oficial. Deje ese número escrito junto al teléfono.	Hang up, do not pay or share codes, and call a relative or the official number. Leave that number written next to the phone.
+Compare sus citas con los resúmenes de Medicare	Compare appointments with the Medicare summaries
+Verifique que las fechas y los servicios coincidan con los que recibió. Si algo no corresponde, llame a Medicare.	Check that the dates and services match the ones received. If something does not match, call Medicare.
+Cómo revisarlos (en inglés)	How to check them
+De ahora en adelante	From now on
+Resultados en incidentes	Results in incidents
+Resultados en brechas	Results in breaches
+Hubo un ataque o una falla, pero no se ha demostrado la exposición de datos personales.	There was an attack or a failure, but no exposure of personal data has been proven.
+En estos casos quedaron expuestos datos personales.	In these cases personal data was exposed.
+No hay coincidencias exactas con «{*}». Nombres similares: {*}.	No exact match for “{*}”. Similar names: {*}.
+Consultarlo con el asistente del registro	Ask the registry's assistant
+Se muestran resultados de «{*}», el término que utiliza el registro.	The records are kept in Spanish, so the search read “{*}”.
+seguro social	Social Security
+acceso no autorizado	unauthorized access
+contraseñas	passwords
+Páginas relacionadas	Related pages
+Origen de cada dato, con sus documentos	Where each fact comes from, with its documents
+Qué hacer si sus datos fueron expuestos	What to do if your data was exposed
+Plazos legales y dónde presentar una querella	Legal deadlines and where to file a complaint
+Descargar los datos	Download the data
+Buscar «{*}» en Estados Unidos	Search for “{*}” in the United States
+{*}: {*}. Consulte si le afecta y qué medidas tomar:	{*}: {*}. Check whether it affects you and what to do:
+Personas afectadas y población	People affected and population
+Cuanto más oscuro es el color, más informes hay en proporción a sus habitantes. Elija un estado para consultar sus informes uno por uno.	The darker the color, the more reports there are for its population. Choose a state to read its reports one by one.
+{} informes de brechas de información de salud al gobierno federal, en {} estados.	{} reports of health information breaches to the federal government, in {} states.
+{} informes de brechas de información de salud al gobierno federal, en {} estado.	{} reports of health information breaches to the federal government, in {} state.
+{} informe de brechas de información de salud al gobierno federal, en {} estado.	{} report of a health information breach to the federal government, in {} state.
+{*}: {*} al gobierno federal, en {*}.	{*}: {*} to the federal government, in {*}.
+{} informes de brechas de información de salud	{} reports of health information breaches
+{} informe de brechas de información de salud	{} report of a health information breach
+{} informes de brechas de salud en {*}.	{} reports of health data breaches in {*}.
+{*} de brechas de salud en {*}.	{*} of health data breaches in {*}.
+informe	report
+informes	reports
+estado	state
+estados	states
+{} estado	{} state
+{} estados	{} states
+personas, sumando los informes	people, adding up the reports
+Se reúnen aquí los informes firmados con este nombre, tal como se escribió. Dos organizaciones distintas pueden llamarse igual, y una misma puede haber firmado con otros nombres. Una persona puede figurar en varios informes. La cifra de personas incluye a todas las afectadas por cada informe, vivan donde vivan.	These are the reports signed with this name, exactly as written. Two different organizations can share a name, and one may have signed with other names. One person can be in several reports. The number of people includes everyone affected in each report, wherever they live.
+Se muestran los {} más recientes.	The latest {} are shown.
+La lista federal no dice quiénes son las personas afectadas: la organización debe avisarles por carta. Si recibió una, léala aquí para saber qué menciona.	The federal list does not say who the people affected are: the organization must tell them by letter. If you got one, read it here to see what it mentions.
+Entender la carta que recibí	Understand the letter I got
+Citar	Cite
+{*}. «{*}»: {*} en la lista federal consultada el {*}. {*}	{*}. “{*}”: {*} in the federal list read on {*}. {*}
+. Los logotipos pertenecen a sus titulares y solo sirven para identificar a cada organización.	. Logos belong to their owners and only serve to identify each organization.
+Buscar nombres parecidos	Search for similar names
+Esta página no existe	This page does not exist
+La lista termina antes. Quite el número de página de la dirección para verla desde el principio.	The list ends before this page. Remove the page number from the address to see it from the start.
+Ningún informe con esos filtros	No report with those filters
+Esto no demuestra que la organización no haya tenido una brecha: la lista federal solo incluye las de salud con {} o más personas afectadas. Los casos de Puerto Rico se consultan en el registro.	This does not prove that the organization had no breach: the federal list only includes health breaches with {} or more people affected. Cases from Puerto Rico are in the registry.
+Información recibida	Information received
+Gracias por su colaboración.	Thank you for your help.
+Gracias por su colaboración. La información será revisada y, si existe una fuente que la respalde, se incorporará al registro.	Thank you for your help. The information will be reviewed and, if there is a source that supports it, added to the registry.
+Si sus datos están en riesgo, no espere a la publicación del caso.	If your data is at risk, do not wait for the case to be published.
+Ver las medidas de protección	See how to protect yourself
+Brechas Puerto Rico: consulte el registro	Brechas Puerto Rico: ask the registry
+¿Vive fuera de Puerto Rico o tiene familia allí? Consulte los informes que hospitales, seguros médicos y laboratorios de cada estado presentaron al gobierno federal.	Do you live outside Puerto Rico, or have family there? See the reports that hospitals, health plans, and laboratories in each state filed with the federal government.
+Ir a un estado	Go to a state
+Elija un estado	Choose a state
+Ver sus informes	See its reports
+Ver el mapa y todos los estados	See the map and every state
+Departamento de Asuntos del Consumidor de Puerto Rico. Recibe los avisos de las organizaciones que sufrieron una brecha y las querellas de los consumidores.	The Department of Consumer Affairs of Puerto Rico. It receives the notices of organizations that had a breach and the complaints of consumers.

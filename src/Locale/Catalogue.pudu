@@ -1,0 +1,125 @@
+/** @Locale.Catalogue.Messages — what each text of the site says in another language
+ *
+ * Pages are written once, in Spanish, and the Spanish text is the name of its message. A catalogue is a file with one
+ * message per line: the text, a tab, and its translation. `{}` stands for a number and `{*}` for any text; the translation
+ * takes them in the same order, or by place as `{1}`. `\\n` is a new line. Lines that start with
+ * `//` are notes.
+ */
+
+module Locale.Catalogue
+
+import Std.Option as Option
+import Utils.Callback as Callback
+
+/// Where a number goes.
+const NUMBER: Str = "\{\}"
+/// Where any text goes.
+const ANYTHING: Str = "\{*\}"
+/// What a number is written with. It never ends in a point or a comma.
+const DIGITS: Str = "0123456789"
+const FIGURES: Str = "0123456789,."
+
+/** @Locale.Catalogue.Pattern — a message with places for any text: what surrounds them, and its translation */
+type Pattern = { pieces: Array[Str], weight: Int, told: Str }
+
+/** @Locale.Catalogue.Catalogue — a language and its messages; those with places for any text are kept by their first word, those that say most first */
+export type Catalogue = { language: Str, messages: Map[Str, Str], patterns: Map[Str, Array[Pattern]] }
+
+/// The language the site is written in, which needs no messages.
+export const ORIGINAL: Catalogue = Catalogue{language: "es", messages: mapOf([]), patterns: mapOf([])}
+
+/// Whether a catalogue is that of the language the site is written in.
+export fn isOriginal(catalogue: &Catalogue) -> Bool { catalogue.language == ORIGINAL.language }
+
+/// The catalogue a file holds.
+export fn parse(language: Str, file: Str) -> Catalogue {
+  var messages: Map[Str, Str] = mapOf([])
+  var patterns: Map[Str, Array[Pattern]] = mapOf([])
+  for line in file.split("\n") {
+    let sides = (if line.contains("\\n") { line.replace("\\n", "\n") } else { line }).split("\t")
+    if sides.length() == 2 {
+      if sides[0].contains(ANYTHING) {
+        let pieces = sides[0].split(ANYTHING)
+        let start = opening(pieces[0])
+        patterns = patterns.insert(start, Option.unwrapOr(patterns.get(start), []).push(Pattern{pieces: pieces, weight: pieces.join("").length(), told: sides[1]}))
+      } else { messages = messages.insert(sides[0], sides[1]) }
+    }
+  }
+  for (start, known) in patterns.entries() { patterns = patterns.insert(start, known.sortBy(|left: Pattern, right: Pattern| left.weight > right.weight)) }
+  Catalogue{language: language, messages: messages, patterns: patterns}
+}
+
+/// The first word of a text that has more than one, or nothing.
+fn opening(text: Str) -> Str {
+  let at = text.indexOf(" ")
+  if at < 0 { "" } else { text.take(at) }
+}
+
+/// What a text says in the language of a catalogue, or nothing when it has no message. What fills a place is told by `within`.
+export fn find(catalogue: &Catalogue, text: Str, within: Callback.Transform[Str]) -> Option[Str] {
+  if let Some(told) = catalogue.messages.get(text) { return Some(told) }
+  let (shape, numbers) = shaped(text)
+  if !numbers.isEmpty() { if let Some(told) = catalogue.messages.get(shape) { return Some(filled(told, NUMBER, &numbers)) } }
+  // Every message with places has several words, and most texts that reach here are names of one.
+  if !text.contains(" ") { return None }
+  for start in [opening(text), ""] {
+    for pattern in Option.unwrapOr(catalogue.patterns.get(start), []) {
+      if let Some(held) = matched(&pattern.pieces, text) { return Some(filled(pattern.told, ANYTHING, &held.map(within))) }
+    }
+    if start.isEmpty() { return None }
+  }
+  None
+}
+
+/// A text with a mark in place of each number, and the numbers.
+fn shaped(text: Str) -> (Str, Array[Str]) {
+  var rest = text
+  var shape = ""
+  var numbers: Array[Str] = []
+  while true {
+    let at = firstDigit(rest)
+    if at < 0 { return (shape + rest, numbers) }
+    let run = rest.drop(at)
+    var size = run.spanOf(FIGURES)
+    while size > 1 && !DIGITS.contains(run.slice(size - 1, size)) { size = size - 1 }
+    shape = shape + rest.take(at) + NUMBER
+    numbers = numbers.push(run.take(size))
+    rest = run.drop(size)
+  }
+  (shape, numbers)
+}
+
+/// Where the first digit of a text is, or a negative number.
+fn firstDigit(text: Str) -> Int {
+  var first = 0 - 1
+  for digit in DIGITS.split("") {
+    let at = if digit.isEmpty() { 0 - 1 } else { text.indexOf(digit) }
+    if at >= 0 && (first < 0 || at < first) { first = at }
+  }
+  first
+}
+
+/// What a text has in the places of a pattern, when it fits.
+fn matched(pieces: &Array[Str], text: Str) -> Option[Array[Str]] {
+  let last = pieces.length() - 1
+  if !text.startsWith(pieces[0]) || !text.endsWith(pieces[last]) { return None }
+  var rest = text.drop(pieces[0].length())
+  var held: Array[Str] = []
+  for i in 1..last {
+    let at = rest.indexOf(pieces[i])
+    if at < 1 { return None }
+    held = held.push(rest.take(at))
+    rest = rest.drop(at + pieces[i].length())
+  }
+  let size = rest.length() - pieces[last].length()
+  if size < 1 { None } else { Some(held.push(rest.take(size))) }
+}
+
+/// A translation with its places filled.
+fn filled(told: Str, mark: Str, values: &Array[Str]) -> Str {
+  let parts = told.split(mark)
+  var text = parts[0]
+  for i in 1..parts.length() { text = text + (if i <= values.length() { values[i - 1] } else { mark }) + parts[i] }
+  for i in 0..values.length() { text = text.replace("\{" + show(i + 1) + "\}", values[i]) }
+  text
+}
