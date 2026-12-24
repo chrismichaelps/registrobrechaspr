@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ref="$(sed -nE 's|^REGISTRO_SUPABASE_URL=https://([a-z0-9]+)\..*|\1|p' .env)"
 [ -n "$ref" ] || { echo "REGISTRO_SUPABASE_URL is missing in .env" >&2; exit 1; }
-run() { supabase db query --linked --project-ref "$ref" -f "$1"; }
+run() { supabase db query --linked --project-ref "$ref" --agent no --output-format json -f "$1"; }
 load() {
   file="$(mktemp)"
   trap 'rm -f "$file"' EXIT

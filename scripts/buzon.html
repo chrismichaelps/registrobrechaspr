@@ -1,45 +1,93 @@
 <!doctype html>
 <html lang="es">
 <meta charset="utf-8">
-<meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>Buzón</title>
-<!-- Opens sealed reports on this computer. Never served, and its policy lets it reach no address. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="content-security-policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Buzón de informes</title>
+<!-- The page of scripts/buzon.mjs. The site never serves it, and it reaches only that program. -->
 <style>
-body { max-width: 760px; margin: 40px auto; padding: 0 20px; font: 17px/1.55 system-ui; color: #0b2545; }
-label { display: block; margin: 20px 0 6px; font-weight: 600; }
-textarea { width: 100%; box-sizing: border-box; font: 13px/1.4 monospace; }
-button { margin-top: 16px; padding: 12px 20px; border: 0; border-radius: 4px; background: #0b2545; color: #fff; font: 600 16px system-ui; }
-article { margin-top: 28px; padding-top: 16px; border-top: 2px solid; }
+body { max-width: 760px; margin: 40px auto; padding: 0 20px; font: 17px/1.55 system-ui; color: #111820; }
+h1, h2, h3 { color: #0b2545; line-height: 1.25; }
+h2 { margin-top: 40px; }
+article { margin-top: 20px; padding: 20px 22px; border: 1px solid #8d98a8; border-radius: 6px; }
+h3 { margin: 0; overflow-wrap: anywhere; }
+.when { margin: 4px 0 16px; color: #505b6b; font-size: 0.93rem; }
 dt { font-weight: 600; } dd { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+button { min-height: 44px; margin: 6px 8px 0 0; padding: 10px 16px; border: 1px solid #0b2545; border-radius: 4px; background: #fff; color: #0b2545; font: 600 16px system-ui; cursor: pointer; }
+button[aria-pressed="true"] { background: #0b2545; color: #fff; }
+button:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 3px solid #0b2545; outline-offset: 3px; }
+.state { padding: 12px 16px; border-radius: 4px; background: #eef2f7; }
+.state.bad { background: #fdebed; color: #960c22; }
 </style>
-<h1>Buzón</h1>
-<p>Los mensajes se abren en este equipo. No se envía nada.</p>
-<label for="key">1. Clave privada (secrets/buzon.pem)</label>
-<input id="key" type="file">
-<label for="text">2. Columna «sealed» de app.tips, un mensaje por línea</label>
-<textarea id="text" rows="8"></textarea>
-<button id="open">Abrir</button>
-<div id="out" aria-live="polite"></div>
+<h1>Buzón de informes</h1>
+<p>Los informes se descifran en esta computadora. Verifique cada uno con una fuente pública antes de publicarlo: cualquier persona puede enviar uno falso.</p>
+<p id="notice" class="state" role="status">Leyendo los informes…</p>
+<button id="again" type="button">Actualizar</button>
+<main id="out"></main>
 <script>
 const $ = (id) => document.getElementById(id);
-const bytes = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const add = (parent, name, text) => { const node = document.createElement(name); node.textContent = text; parent.append(node); return node; };
-$("open").addEventListener("click", async () => {
-  $("out").replaceChildren();
-  let key;
-  try {
-    const pem = await $("key").files[0].text();
-    key = await crypto.subtle.importKey("pkcs8", bytes(pem.replace(/-----[^-]+-----|\s/g, "")), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
-  } catch { add($("out"), "p", "Elija el archivo de la clave privada."); return; }
-  for (const line of $("text").value.match(/[\w-]{100,}\.[\w-]+\.[\w-]+/g) || []) {
-    const item = add($("out"), "article", "");
-    try {
-      const [wrapped, start, closed] = line.split(".").map(bytes);
-      const own = await crypto.subtle.importKey("raw", await crypto.subtle.decrypt({ name: "RSA-OAEP" }, key, wrapped), "AES-GCM", false, ["decrypt"]);
-      const list = add(item, "dl", "");
-      Object.entries(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: start }, own, closed)))).forEach(([name, text]) => { add(list, "dt", name); add(list, "dd", text || "(vacío)"); });
-    } catch { item.textContent = "Este mensaje no se pudo abrir con esta clave."; }
+const day = (text) => new Date(text).toLocaleString("es-PR", { dateStyle: "long", timeStyle: "short", hourCycle: "h23" });
+const LABELS = { organizacion: "Organización", enlace: "Enlace a la fuente", detalle: "Descripción", contacto: "Correo electrónico" };
+const OUTCOMES = { publicado: "Publicado", descartado: "Descartado", incompleto: "Falta información" };
+const GROUPS = [["Pendientes", (tip) => !tip.outcome], ["Falta información", (tip) => tip.outcome === "incompleto"], ["Atendidos", (tip) => tip.outcome === "publicado" || tip.outcome === "descartado"]];
+
+function tell(text, bad) { $("notice").textContent = text; $("notice").classList.toggle("bad", bad); }
+
+function stateOf({ configured, notice }) {
+  if (!configured) return ["El aviso por correo no está configurado: nadie le avisará cuando llegue un informe.", true];
+  if (!notice) return ["El aviso por correo está configurado. Todavía no se ha enviado ninguno.", false];
+  if (notice.status === null) return [`Último aviso: ${day(notice.sentAt)}. El resultado se confirma en la hora siguiente.`, false];
+  if (notice.status >= 200 && notice.status < 300) return [`Último aviso enviado: ${day(notice.sentAt)}.`, false];
+  return [`El último aviso no se pudo enviar (${notice.status || "sin respuesta"}). Revise los secretos aviso_clave y aviso_correo.`, true];
+}
+
+function shown(tip) {
+  const item = document.createElement("article");
+  add(item, "h3", tip.said ? tip.said.organizacion || "Sin organización" : "Este informe no se puede abrir con su clave");
+  const when = add(item, "p", `Recibido: ${day(tip.receivedAt)}. Se elimina: ${day(tip.leavesAt)}.`);
+  when.className = "when";
+  if (tip.said) {
+    const list = add(item, "dl", "");
+    for (const name of ["detalle", "enlace", "contacto"]) { add(list, "dt", LABELS[name]); add(list, "dd", tip.said[name] || "No indicado"); }
   }
-});
+  for (const [outcome, label] of Object.entries(OUTCOMES)) {
+    const button = add(item, "button", label);
+    button.type = "button";
+    button.setAttribute("aria-pressed", String(tip.outcome === outcome));
+    button.addEventListener("click", () => settle(item, tip.id, tip.outcome === outcome ? null : outcome));
+  }
+  return item;
+}
+
+async function settle(item, id, outcome) {
+  item.querySelectorAll("button").forEach((button) => { button.disabled = true; });
+  const answer = await fetch("estado", { method: "POST", body: JSON.stringify({ id, outcome }) }).catch(() => null);
+  if (answer?.ok && await answer.json()) return read();
+  tell("No se pudo guardar el estado. Inténtelo de nuevo.", true);
+  item.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+}
+
+async function read() {
+  $("again").disabled = true;
+  try {
+    const answer = await fetch("informes");
+    if (!answer.ok) throw new Error();
+    const inbox = await answer.json();
+    tell(...stateOf(inbox));
+    $("out").replaceChildren();
+    if (!inbox.tips.length) add($("out"), "p", "No hay informes.");
+    for (const [title, belongs] of GROUPS) {
+      const tips = inbox.tips.filter(belongs);
+      if (!tips.length) continue;
+      add($("out"), "h2", `${title} (${title === "Pendientes" ? inbox.waiting : tips.length})`);
+      $("out").append(...tips.map(shown));
+    }
+  } catch { tell("No se pudieron leer los informes. Mire el mensaje en la terminal.", true); }
+  $("again").disabled = false;
+}
+$("again").addEventListener("click", read);
+read();
 </script>
 </html>
