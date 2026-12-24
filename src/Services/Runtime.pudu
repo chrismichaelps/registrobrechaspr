@@ -9,13 +9,14 @@ import Assistant.Model as Model
 import Assistant.Subject as Subject
 import Config.Settings as Settings
 import Constants.App as App
+import Domain.Paper as Paper
 import Domain.Vocabulary as Vocabulary
 import Locale.Catalogue as Catalogue
 
 /** @Services.Runtime.Remembered — an answer of the database and when it was read */
 export type Remembered = { readAt: Int, document: Json.Json }
 
-/** @Services.Runtime.Runtime — the gateway, the digest key, the site address, the public key that closes reports, the question model, the messages of its language, and the answers in memory */
+/** @Services.Runtime.Runtime — the gateway, the digest key, the site address, the public key that closes reports, the question model, the documents kept and the model that reads them, the messages of its language, and the answers in memory */
 export type Runtime = {
   gateway: Gateway.Gateway,
   digestKey: Bytes,
@@ -23,6 +24,8 @@ export type Runtime = {
   reportKey: Str,
   ownershipFile: Str,
   model: Model.Model,
+  papers: Array[Paper.Paper],
+  detector: Model.Model,
   ordinary: Subject.Ordinary,
   catalogue: Catalogue.Catalogue,
   memory: Sync.Cell[Map[Str, Remembered]]
@@ -33,12 +36,12 @@ export fn create(settings: &Settings.Settings) -> Result[Runtime, Str] {
   let gateway = Carriage.create(settings)?
   let key = Settings.keyBytes(&settings.digestKey)?
   let model = learned(App.QUESTION_MODEL)?
-  Ok(Runtime{..over(gateway, key, settings.siteUrl, model), reportKey: settings.reportKey, ownershipFile: settings.ownershipFile})
+  Ok(Runtime{..over(gateway, key, settings.siteUrl, model), papers: papers()?, detector: learned(App.PAPER_MODEL)?, reportKey: settings.reportKey, ownershipFile: settings.ownershipFile})
 }
 
 /// A runtime over a given gateway, also used by tests.
 export fn over(gateway: Gateway.Gateway, digestKey: Bytes, siteUrl: Str, model: Model.Model) -> Runtime {
-  Runtime{gateway: gateway, digestKey: digestKey, siteUrl: siteUrl, reportKey: "", ownershipFile: "", model: model, ordinary: mapOf(model.ordinary.concat(Vocabulary.common()).map(|word: Str| (word, true))), catalogue: Catalogue.ORIGINAL, memory: Sync.cell(mapOf([]))}
+  Runtime{gateway: gateway, digestKey: digestKey, siteUrl: siteUrl, reportKey: "", ownershipFile: "", model: model, papers: [], detector: Model.NOTHING, ordinary: mapOf(model.ordinary.concat(Vocabulary.common()).map(|word: Str| (word, true))), catalogue: Catalogue.ORIGINAL, memory: Sync.cell(mapOf([]))}
 }
 
 /// The same runtime in another language: its pages are told with a catalogue, and the database answers in it.
@@ -55,10 +58,18 @@ export fn messages(language: Str) -> Result[Catalogue.Catalogue, Str] {
   }
 }
 
-/// The question model a training left in a file.
+/// The documents kept as evidence.
+export fn papers() -> Result[Array[Paper.Paper], Str] {
+  match readFile(App.PAPER_INDEX) {
+    case Ok(text) => Ok(Paper.index(text))
+    case Err(_) => Err("the index of documents is missing: " + App.PAPER_INDEX)
+  }
+}
+
+/// The model a training left in a file.
 export fn learned(path: Str) -> Result[Model.Model, Str] {
   match readFile(path) {
     case Ok(text) => Model.read(text)
-    case Err(_) => Err("the question model is missing: " + path)
+    case Err(_) => Err("a model is missing: " + path)
   }
 }

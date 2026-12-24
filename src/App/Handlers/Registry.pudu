@@ -6,6 +6,7 @@ import App.Messages as Messages
 import Constants.Supabase as Supabase
 import Domain.Filters as Filters
 import Domain.Inquiry as Inquiry
+import Domain.Paper as Paper
 import Domain.Problem as Problem
 import Domain.Question as Question
 import PuduLangMediator.Context as Context
@@ -13,6 +14,7 @@ import PuduLangMediator as Messaging
 import PuduLangMediator.Registration as Registration
 import Services.Assistant as Assistant
 import Services.Inquiries as Inquiries
+import Services.Papers as Papers
 import Services.Registry as Reader
 import Services.Runtime as Runtime
 import Services.Tips as Tips
@@ -47,6 +49,7 @@ export fn registrations(kinds: &Messages.Kinds, runtime: &Runtime.Runtime) -> Ar
     answers(&kinds.table, |state: Str| Reader.read(&held, &Api.table(state))),
     answers(&kinds.library, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.SOURCES_PAGE))),
     answers(&kinds.exported, |_asked: ()| Reader.everyCase(&held)),
+    answers(&kinds.paper, |asked: Paper.Asked| Papers.read(&held, &asked)),
     answers(&kinds.inquiry, |asked: Inquiry.Asked| Inquiries.answer(&held, &asked)),
     answers(&kinds.sitemap, |_asked: ()| Reader.read(&held, &Api.plain(Supabase.SITEMAP_ENTRIES))),
     answers(&kinds.question, |asked: Question.Asked| Assistant.answer(&held, &asked)),

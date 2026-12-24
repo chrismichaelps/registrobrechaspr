@@ -13,6 +13,7 @@ import Domain.Country as Country
 import Domain.Dialogue as Dialogue
 import Domain.Filters as Filters
 import Domain.Manner as Manner
+import Domain.Paper as Paper
 import Domain.Problem as Problem
 import Domain.Question as Question
 import Domain.Registry as Registry
@@ -60,6 +61,13 @@ type Records = { statistics: Registry.Statistics, cases: Array[Case.Exported], s
 
 /// The answers to what was asked, made only of records of the registry: one, or as many as were asked at once.
 export fn answer(runtime: &Runtime.Runtime, asked: &Question.Asked) -> Problem.Answer[Array[Question.Reading]] {
+  Result.map(considered(runtime, asked), |readings: Array[Question.Reading]| readings.map(|read: Question.Reading| {
+        if Option.isNone(&read.subject) { read } else { Question.Reading{..read, papers: Paper.among(&runtime.papers, &Case.cited(&read.cases))} }
+      }))
+}
+
+/// What was asked, understood, with its records.
+fn considered(runtime: &Runtime.Runtime, asked: &Question.Asked) -> Problem.Answer[Array[Question.Reading]] {
   let country: Problem.Answer[Country.Country] = Reader.read(runtime, &Api.plain(Supabase.USA_PAGE))
   let records = Records{country: Result.unwrapOr(country, Country.Country{readOn: "", states: []}), statistics: Reader.read(runtime, &Api.plain(Supabase.STATISTICS_PAGE))?, cases: Reader.everyCase(runtime)?, sanctions: Reader.read(runtime, &Api.plain(Supabase.SANCTIONS_PAGE))?}
   let words = Dialogue.dated(&Words.split(asked.text), asked.year)
@@ -95,7 +103,7 @@ fn isPlain(kind: &Question.Kind) -> Bool {
 
 /// An answer that reads nothing of the question.
 fn silent(records: &Records, asked: &Question.Asked, kind: Question.Kind) -> Question.Reading {
-  Question.Reading{text: if kind == Question.Private { "" } else { asked.text }, words: [], kind: kind, subject: None, filters: Question.NOTHING.filters, cases: [], statistics: records.statistics, sanctions: [], sizes: Question.sizes(&records.cases), given: asked.memory, kept: asked.memory, offer: None}
+  Question.Reading{text: if kind == Question.Private { "" } else { asked.text }, words: [], kind: kind, subject: None, filters: Question.NOTHING.filters, cases: [], statistics: records.statistics, sanctions: [], sizes: Question.sizes(&records.cases), given: asked.memory, kept: asked.memory, offer: None, papers: []}
 }
 
 /// One question, understood after what the conversation remembers.

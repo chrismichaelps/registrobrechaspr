@@ -1,0 +1,78 @@
+/** @Domain.Paper.Record — a document kept as evidence, its pages, and the passages found in one */
+module Domain.Paper
+
+import Std.Option as Option
+import Assistant.Passages as Passages
+
+/** @Domain.Paper.Paper — a document the registry cites and keeps a copy of, the same as its fingerprint says */
+export type Paper = { slug: Str, url: Str, title: Str, publisher: Str, official: Bool, pages: Int, bytes: Int, sha256: Str, readOn: Str }
+
+/** @Domain.Paper.Box — a place on a page, in thousandths of its width */
+export type Box = { left: Int, top: Int, width: Int, height: Int }
+
+/** @Domain.Paper.Sentence — what a sentence says and the lines it takes */
+export type Sentence = { text: Str, boxes: Array[Box] }
+
+/** @Domain.Paper.Sheet — a page: how high it is for a width of a thousand, and its sentences */
+export type Sheet = { height: Int, sentences: Array[Sentence] }
+
+/** @Domain.Paper.Passage — sentences that follow one another and tell the same matter */
+export type Passage = { matter: Str, boxes: Array[Box] }
+
+/** @Domain.Paper.Asked — the page of a document someone opens */
+export type Asked = { slug: Str, page: Int }
+
+/** @Domain.Paper.Reading — a page as it was just read */
+export type Reading = { paper: Paper, page: Int, height: Int, passages: Array[Passage] }
+
+/// The matters a passage may tell, in the order a reader looks for them.
+export const MATTERS: Array[Str] = ["hechos", "datos", "respuesta", "pasos", "plazo", "dinero", "contacto"]
+
+/// Fields of a line of the index, and of a line of a document.
+const INDEXED: Int = 9
+const PLACED: Int = 3
+
+/// A number written in a file, or zero.
+fn number(text: Str) -> Int { Option.unwrapOr(text.toInt(), 0) }
+
+/// The documents an index lists.
+export fn index(text: Str) -> Array[Paper] {
+  text.split("\n").filter(|line: Str| !line.startsWith("#")).map(|line: Str| line.split("\t")).filter(|parts: Array[Str]| parts.length() == INDEXED).map(|parts: Array[Str]| Paper {
+      slug: parts[0], url: parts[1], title: parts[2], publisher: parts[3], official: parts[4] == "1", pages: number(parts[5]), bytes: number(parts[6]), sha256: parts[7], readOn: parts[8]
+    })
+}
+
+/// The places written as four numbers each.
+fn boxes(text: Str) -> Array[Box] {
+  text.split(";").map(|one: Str| one.split(" ").map(|side: Str| number(side))).filter(|sides: Array[Int]| sides.length() == 4).map(|sides: Array[Int]| Box{left: sides[0], top: sides[1], width: sides[2], height: sides[3]})
+}
+
+/// A page of a document's file: the first line has the height of each page, and every other a page, its places, and a sentence.
+export fn sheet(text: Str, page: Int) -> Option[Sheet] {
+  let lines = text.split("\n")
+  let heights = lines[0].split(" ")
+  if page < 1 || page > heights.length() { return None }
+  let own = show(page)
+  let sentences = lines.slice(1, lines.length()).map(|line: Str| line.split("\t")).filter(|parts: Array[Str]| parts.length() == PLACED && parts[0] == own).map(|parts: Array[Str]| Sentence{text: parts[2], boxes: boxes(parts[1])})
+  Some(Sheet{height: number(heights[page - 1]), sentences: sentences})
+}
+
+/// The sentences worth pointing at, joined with those that follow on the same matter.
+export fn passages(sentences: &Array[Sentence], found: &Array[Passages.Found]) -> Array[Passage] {
+  var told: Array[Passage] = []
+  var before = ""
+  for i in 0..sentences.length() {
+    let matter = if Passages.isTold(&found[i]) { found[i].matter } else { "" }
+    if !matter.isEmpty() {
+      if matter == before {
+        let last = told[told.length() - 1]
+        told = told.slice(0, told.length() - 1).push(Passage{..last, boxes: last.boxes.concat(sentences[i].boxes)})
+      } else { told = told.push(Passage{matter: matter, boxes: sentences[i].boxes}) }
+    }
+    before = matter
+  }
+  told
+}
+
+/// The documents among some addresses, each once.
+export fn among(papers: &Array[Paper], addresses: &Array[Str]) -> Array[Paper] { papers.filter(|one: Paper| addresses.contains(one.url)) }

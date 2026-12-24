@@ -5,6 +5,7 @@ import Std.Option as Option
 import Domain.Case as Case
 import Domain.Country as Country
 import Domain.Filters as Filters
+import Domain.Paper as Paper
 import Domain.Question as Question
 import Domain.Registry as Registry
 
@@ -78,7 +79,8 @@ export type Reading = {
   statistics: Registry.Statistics,
   filters: Filters.Cases,
   given: Question.Memory,
-  kept: Question.Memory
+  kept: Question.Memory,
+  papers: Array[Paper.Paper]
 }
 
 /// The intention of the Spanish assistant each topic is the same as.

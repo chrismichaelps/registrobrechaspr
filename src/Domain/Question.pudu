@@ -8,6 +8,7 @@ import Domain.Country as Country
 import Domain.Dialogue as Dialogue
 import Domain.Filters as Filters
 import Domain.Manner as Manner
+import Domain.Paper as Paper
 import Domain.Registry as Registry
 import Utils.Callback as Callback
 import Utils.Query as Query
@@ -204,7 +205,8 @@ export type Reading = {
   sizes: Array[Int],
   given: Memory,
   kept: Memory,
-  offer: Option[Dialogue.Offer]
+  offer: Option[Dialogue.Offer],
+  papers: Array[Paper.Paper]
 }
 
 /// The kinds answered with a list of cases.

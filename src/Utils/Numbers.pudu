@@ -42,3 +42,6 @@ export fn sum(values: &Array[Int]) -> Int {
   for value in *values { total = total + value }
   total
 }
+
+/// A file size as people say it.
+export fn size(bytes: Int) -> Str { if bytes >= 1000000 { show(bytes / 1000000) + "." + show((bytes % 1000000) / 100000) + " MB" } else { show((bytes + 999) / 1000) + " KB" } }

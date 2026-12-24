@@ -5,6 +5,7 @@ import Domain.Case as Case
 import Domain.Country as Country
 import Domain.Filters as Filters
 import Domain.Inquiry as Inquiry
+import Domain.Paper as Paper
 import Domain.Problem as Problem
 import Domain.Question as Question
 import Domain.Registry as Registry
@@ -38,6 +39,7 @@ export type Kinds = {
   table: Asks[Str, Country.Export],
   library: Asks[(), Registry.Library],
   exported: Asks[(), Array[Case.Exported]],
+  paper: Asks[Paper.Asked, Paper.Reading],
   inquiry: Asks[Inquiry.Asked, Inquiry.Reading],
   sitemap: Asks[(), Registry.Index],
   question: Asks[Question.Asked, Array[Question.Reading]],
@@ -73,6 +75,7 @@ export fn kinds() -> Kinds {
     table: kind("registry.table", READ),
     library: kind("registry.library", READ),
     exported: kind("registry.exported", READ),
+    paper: kind("registry.paper", READ),
     inquiry: kind("registry.inquiry", READ),
     sitemap: kind("registry.sitemap", READ),
     question: kind("registry.question", READ),

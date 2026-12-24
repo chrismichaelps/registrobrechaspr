@@ -117,6 +117,9 @@ export const BREACH: Str = "brecha"
 /// The record name of an incident: an attack without proven exposure.
 export const INCIDENT: Str = "incidente"
 
+/// The addresses of the sources of some cases.
+export fn cited(cases: &Array[Exported]) -> Array[Str] { cases.reduce(|every: Array[Str], one: Exported| every.concat(one.sources), []) }
+
 /// Whether a card is a breach.
 export fn isBreach(card: &Card) -> Bool { card.record == BREACH }
 

@@ -14,13 +14,18 @@ export const DESCRIPTION: Str = "Registro público de brechas de seguridad con d
 export const THEME_COLOR: Str = "#0b2545"
 
 /// Query suffix of every file address, so a deployment replaces cached copies; the style sheet repeats it for its pictures.
-export const ASSET_VERSION: Str = "37"
+export const ASSET_VERSION: Str = "38"
 
 /// People living in Puerto Rico on July 1, 2026, by the estimate the sources page cites as `censo-poblacion`.
 export const POPULATION: Int = 3175130
 
 /// The file the training in `model/` writes and the server reads when it starts.
 export const QUESTION_MODEL: Str = "model/preguntas.json"
+
+/// What the documents need: the index of those kept, the model that reads them, and the folder of their sentences.
+export const PAPER_INDEX: Str = "model/documentos.tsv"
+export const PAPER_MODEL: Str = "model/documentos.json"
+export const PAPERS: Str = "public/assets/documentos/"
 
 /// The folder with the messages of each language, and the one there is.
 export const MESSAGES: Str = "locale/"

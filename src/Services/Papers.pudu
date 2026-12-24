@@ -1,0 +1,18 @@
+/** @Services.Papers.Reader — opens a page of a document and says what each part of it tells, at the moment it is asked for */
+module Services.Papers
+
+import Std.Option as Option
+import Assistant.Passages as Passages
+import Constants.App as App
+import Domain.Paper as Paper
+import Domain.Problem as Problem
+import Services.Runtime as Runtime
+
+/// The page asked for, just read by the detector. Only a document of the index is ever looked for.
+export fn read(runtime: &Runtime.Runtime, asked: &Paper.Asked) -> Problem.Answer[Paper.Reading] {
+  let Some(paper) = Option.fromArray(&runtime.papers.filter(|one: Paper.Paper| one.slug == asked.slug)) else { return Err(Problem.Missing) }
+  let Ok(text) = readFile(App.PAPERS + paper.slug + ".tsv") else { return Err(Problem.Unavailable("the sentences of a document are missing: " + paper.slug)) }
+  let Some(sheet) = Paper.sheet(text, asked.page) else { return Err(Problem.Missing) }
+  let found = Passages.read(&runtime.detector, &sheet.sentences.map(|one: Paper.Sentence| one.text))
+  Ok(Paper.Reading{paper: paper, page: asked.page, height: sheet.height, passages: Paper.passages(&sheet.sentences, &found)})
+}
