@@ -1,0 +1,75 @@
+/** @Assistant.Passages.Detector — says what each sentence of a document is about, by its words and by the sentences around it */
+module Assistant.Passages
+
+import Std.Text as StdText
+import Assistant.Model as Model
+import Assistant.Words as Words
+
+/** @Assistant.Passages.Found — the matter of a sentence and how likely it is, from 0 to 1 */
+export type Found = { matter: Str, likelihood: Float }
+
+/// The matter of a sentence that tells nothing a reader looks for.
+export const REST: Str = "otro"
+/// How likely a matter must be for its sentence to be pointed at. Below this nothing is said of it.
+export const SURE: Float = 0.45
+/// How much each neighbour weighs beside the sentence itself: a letter tells one thing at a time.
+const NEIGHBOUR: Float = 0.15
+
+/// What stands for an amount of money, a telephone, an address of the network, a month, and any other number.
+const MONEY: Str = "xdinero"
+const PHONE: Str = "xtelefono"
+const PLACE: Str = "xweb"
+const MONTH: Str = "xmes"
+const NUMBER: Str = "xnumero"
+/// The months in both languages. «May» is left out: in English it is more often a verb.
+const MONTHS: Array[Str] = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre", "january", "february", "march", "april", "june", "july", "august",
+  "september", "october", "november", "december"
+]
+const DIGITS: Str = "0123456789"
+
+/// The words of a sentence as the model reads them: numbers, dates, telephones, and addresses say what they are and not which.
+export fn words(text: Str) -> Array[Str] {
+  var kept: Array[Str] = []
+  for written in StdText.words(text) {
+    if written.contains("$") { kept = kept.push(MONEY) } else if isPlace(written) { kept = kept.push(PLACE) } else if isPhone(written) { kept = kept.push(PHONE) } else {
+      kept = kept.concat(Words.masked(&Words.split(written), Words.NOWHERE).map(|word: Str| if MONTHS.contains(word) { MONTH } else if StdText.anyChar(word, isDigit) { NUMBER } else { word }))
+    }
+  }
+  kept
+}
+
+/// Whether a character is a digit.
+fn isDigit(c: Char) -> Bool { DIGITS.contains(StdText.singleton(c)) }
+
+/// Whether a written word is an address of the network.
+fn isPlace(written: Str) -> Bool { ["www.", "http", ".com", ".gov", ".org"].filter(|mark: Str| written.toLower().contains(mark)).length() > 0 }
+
+/// Whether a written word ends like a telephone: three digits, a dash, and four more.
+fn isPhone(written: Str) -> Bool {
+  let parts = written.replace(",", "").replace(".", "").replace(";", "").replace(")", "").split("-")
+  let count = parts.length()
+  count > 1 && parts[count - 1].length() == 4 && parts[count - 2].length() == 3 && StdText.allChars(parts[count - 1] + parts[count - 2], isDigit)
+}
+
+/// What each sentence of a page is about, in their order.
+export fn read(model: &Model.Model, sentences: &Array[Str]) -> Array[Found] {
+  let alone = sentences.map(|text: Str| Model.likelihoods(model, &words(text), ""))
+  var found: Array[Found] = []
+  for i in 0..alone.length() {
+    var best = Found{matter: REST, likelihood: 0.0}
+    var whole = 0.0
+    for j in 0..model.intentions.length() {
+      let before = if i > 0 { alone[i - 1][j] } else { 0.0 }
+      let after = if i + 1 < alone.length() { alone[i + 1][j] } else { 0.0 }
+      let sum = alone[i][j] + NEIGHBOUR * (before + after)
+      whole = whole + sum
+      if sum > best.likelihood { best = Found{matter: model.intentions[j], likelihood: sum} }
+    }
+    found = found.push(Found{..best, likelihood: best.likelihood / whole})
+  }
+  found
+}
+
+/// Whether a sentence is worth pointing at.
+export fn isTold(found: &Found) -> Bool { found.matter != REST && found.likelihood >= SURE }

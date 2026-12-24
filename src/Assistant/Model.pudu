@@ -48,15 +48,15 @@ export const SURE: Float = 0.45
 export fn read(text: Str) -> Result[Model, Str] {
   match Json.decode(text) {
     case Ok(document) => match Model.decode(&document) {
-      case Ok(model) => if model.weights.length() == Words.BUCKETS * model.intentions.length() && model.bias.length() == model.intentions.length() { Ok(model) } else { Err("the question model does not match its vocabulary") }
-      case Err(problem) => Err("the question model could not be read: " + Json.explainDecode(&problem))
+      case Ok(model) => if model.weights.length() == Words.BUCKETS * model.intentions.length() && model.bias.length() == model.intentions.length() { Ok(model) } else { Err("the model does not match its vocabulary") }
+      case Err(problem) => Err("the model could not be read: " + Json.explainDecode(&problem))
     }
-    case Err(problem) => Err("the question model could not be read: " + Json.explain(&problem))
+    case Err(problem) => Err("the model could not be read: " + Json.explain(&problem))
   }
 }
 
-/// Every intention of masked words said after an intention, or after nothing, the likeliest first.
-export fn guesses(model: &Model, words: &Array[Str], after: Str) -> Array[Guess] {
+/// How likely each intention is for masked words said after an intention, or after nothing, in the order of the model.
+export fn likelihoods(model: &Model, words: &Array[Str], after: Str) -> Array[Float] {
   let lit = Words.features(words, after)
   let share = Words.share(lit.length())
   let count = model.intentions.length()
@@ -73,7 +73,13 @@ export fn guesses(model: &Model, words: &Array[Str], after: Str) -> Array[Guess]
   }
   var whole = 0.0
   for score in scores { whole = whole + Float.exp(score - highest) }
+  scores.map(|score: Float| Float.exp(score - highest) / whole)
+}
+
+/// Every intention of masked words said after an intention, or after nothing, the likeliest first.
+export fn guesses(model: &Model, words: &Array[Str], after: Str) -> Array[Guess] {
+  let likely = likelihoods(model, words, after)
   var found: Array[Guess] = []
-  for i in 0..count { found = found.push(Guess{intention: model.intentions[i], likelihood: Float.exp(scores[i] - highest) / whole}) }
+  for i in 0..likely.length() { found = found.push(Guess{intention: model.intentions[i], likelihood: likely[i]}) }
   found.sortBy(|left: Guess, right: Guess| left.likelihood > right.likelihood)
 }

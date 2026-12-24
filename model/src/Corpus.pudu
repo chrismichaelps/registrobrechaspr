@@ -1,0 +1,74 @@
+/** @Corpus.Patterns — written patterns, and the many sentences each one stands for */
+module Corpus
+
+import Kit.Random.Sources.Stream as Streams
+
+/** @Corpus.Pattern — a sentence with places to fill, and the matter it is about */
+export type Pattern = { matter: Str, text: Str }
+
+/** @Corpus.Corpus — the patterns and what each named place may hold */
+export type Corpus = { patterns: Array[Pattern], lists: Map[Str, Array[Str]] }
+
+/// How a list of choices is named in the file.
+const LIST: Str = "@"
+/// A choice may hold another place, and that one another; no list goes deeper.
+const DEPTH: Int = 4
+
+/// The corpus of a file.
+export fn read(path: Str) -> Result[Corpus, Str] {
+  match readFile(path) {
+    case Ok(text) => {
+      let lines = text.split("\n").filter(|line: Str| line.contains("\t") && !line.startsWith("#")).map(|line: Str| line.split("\t"))
+      Ok(Corpus {
+          patterns: lines.filter(|parts: Array[Str]| !parts[0].startsWith(LIST)).map(|parts: Array[Str]| Pattern{matter: parts[0], text: parts[1]}),
+          lists: mapOf(lines.filter(|parts: Array[Str]| parts[0].startsWith(LIST)).map(|parts: Array[Str]| (parts[0].drop(1), parts[1].split("|"))))
+        })
+    }
+    case Err(_) => Err("could not read " + path)
+  }
+}
+
+/// The text with every place between two marks filled by a drawn choice.
+fn filled(text: Str, open: Str, close: Str, choices: fn(Str) -> Array[Str], stream: Streams.Stream) -> (Streams.Stream, Str) {
+  var drawn = stream
+  let parts = text.split(open)
+  var said = parts[0]
+  for i in 1..parts.length() {
+    let end = parts[i].indexOf(close)
+    if end < 0 { said = said + open + parts[i] } else {
+      let offered = choices(parts[i].take(end))
+      let (next, at) = Streams.below(&drawn, offered.length())
+      drawn = next
+      said = said + offered[at] + parts[i].drop(end + close.length())
+    }
+  }
+  (drawn, said)
+}
+
+/// One of the sentences a pattern stands for.
+fn spoken(corpus: &Corpus, text: Str, stream: Streams.Stream) -> (Streams.Stream, Str) {
+  let lists = corpus.lists
+  var (drawn, said) = filled(text, "[", "]", |inside: Str| inside.split("|"), stream)
+  for _turn in 0..DEPTH {
+    let (next, more) = filled(said, "\{", "\}", |name: Str| match lists.get(name) { case Some(found) => found case None => panic("no list is named " + name) }, drawn)
+    drawn = next
+    said = more
+  }
+  (drawn, said)
+}
+
+/// Different sentences of every pattern, up to `most` each.
+export fn sentences(corpus: &Corpus, most: Int, seed: Int) -> Array[Pattern] {
+  var stream = Streams.seeded(seed)
+  var made: Array[Pattern] = []
+  for pattern in corpus.patterns {
+    var own: Array[Str] = []
+    for _turn in 0..most {
+      let (next, said) = spoken(corpus, pattern.text, stream)
+      stream = next
+      if !own.contains(said) { own = own.push(said) }
+    }
+    made = made.concat(own.map(|text: Str| Pattern{matter: pattern.matter, text: text}))
+  }
+  made
+}

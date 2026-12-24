@@ -1,0 +1,112 @@
+/** @Papers.Program — learns what the sentences of a document are about, sits a rehearsal and an exam, and writes the model */
+module Papers
+
+import Std.Fmt as Fmt
+import Std.Io as Io
+import Std.Json as Json
+import Std.Option as Option
+import Assistant.Model as Model
+import Assistant.Passages as Passages
+import Corpus as Corpus
+import Fit as Fit
+import Kit.Core.Errors.Error {Fallible}
+import Phrases as Phrases
+
+/// Sentences drawn from each pattern, and times all of them are gone over.
+const WAYS: Int = 40
+const ROUNDS: Int = 30
+/// What is learned from, and where the model is written.
+const TAUGHT: Str = "data/parrafos.tsv"
+const MODEL: Str = "documentos.json"
+/// Private files: real sentences with their matter, apart from what is taught. The rehearsal is looked at to choose; the exam is not.
+const REHEARSAL: Str = "../data/documentos/ensayo.tsv"
+const EXAM: Str = "../data/documentos/examen.tsv"
+/// The documents: their index and the folder of their sentences.
+const INDEX: Str = "documentos.tsv"
+const DOCUMENTS: Str = "../public/assets/documentos/"
+/// Letters by which a sentence is recognized in its document.
+const KNOWN: Int = 40
+
+/** @Papers.Read — a sentence of a document and what the model takes it for beside its neighbours */
+type Read = { text: Str, found: Passages.Found }
+
+/// The lines of a file, each in its fields.
+fn lines(path: Str) -> Result[Array[Array[Str]], Str] {
+  match readFile(path) {
+    case Ok(text) => Ok(text.split("\n").filter(|line: Str| line.contains("\t") && !line.startsWith("#")).map(|line: Str| line.split("\t")))
+    case Err(_) => Err("could not read " + path)
+  }
+}
+
+/// Every sentence of the documents, read page by page as the site does.
+fn documents(model: &Model.Model) -> Result[Array[Read], Str] {
+  var all: Array[Read] = []
+  for paper in lines(INDEX)? {
+    let told = lines(DOCUMENTS + paper[0] + ".tsv")?
+    for page in 1..Option.unwrapOr(paper[5].toInt(), 0) + 1 {
+      let texts = told.filter(|parts: Array[Str]| parts[0] == show(page)).map(|parts: Array[Str]| parts[2])
+      let found = Passages.read(model, &texts)
+      for i in 0..texts.length() { all = all.push(Read{text: texts[i], found: found[i]}) }
+    }
+  }
+  Ok(all)
+}
+
+/// How a list of marked sentences comes out: those right, and of those pointed at, how many rightly.
+fn examine(name: Str, asked: &Array[Array[Str]], read: &Array[Read], loud: Bool) -> Str {
+  var right = 0
+  var pointed = 0
+  var rightly = 0
+  var worth = 0
+  for one in *asked {
+    let start = one[1].take(KNOWN)
+    let known = read.filter(|other: Read| other.text.startsWith(start))
+    if known.isEmpty() { panic("a marked sentence is in no document: " + start) }
+    let found = known[0].found
+    if one[0] != Passages.REST { worth = worth + 1 }
+    if found.matter == one[0] { right = right + 1 }
+    if Passages.isTold(&found) {
+      pointed = pointed + 1
+      if found.matter == one[0] { rightly = rightly + 1 }
+    }
+    if loud && found.matter != one[0] { let _said = Io.writeErrorLine("  " + one[0] + " -> " + found.matter + " " + Fmt.sprintf("%.2f", &[found.likelihood.toText()]) + "  " + one[1].take(100)) }
+  }
+  name + ": " + show(right) + " of " + show(asked.length()) + " right; " + show(rightly) + " of " + show(pointed) + " pointed at rightly, of " + show(worth) + " worth it"
+}
+
+/// Learns from the drawn sentences and writes the model.
+fn learned(taught: &Array[Phrases.Phrase]) -> Fallible[Model.Model] {
+  let matters = Fit.intentions(taught)
+  Ok(Fit.compact(&Fit.fitted(taught, &matters, ROUNDS)?, &matters, &[]))
+}
+
+/// Runs from the folder of this package, after `scripts/documentos.py read`.
+fn main() -> Int {
+  match work() {
+    case Ok(said) => {
+      let _said = Io.writeLine(said)
+      0
+    }
+    case Err(problem) => {
+      let _said = Io.writeErrorLine(problem)
+      1
+    }
+  }
+}
+
+/// Teaches, rehearses, examines, and writes the model with its mark.
+fn work() -> Result[Str, Str] {
+  let corpus = Corpus.read(TAUGHT)?
+  let taught = Corpus.sentences(&corpus, WAYS, 1).map(|one: Corpus.Pattern| Phrases.Phrase{intention: one.matter, words: Passages.words(one.text), after: []})
+  let _said = Io.writeErrorLine(show(corpus.patterns.length()) + " patterns, " + show(taught.length()) + " sentences")
+  let model = match learned(&taught) {
+    case Ok(found) => found
+    case Err(problem) => { return Err(problem.message) }
+  }
+  let read = documents(&model)?
+  let marks = [examine("rehearsal", &lines(REHEARSAL)?, &read, true), examine("exam", &lines(EXAM)?, &read, false)]
+  match writeFile(MODEL, Json.encode(&model.encode())) {
+    case Ok(_) => Ok(marks.join("\n"))
+    case Err(_) => Err("could not write " + MODEL)
+  }
+}

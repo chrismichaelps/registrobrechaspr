@@ -1,0 +1,463 @@
+# Oraciones para enseñar qué cuenta cada parte de un documento. Ninguna está tomada de un documento real.
+# @nombre<TAB>opciones separadas por |. tema<TAB>patrón: {nombre} toma una opción de su lista y [a|b|] una de las que trae.
+@fecha	el {n} de {mes} de {ano}|el {n} de {mes}|a principios de {mes} de {ano}|en {mes} de {ano}|alrededor del {n} de {mes} de {ano}
+@dia	{n} de {mes} de {ano}|{n} de {mes}|{n}/{n}/{ano}
+@date	on {month} {n}, {ano}|on {month} {n}|in {month} {ano}|on or around {month} {n}, {ano}|in early {month} {ano}|on or about {month} {n}, {ano}
+@day	{month} {n}, {ano}|{month} {n}
+@mes	enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre
+@month	January|February|March|April|May|June|July|August|September|October|November|December
+@n	1|2|4|5|7|9|11|12|15|18|20|23|27|30
+@ano	2021|2022|2023|2024|2025|2026
+@quien	la empresa|el hospital|la agencia|el banco|la compañía|la entidad|la universidad|la cooperativa|el proveedor|el municipio|la clínica|la organización
+@who	the company|the hospital|we|the bank|the provider|the vendor|our organization|the carrier|the defendant|the agency|the university|the insurer
+@they	The company|The hospital|We|The bank|Our service provider|The vendor|The insurer|The agency|The defendant|The clinic|The carrier
+@ladron	un tercero no autorizado|personas no autorizadas|un grupo de atacantes|un actor malicioso|un intruso|un grupo criminal|personas ajenas a la entidad
+@thief	an unauthorized party|an unauthorized third party|a cybercriminal group|an unknown actor|an outside individual|threat actors|a hacker|an intruder
+@sistema	la red|los servidores|un sistema de archivos|la plataforma en línea|las cuentas de correo|los equipos|la base de datos|un programa de transferencia de archivos
+@system	our network|certain servers|a file storage system|its computer systems|an email account|an online platform|a cloud environment|a file transfer tool|a database
+@gente	los clientes|los pacientes|los empleados|los estudiantes|los beneficiarios|las personas|los ciudadanos
+@people	customers|patients|employees|students|members|individuals|policyholders|consumers
+@dato	el nombre completo|la dirección|la fecha de nacimiento|el número de seguro social|el número de licencia de conducir|el número de cuenta|el número de tarjeta|el historial médico|el diagnóstico|la información del plan médico|el correo electrónico|el teléfono|el número de pasaporte|la contraseña|el salario
+@data	full name|address|date of birth|Social Security number|driver's license number|bank account number|credit card number|medical history|diagnosis|health insurance information|email address|phone number|passport number|password|tax identification number|treatment information|routing number|state identification number
+@cifra	$25|$40|$75|$100|$250|$1,500|$2,000|$10,000|$75,000|$100,000|$350,000|$1,000,000|$2.5 millones
+@sum	$25|$40|$75|$100|$250|$1,500|$2,000|$10,000|$75,000|$100,000|$350,000|$1,000,000|$2.5 million
+@tel	787-555-0134|1-800-555-0156|(888) 555-0199|1-877-555-0112
+@web	www.ejemplo.com|https://www.ejemplo.gov/ayuda|AcuerdoEjemplo.com
+@buro	Equifax|Experian|TransUnion
+@meses	doce meses|24 meses|un año|dos años|12 meses
+@months	twelve months|24 months|one year|two years|12 months|two (2) years
+hechos	Qué [ocurrió|pasó|sucedió]
+hechos	[Descripción|Resumen|Detalles] del incidente
+hechos	{fecha}, {quien} detectó actividad [sospechosa|inusual|no autorizada] en {sistema}
+hechos	{fecha}, {quien} [descubrió|supo|advirtió|confirmó] que {ladron} [entró a|tuvo acceso a|accedió a] {sistema}
+hechos	{ladron} [obtuvo|logró] acceso a {sistema} y [copió|extrajo|descargó|cifró] archivos
+hechos	La investigación [determinó|reveló|confirmó|mostró] que {ladron} [accedió a|permaneció en|entró a] {sistema} entre el {dia} y el {dia}
+hechos	{quien} fue [víctima|objeto|blanco] de un [ataque de ransomware|ataque cibernético|ciberataque|secuestro de datos]
+hechos	El [incidente|ataque|suceso] [afectó|alcanzó|comprometió] {sistema} e interrumpió [el servicio|las operaciones|la atención al público]
+hechos	{fecha} un proveedor informó a {quien} que [sus sistemas fueron vulnerados|sufrió un incidente de seguridad|hubo acceso no autorizado a sus archivos]
+hechos	Un empleado [accedió sin permiso a|consultó sin autorización|se llevó] expedientes de {gente}
+hechos	El acceso [no autorizado|indebido] [ocurrió|comenzó|se produjo] {fecha} [y terminó días después|]
+hechos	Los atacantes entraron mediante [un correo engañoso|una contraseña robada|una vulnerabilidad del programa|una cuenta comprometida]
+hechos	Durante el [trimestre|periodo] se [atendió|investigó|reportó] un incidente que afectó a [una agencia|una corporación pública|un municipio|varias entidades del gobierno]
+hechos	{fecha}, [la oficina|el centro de respuesta|la agencia] recibió [una notificación|un aviso|varias notificaciones] de [una entidad|varias agencias] sobre un [ataque|incidente|acceso no autorizado]
+hechos	Las entidades [informaron|reportaron] haber sido [atacadas|afectadas|víctimas de un ataque] por medio de {sistema}
+hechos	{quien} [tardó semanas en|no cumplió con|se demoró en] [informar|notificar] la brecha a [las autoridades|los afectados|la agencia federal]
+hechos	Se [perdió|robó|extravió] una [computadora|memoria portátil|caja de documentos] con información de {gente}
+hechos	Cerca de {n},000 [personas|pacientes|clientes] resultaron afectados por [el incidente|la brecha|el ataque]
+hechos	Hasta ahora [no hay|no tenemos] [evidencia|indicios] de que la información se haya [usado|publicado] para [fraude|robo de identidad]
+hechos	La causa del incidente fue [un error de configuración|la falta de actualización de un sistema|el robo de credenciales]
+hechos	What [Happened|occurred|happened]
+hechos	[Summary|Description|Overview] of the [incident|event|breach]
+hechos	{date}, {who} [detected|discovered|identified|noticed] [suspicious|unusual|unauthorized] activity [on|within|in] {system}
+hechos	{date}, {who} [learned|discovered|became aware|was informed] that {thief} [had gained access to|accessed|had entered] {system}
+hechos	{who} [became aware of|learned of|was alerted to] a [cyberattack|cybersecurity event|data security incident|ransomware event] [affecting|involving] {system}
+hechos	{thief} [gained|obtained] access to {system} and [copied|downloaded|encrypted|took|removed] [certain files|documents|records]
+hechos	The investigation [found|determined|revealed|concluded] that {thief} [accessed|viewed|acquired|copied] [files|data|certain documents] between {day} and {day}
+hechos	{they} [was|were] the [victim|target] of a [ransomware attack|cyberattack|phishing attack|sophisticated attack]
+hechos	{they} [learned|discovered] {date} [it|they] had been [targeted|attacked|hacked] by {thief}
+hechos	{they} notified us {date} that [its systems had been accessed|there was unauthorized access to data it holds|it had suffered a security incident]
+hechos	In {month} {ano}, {who} learned that {people} data had been [breached|stolen|exposed]
+hechos	A [vendor|third-party provider|service provider] that [handles|processes|stores] data for us had a [cybersecurity incident|security event] that affected [some|certain] {people}
+hechos	The unauthorized access [occurred|took place|began] {date} [and ended days later|]
+hechos	The [breach|incident] [affected|involved|impacted] [approximately|about|nearly] {n},000 {people}
+hechos	The [breach|incident] happened through [a stolen password|a phishing email|a software vulnerability|a compromised account]
+hechos	{who} [did not report|failed to report|waited weeks before reporting] the breach [on time|to the authorities|to regulators|promptly]
+hechos	Instead of notifying [regulators|the authorities] {who} spent [weeks|months] [debating|discussing] who was responsible
+hechos	{date} we [determined|identified|confirmed] that [information about you|your information|files with your data] was [in|contained in|part of] the affected files
+hechos	We have [no evidence|no indication] that your information has been [misused|used for fraud|published]
+hechos	The attack [encrypted|disabled|disrupted] {system} [and stopped operations|for several days|]
+hechos	An employee [viewed|accessed|took] {people} records without [permission|authorization]
+hechos	A laptop [containing|with] {people} information was [stolen|lost] {date}
+hechos	[Files|Data|Records] of current and former {people} may have been [accessed|compromised|taken] in the [incident|attack]
+hechos	This lawsuit [is about|arises from|concerns] a [data breach|cyberattack|security incident] that {who} [discovered|suffered] {date}
+hechos	We are writing to [tell|inform|notify] you about [an incident|a recent event|a data breach] that may [affect|involve] your [information|privacy]
+hechos	El {n} de {mes} de {ano} varias [agencias|entidades|oficinas] [avisaron|notificaron|alertaron] de [archivos cifrados|equipos bloqueados|intrusiones] en sus servidores
+hechos	Las [agencias|entidades] [impactadas|afectadas] sufrieron [la pérdida de acceso|el cifrado de sus archivos|la interrupción de sus servicios]
+datos	Qué [información|datos] [estuvo involucrada|se vieron afectados|quedaron expuestos]
+datos	[Información|Datos] [involucrados|afectados|comprometidos|expuestos]
+datos	La información [expuesta|afectada|comprometida] [incluye|puede incluir|incluía] {dato}, {dato} y {dato}
+datos	Los archivos [contenían|incluían|tenían] {dato}, {dato} y {dato} de {gente}
+datos	Entre los datos [comprometidos|afectados|sustraídos] [están|figuran|se encuentran] {dato} y {dato}
+datos	[Se expusieron|Quedaron expuestos|Pudieron verse] {dato}, {dato} y {dato}
+datos	Los datos [varían|cambian|son distintos] según [la persona|cada caso|el individuo] y pueden incluir {dato}
+datos	[No|En ningún caso] se vieron afectados {dato} ni {dato}
+datos	La carta que recibió [indica|detalla|dice] [qué datos suyos|cuál información suya] [quedaron expuestos|estuvo involucrada]
+datos	{dato}; {dato}; {dato}
+datos	Se trata de información [personal|médica|financiera] como {dato} y {dato}
+datos	Los expedientes [copiados|sustraídos] guardaban {dato} y {dato}
+datos	What [Information|Data|Personal Information] [Was Involved|was exposed|was affected|was compromised]
+datos	[Information|Data] [involved|affected|exposed]
+datos	The [information|data|personal information] [involved|affected|exposed|compromised] [includes|may include|may have included|included] {data}, {data}, and {data}
+datos	The files [contained|included|had] {people} {data}, {data}, and {data}
+datos	Your {data} and {data} [were|may have been] [present in|contained in|found in] the [files|records|affected data]
+datos	The [types|categories|kinds] of [information|data] [involved|present|exposed] [include|are|were] {data}, {data}, and {data}
+datos	The investigation [found|determined] that the following [data|information] about you was in the files: {data}, {data}
+datos	Personal information [means|includes|includes but is not limited to] {data}, {data}, {data}, and {data}
+datos	This information [includes|included|may include], but is not limited to, {data}, {data}, and {data}
+datos	The [information|data] [varies|differs|varied] [by|for each] [individual|person] and may include {data}
+datos	[Protected health information|Medical information|Financial information], such as {data} and {data}, was [exposed|involved|in the files]
+datos	{data}, {data}, and {data} were [exposed|stolen|compromised|viewed]
+datos	{data}; {data}; and {data}
+datos	Your {data} was not [affected|involved|exposed]
+datos	The letter [you received|we sent|sent to you] [lists|identifies|describes|explains] [which of your data|the information that|the data that] was [exposed|involved|affected]
+datos	[How can I know|How do I find out|Can I learn] which [of my data|information about me] was [exposed|affected|involved]
+datos	Was my {data} [exposed|affected|involved]
+datos	No {data} or {data} [were|was] [exposed|involved|affected]
+respuesta	Qué [estamos haciendo|hicimos|hemos hecho|hace la empresa]
+respuesta	[Medidas tomadas|Acciones realizadas|Nuestra respuesta]
+respuesta	{quien} [reforzó|fortaleció|mejoró|aumentó] [la seguridad|los controles|la protección|la vigilancia] de {sistema}
+respuesta	{quien} contrató [expertos forenses|especialistas en ciberseguridad|una firma externa] para [investigar|contener el ataque|recuperar los sistemas]
+respuesta	{quien} [notificó|avisó|informó] a [las autoridades|la policía|las personas afectadas|el gobierno federal] y [colabora|coopera] con la investigación
+respuesta	[Al detectar|Tras conocer|Después de] el incidente, {quien} [aisló|desconectó|protegió] {sistema} de inmediato
+respuesta	{quien} [ofrece|ofrecerá|está ofreciendo] {meses} de [monitoreo de crédito|protección de identidad] [gratis|sin costo|gratuito]
+respuesta	Se [restablecieron|recuperaron|restauraron] [los servicios|los sistemas|las operaciones] y se cambiaron las contraseñas
+respuesta	Se [implantaron|instalaron|añadieron|adoptaron] [medidas adicionales|controles nuevos|programas de detección] para [evitar que se repita|prevenir otro incidente]
+respuesta	[La oficina|El equipo de respuesta|Personal técnico] [asistió|apoyó|ayudó] a [la agencia|las entidades afectadas|el municipio] en la [contención|recuperación|investigación] del [ataque|incidente]
+respuesta	La [intervención|respuesta|acción] [rápida|oportuna|coordinada] [permitió|logró] [contener el ataque|limitar el daño|restablecer los servicios|recuperar los datos]
+respuesta	Como [resultado|consecuencia] del [incidente|ataque], se [actualizaron|reemplazaron|modernizaron] los [equipos|sistemas|servidores] [afectados|vulnerables]
+respuesta	A raíz del [incidente|ataque], se [revisan|revisaron|comenzó a revisar] [las políticas|los controles de acceso|las copias de respaldo|la arquitectura]
+respuesta	El equipo [se trasladó|acudió|se movilizó] a las [agencias|oficinas|instalaciones] afectadas para [ayudar|recuperar los equipos|coordinar la respuesta]
+respuesta	{quien} [envió|enviará|comenzó a enviar] cartas a [las personas afectadas|{gente}] {fecha}
+respuesta	What [We Are Doing|we are doing|the company is doing|we did in response]
+respuesta	{they} [took|has taken|have taken] [steps|measures|action] to [secure|protect|strengthen] {system}
+respuesta	{they} [immediately|promptly|quickly] [secured|isolated|shut down|disconnected] {system} and [began|started|launched|opened] an investigation
+respuesta	[Upon learning of|After discovering|Once we discovered|When we learned of] the [incident|attack|event], we [secured|protected|isolated] {system} and [investigated|started an investigation|called in experts]
+respuesta	{they} [hired|engaged|retained|worked with] [a cybersecurity firm|outside experts|forensic specialists] to [investigate|help us respond|assess the event]
+respuesta	{they} [notified|informed|alerted|contacted] [law enforcement|the FBI|regulators|the authorities] and [is|are] [cooperating|working with them]
+respuesta	{they} [is|are] offering [you|affected {people}|those affected] {months} of [free|complimentary] [credit monitoring|identity protection|identity theft protection services]
+respuesta	We [implemented|have implemented|added|adopted|have put in place] [additional|new|further|stronger] [safeguards|security measures|technical controls] to [prevent|help prevent|avoid] [a similar event|this from happening again]
+respuesta	{they} [has also|also] [adopted|introduced|implemented] [security measures|new policies|data protections] to [strengthen|improve] the security of its systems
+respuesta	{they} [began|started] [mailing|sending] [letters|notices|notifications] to [affected|potentially affected|impacted] {people} {date}
+respuesta	{they} [will|plans to] [contact|write to|notify|communicate with] [affected {people}|those affected] [directly|by mail|as required]
+respuesta	We [reset|changed] [all passwords|employee passwords] and [turned on|required] [multi-factor authentication|two step verification]
+respuesta	We [reviewed|conducted a review of|examined] the affected [files|data] to [confirm|determine|learn] [whose information was involved|what was affected]
+respuesta	We [increased|have increased|enhanced] [fraud monitoring|account monitoring|surveillance] [on all accounts|to protect our {people}]
+respuesta	{they} [reported|has reported] the [incident|event] to [state regulators|the attorney general|the federal government]
+respuesta	Affected {people} will [receive|be offered] {months} of [credit|medical|identity] monitoring at no cost
+respuesta	The services [were restored|are back online|resumed] and [data was recovered from backups|operations continue normally]
+respuesta	We take [this incident|the security of your information|your privacy] seriously and [acted|responded|are handling it] with [care|urgency|diligence]
+pasos	Qué [puede|debe] hacer [usted|ahora|para protegerse]
+pasos	[Pasos|Medidas|Recomendaciones] para proteger su [información|identidad|crédito]
+pasos	[Revise|Verifique|Examine] sus estados de cuenta [con frecuencia|cada mes|] y [avise a|notifique a|llame a] su banco si [nota|ve] [algo extraño|cargos que no reconoce|actividad sospechosa]
+pasos	[Solicite|Pida|Obtenga] una copia [gratuita|gratis] de su informe de crédito a {buro}
+pasos	[Coloque|Ponga|Active] una alerta de fraude en su [crédito|expediente de crédito]
+pasos	[Congele|Puede congelar|Considere congelar] su crédito con {buro}, {buro} y {buro}
+pasos	[Cambie|Actualice] sus contraseñas y [active|use] la verificación en dos pasos
+pasos	[Nunca|No] [comparta|entregue|revele] [su clave|su PIN|sus contraseñas] [con nadie|por teléfono|por correo]
+pasos	[Puede|Tiene derecho a] presentar una [querella|denuncia] ante [la policía|la Comisión Federal de Comercio] si es víctima de robo de identidad
+pasos	[Manténgase|Permanezca] [alerta|atento] ante [llamadas|correos|mensajes] [sospechosos|que pidan sus datos]
+pasos	Le [recomendamos|sugerimos|exhortamos a] [inscribirse|activar] [el servicio de monitoreo|la protección de identidad]
+pasos	La congelación de crédito es gratuita e impide que [otros|alguien] abran cuentas a su nombre
+pasos	What [You Can Do|you can do|should I do|can I do to protect myself]
+pasos	What [can|should] [customers|patients|affected people] do
+pasos	[Steps|Actions] you can take to [protect|safeguard] your [information|identity|credit]
+pasos	[Review|Check|Monitor|Watch] your [account statements|bank statements|bills|credit reports] [regularly|carefully|] and [report|question] [any suspicious activity|charges you do not recognize]
+pasos	You [can|may|are entitled to] [order|request|get|obtain] [a free|one free|a copy of your] credit report [every year|each year|once a year] from {buro}, {buro}, and {buro}
+pasos	To [order|get|request] [a free|your] credit report, [visit {web}|call {tel}|write to the bureaus]
+pasos	[Consider placing|You may place|You have the right to place|Place] a [fraud alert|security freeze|credit freeze] on your credit [file|report]
+pasos	A [fraud alert|security freeze|credit freeze] [tells|makes it harder for|keeps] [lenders|creditors|others] [to verify who you are|from opening accounts in your name|to approve credit without your consent]
+pasos	[An initial|A standard] fraud alert lasts [one year|for one year] and [victims of identity theft|victims] can get [one for seven years|an extended alert]
+pasos	It is free to [place|lift|remove] a [security freeze|credit freeze]
+pasos	To [request|place] a [freeze|security freeze], you [must|may need to|will have to] [give|provide] your {data}, {data}, and [proof of address|a copy of an identification card]
+pasos	[Change|Update] your passwords [often|regularly|] and [use|turn on] [two step verification|strong and unique passwords]
+pasos	[Never|Do not] [share|give out|reveal] your [PIN|password|account number] [with anyone|over the phone|by email]
+pasos	[Remain|Stay|We encourage you to remain|You should remain] [vigilant|alert|watchful] [against|for] [fraud|identity theft|suspicious messages]
+pasos	You [have the right to|may|can] file a police report if you [are a victim of|experience] [identity theft|fraud]
+pasos	[Report|You should report] [identity theft|suspected fraud] to [the police|your state attorney general|the Federal Trade Commission]
+pasos	[Contact|You can contact] the Federal Trade Commission to [learn|find out] [how to protect yourself|about fraud alerts|about credit freezes]
+pasos	To [enroll|sign up], [go to {web}|follow the instructions|use the code in your letter] 
+pasos	[Activate|Turn on] [the credit monitoring|alerts|notifications] [in your account|in the app|included in your membership]
+pasos	[Lock|Block] your card [in the app|from your phone] if you [lose it|see a charge you did not make]
+pasos	Ask the [bureaus|credit agencies] to [delete|remove|block] [fraudulent|false] [transactions|accounts] from your [report|file]
+pasos	We [encourage|recommend|advise] [you|{people}] to [check|review|obtain] [their credit reports|your credit report|account activity] [periodically|often]
+pasos	Under federal law you cannot be charged for a credit freeze
+plazo	[Fecha límite|Plazo|Fechas importantes]
+plazo	La fecha límite para [reclamar|inscribirse|excluirse|objetar|presentar el formulario] es el {dia}
+plazo	[Debe|Tiene que] [presentar|enviar|entregar] [su reclamación|el formulario|su solicitud] [a más tardar el|antes del|no más tarde del] {dia}
+plazo	El plazo para [inscribirse|reclamar|activar el servicio|objetar] [vence|termina|cierra] el {dia}
+plazo	Tiene hasta el {dia} para [reclamar|inscribirse|excluirse del acuerdo|activar el monitoreo]
+plazo	La [vista|audiencia] [final|de aprobación] [será|se celebrará|está señalada para] el {dia}
+plazo	Las [reclamaciones|solicitudes|objeciones] [recibidas|enviadas] después del {dia} no [se aceptarán|serán consideradas]
+plazo	[Deadline|Important dates|Key dates]
+plazo	[Deadline|Due date]: {day}
+plazo	{day}, by mail or online
+plazo	The deadline to [submit a claim|enroll|opt out|object|activate your membership|file a claim form] is {day}
+plazo	Please note the [deadline|last day] to [enroll|sign up|submit] is {day}
+plazo	[Claim forms|Claims|Requests for exclusion|Objections|Requests] must be [postmarked|received|submitted|mailed|filed] [by|no later than|on or before|before] {day}
+plazo	Your [request|claim|objection|letter] must be [mailed to the administrator|sent to the court|filed], postmarked [by|no later than] {day}
+plazo	You [must|have to|need to] [enroll|submit your claim|file a claim|send your form|submit a claim form online] [by|before|no later than] {day}
+plazo	Submit the form online by 11:59 p.m. on {day}, or by mail postmarked by {day}
+plazo	You have until {day} to [enroll|object|opt out|file a claim]
+plazo	The [final approval hearing|fairness hearing|court hearing|hearing] [is scheduled for|will take place on|will be held on|is set for] {day} [at 10:00 a.m.|]
+plazo	The [court|judge] [will hold|has scheduled|is scheduled to hold] a [hearing|final hearing] on {day} to [decide|consider] whether to approve the [settlement|agreement]
+plazo	[Claims|Forms] [sent|submitted|received] after {day} will not be [accepted|considered]
+plazo	The [offer|enrollment period|code] [expires|ends|closes] on {day}
+plazo	Enrollment is [available|open] for [90|60] days from the date of this letter
+dinero	{quien} pagará una [multa|penalidad|sanción] de {cifra}
+dinero	Se impuso una [multa|penalidad civil|sanción] de {cifra} por [no informar a tiempo|no proteger los datos]
+dinero	El [acuerdo|fondo] [asciende a|es de|suma] {cifra}
+dinero	Cada persona [puede recibir|recibirá|podrá reclamar] [hasta|un pago de] {cifra}
+dinero	El fondo [cubrirá|pagará] [las pérdidas documentadas|los gastos de administración|los honorarios de abogado]
+dinero	Puede [pedir|solicitar|reclamar] el reembolso de [gastos|pérdidas] [hasta|de] {cifra}
+dinero	El pago alternativo [en efectivo|] es de {cifra}
+dinero	Los abogados pedirán hasta {cifra} en honorarios
+dinero	[Compensación|Pagos|Beneficios económicos] del acuerdo
+dinero	{they} will pay [a civil penalty|a fine|a penalty] of {sum} [to resolve the investigation|for failing to protect data|for reporting late|]
+dinero	{they} [agreed to pay|will pay|has agreed to pay] [up to|a total of|] {sum} [to settle the case|to people affected|to provide benefits]
+dinero	Company [will pay|to pay] {sum} [penalty|fine|to settle]
+dinero	The [settlement|agreement] [provides|includes|creates] [up to|a fund of] {sum} [for|to pay] [benefits|claims|class members]
+dinero	[Class members|You|Affected people] [may|can] [receive|claim|get] [a cash payment|a payment|compensation] of [up to|] {sum}
+dinero	You [can|may] be reimbursed for [documented losses|out-of-pocket expenses|lost time] [of up to|up to] {sum}
+dinero	A cash payment of [up to|] {sum} for [documented|out-of-pocket|unreimbursed] [losses|expenses] caused by the [breach|incident]
+dinero	[Instead of|As an alternative to] [reimbursement|compensation for losses], you [may|can] [claim|choose] a [flat|one-time] {sum} [cash|] payment
+dinero	An alternative [cash|] payment of {sum}
+dinero	[Compensation for|Payment for|Reimbursement of] [documented losses|out-of-pocket losses|expenses]
+dinero	[Alternative|Cash|Settlement] [Cash Payment|payment|benefits]
+dinero	The [lawyers|attorneys|class counsel] will ask [the court|the judge] for [fees and costs|attorneys' fees] of up to {sum}
+dinero	Each [class representative|named plaintiff] will [ask for|receive|request] a service award of {sum}
+dinero	The defendant will [separately|also] pay [the lawyers' fees|the costs of the notice|administrative expenses|service awards]
+dinero	These [amounts|costs|payments] [are|will be] paid by the defendant [apart from|in addition to] the [fund|settlement]
+dinero	Payments may be [reduced|adjusted] [proportionally|pro rata] if claims [exceed|go over] {sum}
+dinero	The [agency|commission|regulator] [fined|penalized] {who} {sum}
+dinero	The loss must be [documented|a real monetary loss] and [not already reimbursed|caused by the breach]
+contacto	[Para más información|Si tiene preguntas|Cómo comunicarse con nosotros|Contacto]
+contacto	Si tiene [preguntas|dudas], [llame al|comuníquese al|marque el] {tel}
+contacto	[Nuestra línea|El centro de llamadas|La línea de ayuda] atiende de lunes a viernes de [9 a 5|8:00 a.m. a 6:00 p.m.]
+contacto	[Puede escribirnos|Escriba|Envíe una carta] a [la dirección siguiente|Apartado 1234, San Juan, Puerto Rico 00900]
+contacto	[Visite|Consulte|Entre a] {web} para [más información|más detalles|conocer el acuerdo]
+contacto	[Comuníquese con|Llame a|Escriba a] [el administrador|nuestra oficina|la empresa] por [teléfono|correo]
+contacto	[For more information|Questions|Contact us|Contact information|Who to contact]
+contacto	If you have [any questions|questions|concerns] [about this incident|about this notice|], [please call|call|contact us at|call our toll-free line at] {tel}
+contacto	[Our call center|The assistance line|Our help line] is [open|available] Monday through Friday from [9:00 am to 7:00 pm|8 a.m. to 5 p.m.] Eastern Time
+contacto	You [may|can] [also|] [write to|contact] [us|the company] at [100 Main Street, Suite 200, New York, NY 10001|P.O. Box 1234, San Juan, PR 00900]
+contacto	[Call|Please call] {tel} or visit {web}
+contacto	[Visit|Go to|See] {web} for [more information|updates|the full agreement|details]
+contacto	You [can|may] [contact|reach|call|write to] the [settlement administrator|claims administrator|help desk] [by telephone at {tel}|by mail|by email]
+contacto	[Contact|Call] [the administrator|our team|the service provider] at {tel} to [speak with a representative|get more information about this event|update your address]
+contacto	[Representatives|Agents|Our staff] are [available|ready] to [help you|answer your questions] at {tel}
+contacto	The [attorney general|consumer office|commission] [may|can] be [contacted|reached] at [500 State Street, Albany, NY 12200|{tel}|{web}]
+contacto	{buro} P.O. Box 1234 Atlanta, GA 30300 {tel}
+contacto	{buro} {web} {tel}
+contacto	Media [contact|relations|inquiries] {tel}
+contacto	P.O. Box 1234 [Chester, PA 19000|Allen, TX 75000|New York, NY 10100]
+contacto	[Mail|Send] it to: [Settlement Administrator|Claims Administrator], P.O. Box 1234, New York, NY 10100
+contacto	[We are|The company is] located at 100 Main Street, New York, NY 10001
+contacto	You can also [contact|call] [customer service|our phone banking line] at {tel}
+otro	[Página|Pág.] {n} de {n}
+otro	[Tipo de documento|Clasificación|Número de documento]: [informe|público|interno]
+otro	[Fecha de publicación|Fecha de efectividad|Fecha de vigencia]: {n}/{mes}/{ano}
+otro	[Informe|Reporte] trimestral de [ciberseguridad|la oficina]
+otro	Periodo [de reporte|cubierto]: {n}/{mes}/{ano} al {n}/{mes}/{ano}
+otro	[En cumplimiento con|Conforme a|De acuerdo con] la Ley Núm. {n} [se presenta|se remite|se publica] este informe [a la Asamblea Legislativa|al gobernador|]
+otro	La [tabla|gráfica|ilustración] {n} [muestra|presenta|compara|resume] [las detecciones por mes|la distribución de amenazas|el nivel de severidad]
+otro	Las [amenazas|detecciones] de severidad [alta|media|baja|crítica] [representan|son] un riesgo [grave|moderado|menor|inminente] para [los sistemas|la agencia]
+otro	[Durante el trimestre|En el periodo] se [ofrecieron|realizaron] [adiestramientos|talleres|charlas] [sobre ciberseguridad|a empleados públicos|en escuelas y municipios]
+otro	La oficina [publicó|aprobó|revisó] [la política de privacidad|guías|normas] para [las agencias|el gobierno]
+otro	Los sistemas de vigilancia [identificaron|registraron|bloquearon] {n},000 [detecciones|alertas|eventos] durante [el mes|el trimestre]
+otro	El volumen de [alertas|detecciones] [aumentó|disminuyó|se mantuvo] en [comparación con|relación a] el [mes|trimestre] anterior
+otro	Se [realizaron|completaron] [evaluaciones|pruebas] de vulnerabilidades en {n} [agencias|páginas del gobierno]
+otro	El [phishing|ransomware|código malicioso] es una [técnica|forma de ataque] que [busca engañar a los usuarios|cifra archivos|roba información]
+otro	Se [emitieron|enviaron|publicaron] {n} [alertas|boletines|avisos] a los oficiales de informática de las agencias
+otro	La [oficina|agencia] [continuará|seguirá] [desarrollando estrategias|fortaleciendo|promoviendo] la [ciberseguridad|cultura de seguridad] en el gobierno
+otro	El término [agencia|incidente|entidad] [significa|incluye|se refiere a] [toda oficina pública|cualquier evento|los departamentos y corporaciones públicas]
+otro	La red [conecta|une] [a las agencias|los municipios] con [los servicios digitales|la internet]
+otro	[Introducción|Conclusión|Índice|Contenido|Glosario|Aprobación y firma|Anejo]
+otro	Aprobado [y firmado|] hoy {n} de {mes} de {ano} en San Juan, Puerto Rico
+otro	[Estimado cliente|Estimado paciente|Atentamente|Cordialmente]
+otro	[Su privacidad|La confianza de {gente}] es [importante|nuestra prioridad]
+otro	[Lamentamos|Pedimos disculpas por] [los inconvenientes|cualquier molestia]
+otro	[Todos los derechos reservados|Términos y condiciones|Aviso de privacidad]
+otro	Nadie de [la agencia|la empresa] le pedirá su contraseña
+otro	Las amenazas [críticas|altas] requieren [acción inmediata|atención urgente]
+otro	El programa [permite|busca|ayuda a] [identificar debilidades|reducir riesgos|mejorar la gobernanza] en [los sistemas del gobierno|las agencias]
+otro	[Page|Pg.] {n} of {n}
+otro	[Dear|Hello] [customer|patient|member|{people}]
+otro	[Sincerely|Respectfully|Thank you], [the president|the privacy officer|]
+otro	[Accounts|Loans|Insurance|Investments|Services] [Sign in|Search|Menu|Feedback]
+otro	[All rights reserved|Terms of use|Privacy policy|Table of contents|Basic information|Definitions]
+otro	[For immediate release|Notice of proposed settlement|Unofficial announcement]
+otro	The [privacy|trust|well-being] of our {people} is [very important to us|our priority]
+otro	We [regret|apologize for] any [concern|inconvenience] this [may cause|causes]
+otro	A [federal|state] court [authorized|ordered|approved] this notice
+otro	This is not [a solicitation|an advertisement|a bill] [from a lawyer|]
+otro	[You are not being sued|Please read this notice carefully|Your rights are affected even if you do nothing]
+otro	This notice [explains|describes|summarizes] [the lawsuit|your rights|the settlement|your options]
+otro	The [case|lawsuit] is [called|known as] [Doe v. Hospital|Smith et al. v. Company], Case No. {n}:23-cv-0{n}
+otro	The [plaintiffs|people who sued] [claim|allege] [negligence|breach of contract|violations of consumer law]
+otro	The defendant [denies|disputes] [any wrongdoing|all the claims|the allegations]
+otro	The [court|judge] has not decided [who is right|in favor of either side]
+otro	Both sides agreed to [a settlement|settle] to avoid the [cost|risk] of a trial
+otro	In a class action, [one or more people sue for others|one lawsuit covers many people] with similar claims
+otro	The [class|settlement class] [includes|consists of|is made up of] [all residents|all people] of the United States whose information was [involved|in the files]
+otro	[Excluded from|Not included in] the class are [the defendant|the judge|those who opt out]
+otro	If you [do nothing|stay in the class], you [give up your right to sue|will be bound by the settlement]
+otro	If you [exclude yourself|opt out], you [keep your right to sue|will not get any benefits|cannot object]
+otro	[Objecting|Opting out] means telling the court [you do not like something|you do not want to be part of the case]
+otro	The court [appointed|named] [a lawyer|class counsel] to represent [the class|you]
+otro	You [do not need|are not required] to [hire a lawyer|attend the hearing|appear in court]
+otro	[Who is in the settlement|What is this case about|Why did I get this notice|How do I opt out|Do I have a lawyer]
+otro	[What is a class action|What if I do nothing|Should I hire a lawyer|How will the lawyers be paid|How do I submit a claim|When will I be paid]
+otro	There may be appeals and it is [uncertain|unclear] how long they will take
+otro	The [agreement|settlement agreement] [defines|explains] the terms [used here|in capital letters]
+otro	Your objection must include [your full name and address|the name of the case|your signature|the reasons you object]
+otro	The commission [reviews|works with other agencies on] [foreign ownership|national security|licenses]
+otro	The [task force|working group] was [created|established] in {ano} to coordinate [rulemaking|enforcement|privacy work]
+otro	{they} [bought|acquired] [the business|the operations] from another [company|carrier] in {ano}
+otro	{they} [is|are] required by [law|the rules|its license] to report breaches within [72 hours|{n} days]
+otro	Companies must have a plan to [act quickly|protect privacy] when [a breach occurs|there is a threat]
+otro	The [approval|license] was conditioned on [compliance with the agreement|meeting security terms]
+otro	{they} [provides|provide] [payment services|loan services|health services|analytics] to [banks|hospitals|other businesses]
+otro	This notice was not delayed by law enforcement
+otro	[Residents|For residents] of [New York|Maryland|New Mexico|North Carolina] have [additional rights|specific rights] under [state law|the Fair Credit Reporting Act]
+otro	[First Name] [Last Name] [Address] [City, State Zip]
+otro	Our systems were not [affected|part of this]
+@empresa	Hospital Ejemplo de Puerto Rico, Inc.|Example Health, Inc.|Banco Ejemplo|Sample Services LLC|Clínica Modelo
+@calle	100 Main Street|250 Fifth Avenue, 8th Floor|15 Ave. Principal|700 5 th Ave., 3 rd Floor
+@ciudad	New York, NY 10001|San Juan, PR 00918|Raleigh, NC 27600-0001|Baltimore, MD 21200|Washington, DC 20500|Sacramento, CA 95700-1234|Chicago, IL 60600
+@apartado	P.O. Box 1234|P.O. Box 225500|PO Box 98000|Apartado 4567
+@oficina	la oficina de ciberseguridad|la agencia|la oficina de incidentes|el equipo de vigilancia|la entidad
+@periodo	el trimestre|el periodo|este trimestre|el año fiscal|el mes de {mes}
+@agencias	las agencias|los municipios|las corporaciones públicas|las entidades gubernamentales|todas las agencias
+hechos	[{n}. |][Incidentes|Incidentes atendidos|Incidentes e investigaciones|Investigación del incidente]
+hechos	{oficina} [atendió|manejó|investigó] [un incidente|un ataque|una intrusión] {fecha}, [activando|y activó] [el plan de respuesta|el protocolo de emergencia]
+hechos	[At this time|To date|So far], we [are not aware of|are unaware of|have not seen] any [misuse|fraudulent use|improper use] of [your|the] information
+hechos	There is no [evidence|sign|indication] of [identity theft|fraud|misuse] [related to|resulting from|as a result of] this [incident|event]
+hechos	Although we have no evidence of [fraud|identity theft|misuse], we are [telling you|notifying you] [about the incident|out of caution]
+hechos	{they} [learned|was told] [by|from] [another company|its predecessor|a supplier] that {people} data had been [breached|accessed]
+hechos	El ataque [aprovechó|se dirigió a] [equipos sin actualizar|servidores fuera de soporte|cuentas sin doble verificación]
+hechos	{n} [agencias|entidades] resultaron [afectadas|comprometidas] por el ataque de ransomware
+respuesta	[What is|How is] [the bank|the company|your organization] doing to protect [my information|my accounts|customers]
+respuesta	{they} [strengthened|has strengthened|have strengthened|reinforced] [fraud monitoring|its monitoring measures|account security] to protect [your account|your information|{people}]
+respuesta	[The letter|This letter|Our notice] [includes|also includes|contains] an offer [for|of] {months} of [free|complimentary] [credit monitoring|identity protection]
+respuesta	[complimentary|free] [credit monitoring|identity protection] services [through|from] {buro}
+respuesta	[All|Every] [class member|affected person] will [automatically receive|be able to enroll in|receive] {months} of [credit|medical|identity] monitoring [services|]
+respuesta	In addition to [payments|compensation], [members|all class members] are eligible for [credit|medical] monitoring for {months}
+respuesta	The [activation|use] of the response [plan|protocols] allowed [recovery|containment] of the attack
+respuesta	La activación [efectiva|inmediata|oportuna] de los protocolos de respuesta permitió la [contención|recuperación] ante el [ataque|acceso no autorizado|incidente]
+respuesta	Se activó el plan de respuesta a incidentes [para contener el ataque|y se aislaron los equipos|y se recuperaron los servicios]
+respuesta	[El personal|La oficina] [trabajó|colaboró] con [la agencia afectada|las entidades afectadas] hasta [restablecer|recuperar] [los servicios|sus sistemas]
+datos	[the|] data exposed for [credit cards|debit cards|accounts] [from|at] [the bank|this bank]
+datos	For [debit cards|credit cards|patients], the data exposed was the {data} and the {data}
+pasos	{n}. [Activate|Enroll in|Sign up for|Set up] [the credit monitoring|monitoring services|identity protection] [provided|offered|included] [to you|in your membership|at no cost|]
+pasos	[Enroll in|Sign up for|Activate] [Monitoring Services|credit monitoring|identity protection]
+pasos	[Use|Try] the [lock|on and off|card control] feature in [the mobile app|our app|the bank app]
+pasos	[Set up|Activate|Turn on] alerts to [receive|get] [notices|real-time updates] [about|on] your [transactions|card|account]
+pasos	You can [activate|deactivate|lock|unlock] your [card|debit card] [in|from] the app [whenever you need|at any time]
+pasos	[Your|A] full name [with middle initial|including any suffix such as Jr. or Sr.|]
+pasos	[A copy of|A legible photocopy of] [your Social Security card|a government identification card|a utility bill|a police report]
+pasos	Addresses where you have lived [over the past|for the prior] [two to five|five] years
+pasos	[Proof of|Your] current address, such as a [utility|telephone] bill
+pasos	Complete the [annual credit report request|request] form and mail it to [the request service|the bureaus]
+pasos	[visit|or visit] {web} or call toll-free {tel} to order your free credit report
+pasos	credit report, free of charge, from each [bureau|credit reporting agency]
+pasos	[place|lift|remove] a [security freeze|credit freeze|fraud alert] [for free|at no charge|]
+pasos	Using a credit freeze [may|can] [delay|interfere with] [approval of a loan|new credit you ask for|a mortgage application]
+pasos	A freeze [is designed to|is intended to] [prevent|stop] [credit|loans] from being approved [without your consent|in your name]
+pasos	You must [contact|make a request to] each [bureau|credit reporting agency] [separately|] to [place|remove] a freeze
+pasos	[The bureau you contact|One bureau] will [tell|notify] the other two about the alert
+pasos	[Creditors|Lenders] must [contact you|take steps to verify your identity] before [opening|extending] new [accounts|credit]
+pasos	If you [see|find|identify|detect] [a charge you do not recognize|suspicious activity|fraudulent transactions], [call us|report it|tell your bank] [right away|immediately]
+pasos	What should I do if I [see|find|identify] [suspicious activity|a strange charge] on my account
+pasos	You can [file|submit] a complaint with the Federal Trade Commission if your information [was misused|has been misused]
+pasos	We [encourage|advise] {people} to [read|review|learn about] their rights [at|by visiting] {web}
+pasos	[Monitor|Closely watch] [your accounts|your statements] to [detect|find] any [suspicious|unusual] activity
+pasos	[Have|Get] the [fraudulent|false] transactions [deleted|removed] from your credit report
+pasos	You will [likely|] need to [provide|give] [some|] proof that you [are|have been] a victim to file a [report|police report]
+pasos	[- |• |][Verifique|Verificar|Confirme|Confirmar] [la autenticidad del mensaje|la dirección del remitente|la solicitud por teléfono] antes de [responder|abrir enlaces|entregar información]
+pasos	[- |• |][Evite|Evitar|No] [abrir|hacer clic en] [enlaces|archivos adjuntos] [sospechosos|de remitentes desconocidos]
+pasos	[- |• |][Mantenga|Mantener] [los programas|los equipos|el antivirus] [actualizados|al día]
+pasos	[- |• |][Reporte|Reportar|Informe|Informar] [los mensajes sospechosos|los intentos de engaño|cualquier intento de phishing] [a la oficina|de inmediato|a su supervisor]
+pasos	[- |• |][Use|Usar|Active|Activar] [la verificación en dos pasos|contraseñas únicas|la autenticación multifactor]
+plazo	You have [90|60|30|45] days to [enroll|sign up|activate the service|respond] [after receiving the letter|]
+plazo	Tiene [90|60|30] días para [inscribirse|activar el servicio|responder]
+plazo	The [offer|service|enrollment] must be [used|completed|activated] within [90|60] days
+plazo	[claims|requests] postmarked by {day}, to the [administrator|court]
+dinero	The [lawyer|attorney] will [receive compensation from|be paid by] the defendant, [not by you|so you will not be charged]
+dinero	You will not [be charged|have to pay] for [this lawyer|class counsel]
+dinero	The defendant [has agreed|agreed] to [separately|also] pay [for|] the [notice|administration costs|service awards] and [attorneys' fees|legal fees]
+dinero	You must [submit|send] [a claim form|receipts|documents] to [receive|get] [a payment|compensation|the cash payment]
+dinero	[Receipts|Bank statements|Invoices] or other documents [can prove|support|show] your [losses|costs|expenses]
+dinero	The loss was [documented|more likely than not caused by the breach|not reimbursed]
+dinero	[How to get|Getting] a [payment|settlement payment|cash payment]
+dinero	Tell me [more|] about the [cash payment|compensation for losses]
+dinero	Company [to Pay|Will Pay] {sum} Civil Penalty [Over|to Resolve Investigation Into] [Data Breach|Late Breach Report]
+contacto	{calle}, {ciudad}
+contacto	{calle}, {ciudad}; {tel}
+contacto	{apartado}, {ciudad}
+contacto	{apartado} {ciudad} {tel}
+contacto	{tel} [or|and|;] {tel}; [and|or] {web}
+contacto	{tel}; [and|or] {web}
+contacto	{empresa} is located at {calle}, {ciudad}
+contacto	{empresa} [c/o|] [Settlement Administrator|Claims Administration LLC] [ATTN:|] {apartado}, {ciudad}
+contacto	[SETTLEMENT ADMINISTRATOR|Claims Administrator|Class Counsel|Defendant's Counsel] {empresa} {calle}, {ciudad}
+contacto	[Objections|Exclusion requests|Requests for Exclusion|Claims] {apartado} {ciudad}
+contacto	{buro} [Fraud Alert|Security Freeze|Credit Freeze], {apartado}, {ciudad}
+contacto	{buro} {web} {tel} {buro} Fraud Alert, {apartado}, {ciudad} {buro} Credit Freeze, {apartado}, {ciudad}
+contacto	The [Federal Trade Commission|attorney general|New York Attorney General|Maryland Attorney General] [may|can] be [reached|contacted] at:
+contacto	Federal Trade Commission, {calle}, {ciudad}, {tel}, {web}
+contacto	Office of the Attorney General, {calle}, {ciudad}
+contacto	For [additional|more] [information|details], [access here|click here|visit our page|see {web}]
+contacto	If you need [help|assistance|support], [we can help you|our team will assist you|{empresa} will help]
+contacto	The [settlement agreement|full agreement|court documents] [is|are] [available|posted] at {web}
+contacto	[More|Additional] information [on|about] [the program|the task force|the settlement] is available at {web}
+contacto	To [enroll|register|ask questions], [please call|call] {tel}, [available|open] [from|between] 9:00 AM [and|to] 9:00 PM
+contacto	{tel} Or Visit: {web} Enrollment Code: [CODE|XXXX]
+contacto	[Visit|You can visit] your nearest branch, where [a representative|our staff] will [help|assist] you
+contacto	Mail Service Center, {ciudad}
+otro	[Para|• Para|- Para] el periodo [comprendido|] entre el {dia} [al|y el] {dia}
+otro	[En|Durante] {periodo}, {oficina} [mantuvo|ha mantenido] [operaciones de vigilancia|un enfoque proactivo|el monitoreo constante] [para proteger|en la protección de] [la infraestructura del gobierno|los sistemas públicos]
+otro	{oficina} [continuará|continúa|seguirá] [monitoreando|observando|evaluando] [esta tendencia|el comportamiento de las amenazas|las campañas de phishing] en los próximos [meses|trimestres]
+otro	{oficina} [provee|ofrece|brinda] [apoyo técnico|acompañamiento|asesoría] a {agencias}
+otro	[Asimismo|Además|De igual forma|Adicionalmente], la política [promueve|establece|define] [principios|normas|lineamientos] [sobre el manejo de datos|consistentes con marcos internacionales|para {agencias}]
+otro	La política [define|regula|establece] [cómo se recopilan|el almacenamiento de|el tratamiento de] los datos personales en [el gobierno|{agencias}]
+otro	[Asimismo|Además|Adicionalmente], se [ofrecieron|ofreció|realizaron] [adiestramientos|un taller|charlas] con [amplia participación|{n} participantes|asistencia] de [empleados|servidores públicos]
+otro	En total, {n} [participantes|empleados|estudiantes] [recibieron|tomaron] [adiestramiento|los talleres] durante {periodo}
+otro	Las [actividades|iniciativas] [educativas|de concienciación] [ayudaron a fortalecer|han fortalecido|refuerzan] [la cultura de seguridad|las destrezas del personal]
+otro	[Estas|Las] [detecciones|amenazas|alertas] [son serias|deben atenderse|no deben ignorarse|requieren atención] [y deben ser atendidas de inmediato|aunque no sean urgentes|cuanto antes|]
+otro	[Indican|Representan|Se consideran] [riesgos|amenazas] [menores|moderados|potenciales] [con impacto limitado|que conviene vigilar|para la entidad]
+otro	Pueden [aprovechar|explotar] [debilidades|vulnerabilidades] [del sistema|de los programas] y [causar|tener] [daños|consecuencias graves]
+otro	[Los atacantes|Los ciberdelincuentes|Los estafadores] [suelen|pueden] [enviar correos falsos|suplantar a una empresa|imitar voces|usar códigos QR|crear páginas falsas] para [engañar a las personas|robar contraseñas|obtener información]
+otro	[También|Además] pueden [usar|crear] [imágenes falsas|llamadas|códigos QR|voces clonadas] para [hacerse pasar por|suplantar a] [un funcionario|un compañero|un proveedor]
+otro	{mes} [registró|mostró|tuvo] [el mayor|el menor|un alto] volumen de detecciones [del trimestre|del periodo|], con {n},000 [alertas|eventos]
+otro	Esto [representa|supone] una [reducción|disminución|alza] [frente al|en comparación con el] trimestre anterior
+otro	Esta [disminución|tendencia|cifra] [es consistente con|refleja|se debe a] [las medidas preventivas|una mejor vigilancia|el trabajo de {agencias}]
+otro	Al [comparar|considerar] el volumen de [detecciones|alertas] de {periodo}, se observa [un aumento|una baja|estabilidad]
+otro	Se [continúa|mantiene] [el análisis|la revisión] de las vulnerabilidades [detectadas|conocidas] [mediante|con] una plataforma [central|de gestión]
+otro	Las evaluaciones [permitieron identificar|mostraron|ayudaron a corregir] [debilidades técnicas|fallas de configuración] en [las páginas|los sistemas] de {agencias}
+otro	Los [hallazgos|resultados] de [estas evaluaciones|las pruebas] no se [divulgan|publican] por [razones de seguridad|su naturaleza sensible]
+otro	Se recomienda a {agencias} [reforzar|mejorar|revisar] [sus controles|sus medidas de seguridad] [y seguir estas recomendaciones|]
+otro	[Baja|Media|Alta|Crítica|Total] {n},000 {n},500 {n},250 {n}8,000
+otro	Mes {mes} {ano} {mes} {ano} {mes} {ano} Total
+otro	[Tabla|Ilustración|Gráfica] {n} [Descripción|Distribución|Ejemplos] de [las amenazas detectadas|las detecciones por severidad|los correos reportados] [durante el trimestre|]
+otro	{n}.{n} [Política|Reglamento|Procedimiento|Norma] [de|para] [la gestión de terceros|la imposición de multas|la notificación de incidentes|el uso de equipos]
+otro	{n}. [Educación|Gobernanza|Comunicaciones y alertas|Evaluación de vulnerabilidades|Vulnerabilidades destacadas|Resumen del informe|Trasfondo legal]
+otro	[Presidente|Secretario|Director|Principal Oficial de Informática] [de la Cámara|del Senado|de la agencia|del gobierno] [de Puerto Rico|]
+otro	De conformidad con el Art. {n} de la Ley {n}-{ano}
+otro	Este informe [presenta|recoge|resume] [los resultados|las gestiones] de [la oficina|la agencia] durante {periodo}
+otro	Nuestro compromiso es [proteger|fortalecer] [la infraestructura digital|los servicios] del [gobierno|país]
+otro	Durante {periodo} no se [publicaron|aprobaron] [políticas|normas] nuevas
+otro	[Will|Can] [my card be replaced|I keep using my card|I still use my account]
+otro	You can [continue|keep] [using|to use] your [card|account] [as usual|normally|]
+otro	Are the [charges|transactions] on my [card|account] related to [this incident|the breach]
+otro	[Letters|Notices] were sent [for|based on] each [card|account] [involved|affected]
+otro	You may only [ask to be excluded for yourself|exclude yourself, not a group]
+otro	You will not [get|receive] [any|the] benefits [from|of] the settlement if you [opt out|exclude yourself]
+otro	The plaintiffs [alleged|claimed] [negligence|invasion of privacy|unjust enrichment], [breach of contract|breach of fiduciary duty], and [other claims|violations of law]
+otro	The defendant denies [all|the] [claims|allegations] and [says|maintains] it [did nothing wrong|broke no law]
+otro	The [people|individuals] who sue are [called|known as] [class representatives|plaintiffs]
+otro	{n}. [What does the settlement provide|Who is included|Why is there a settlement|Do I have to come to the hearing|How do I tell the court I object]
+otro	The [representatives|plaintiffs] in this case are [John Doe and Jane Roe|two former patients]
+otro	You may [attend|come to] the hearing at your own expense
+otro	You [can|may] object [to the settlement|if you do not like it] [and tell the court why|unless you opt out]
+otro	The [date|time] of the hearing may change [without notice|]
+otro	{empresa}, Case No. {n}:{n}-cv-0{n}123
+otro	The [name|number] of the case and [your signature|your lawyer's name]
+otro	The commission [works|cooperates] [closely|] with [other agencies|national security partners] to [review|assess] [risks|foreign investment]
+otro	The [bureau|commission] [advances|protects] [national security|consumer privacy|the public interest]
+otro	[Carriers|Companies|Banks] [hold|have access to] [sensitive information|large amounts of data] about their customers
+otro	In {ano}, the [chair|director] [created|established] a [task force|working group] on [privacy|data protection]
+otro	The parties [negotiated|signed] an agreement that [requires|included] [notice of breaches within 72 hours|security terms]
+otro	{empresa} [provides|offers] [analytics|loan valuation|billing|payment] services to [banks|hospitals|your bank] and receives your information [for that work|]
+otro	You must have [internet access|an established credit file] to use [the|this] service
+otro	[Consumers|You] may have [other|additional] rights [under this law|not described here]
+otro	[The law gives|Federal law gives] consumers the right to [be told if information was used against them|correct their file]
