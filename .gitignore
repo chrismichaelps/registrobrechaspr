@@ -17,6 +17,9 @@ fmcf.md
 *.bak
 backups/
 
+# Copies of the documents the registry cites: brought by scripts/documentos.py, deployed, not committed
+/public/assets/documentos/
+
 # Keys and certificates
 *.pem
 *.key
