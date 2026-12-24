@@ -4,6 +4,7 @@ module View.Manners
 import Constants.App as App
 import Constants.Routes as Routes
 import Domain.Manner as Manner
+import View.Links as Links
 
 /** @View.Manners.Told — what it says, and the pages where it can be checked */
 export type Told = { said: Array[Str], links: Array[Routes.Link] }
@@ -29,6 +30,9 @@ export fn of(kind: &Manner.Kind) -> Told {
     case Manner.Joke => only(["Los chistes no son lo mío. Aunque hay contraseñas, como «123456», que lo parecen.", "Si quiere, le digo cómo proteger las suyas."])
     case Manner.Laugh => only(["Me alegra que lo tome con humor. ¿Qué más le gustaría saber?"])
     case Manner.Praise => only(["Gracias, me alegra ser de ayuda. ¿Hay algo más que quiera saber?"])
+    case Manner.Distress => Told{said: ["Lamento mucho que esté pasando por esto. No tiene que enfrentarlo a solas.", "Llame ahora al " + App.CRISIS_SHORT + " o a la Línea PAS, " + App.CRISIS_PHONE + ". Son gratuitas y confidenciales, y atienden a cualquier hora, en español y en inglés. Si hay peligro inmediato, llame al 911.", "Lo ocurrido con sus datos tiene solución, y puede atenderse después, con calma y con ayuda."], links: [Routes.Link{path: Links.calling(App.CRISIS_SHORT), label: "Llamar al " + App.CRISIS_SHORT}, Routes.Link{path: Links.calling(App.CRISIS_PHONE), label: "Llamar a la Línea PAS"}]}
+    case Manner.Refusal => Told{said: ["Con eso no puedo ayudarle. El registro no publica datos filtrados, no enlaza a ellos y no tiene datos de personas.", "Sí puedo decirle qué tipo de datos expuso una organización, cuándo ocurrió y cómo protegerse."], links: [Routes.Link{path: Routes.CRITERIA, label: "Qué publica el registro"}]}
+    case Manner.Restart => only(["De acuerdo, empecemos de nuevo. ¿Qué desea saber?"])
     case Manner.Language => only(["Sí. Escriba su pregunta en inglés y le responderé en ese idioma. / Yes. Ask in English and I will answer in English."])
   }
 }

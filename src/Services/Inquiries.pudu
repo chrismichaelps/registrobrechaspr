@@ -11,6 +11,7 @@ import Domain.Case as Case
 import Domain.Country as Country
 import Domain.Filters as Filters
 import Domain.Inquiry as Inquiry
+import Domain.Manner as Manner
 import Domain.Problem as Problem
 import Domain.Question as Question
 import Domain.Registry as Registry
@@ -24,6 +25,7 @@ const BRIEF: Int = 5
 export fn answer(runtime: &Runtime.Runtime, asked: &Inquiry.Asked) -> Problem.Answer[Inquiry.Reading] {
   let statistics: Registry.Statistics = Reader.read(runtime, &Api.plain(Supabase.STATISTICS_PAGE))?
   let blank = Inquiry.Reading{text: asked.text, words: [], topic: Inquiry.Private, named: [], cases: [], states: [], sanctions: [], statistics: statistics, filters: Question.NOTHING.filters, given: asked.memory, kept: asked.memory}
+  if let Some(manner) = Manner.first(&Words.split(asked.text)) { return Ok(Inquiry.Reading{..blank, topic: if manner == Manner.Distress { Inquiry.Distress } else { Inquiry.Refused }}) }
   if Question.isPrivate(asked.text) { return Ok(Inquiry.Reading{..blank, text: ""}) }
   let words = Inquiry.dated(&Inquiry.renamed(&Words.split(asked.text)), asked.year)
   if words.isEmpty() { return Ok(Inquiry.Reading{..blank, topic: Inquiry.Simply}) }
@@ -32,6 +34,7 @@ export fn answer(runtime: &Runtime.Runtime, asked: &Inquiry.Asked) -> Problem.An
   let direct = naming(&words, &involved(&cases))
   let said = if direct.isEmpty() && Inquiry.isReturning(&words) { spoken(asked, &cases).filter(|one: Question.Subject| one.slug != asked.memory.about).slice(0, 1) } else { direct }
   let topic = Inquiry.topicOf(&words)
+  if topic == Inquiry.Restart { return Ok(Inquiry.Reading{..blank, words: words, topic: topic, given: Question.NOTHING, kept: Question.NOTHING}) }
   if topic == Inquiry.Recap { return Ok(Inquiry.Reading{..blank, words: words, topic: topic, named: spoken(asked, &cases)}) }
   let states = if said.isEmpty() && topic != Inquiry.Abroad { placed(runtime, &words, &topic) } else { [] }
   // «A breach at Costco?» names someone, though nobody here knows who: the one talked about before never answers for it.
@@ -107,9 +110,10 @@ fn compared(asked: &Inquiry.Asked, named: &Array[Question.Subject], cases: &Arra
 fn pointedAt(asked: &Inquiry.Asked, words: &Array[Str], topic: &Inquiry.Topic, cases: &Array[Case.Exported], filters: &Filters.Cases) -> Option[Case.Exported] {
   let last = Inquiry.topicNamed(asked.memory.after)
   let order = if [Inquiry.Largest, Inquiry.Latest].contains(*topic) { *topic } else { last }
-  if words.contains("time") || !asked.memory.about.isEmpty() && order != *topic { return None }
+  if words.contains("time") || words.contains("month") || words.contains("week") || !asked.memory.about.isEmpty() && order != *topic { return None }
   let place = Inquiry.place(words)?
-  let kind = if order == Inquiry.Largest { Question.Largest } else if order == Inquiry.Latest || order == Inquiry.Count { Question.Latest } else { return None }
+  if *topic == Inquiry.Oldest { return None }
+  let kind = if order == Inquiry.Oldest { Question.Oldest } else if order == Inquiry.Largest { Question.Largest } else if order == Inquiry.Latest || order == Inquiry.Count { Question.Latest } else { return None }
   let shown = Question.ranked(&kind, &cases.filter(|one: Case.Exported| fits(&one, filters)))
   if place < shown.length() { Some(shown[place]) } else { None }
 }
@@ -134,7 +138,7 @@ fn remembering(read: &Inquiry.Reading) -> Question.Memory {
   let name = Inquiry.nameOf(&read.topic)
   let given = read.given
   if name.isEmpty() && read.topic != Inquiry.States { return given }
-  let isList = [Inquiry.Largest, Inquiry.Latest, Inquiry.Count, Inquiry.Sectors, Inquiry.States].contains(read.topic)
+  let isList = [Inquiry.Largest, Inquiry.Latest, Inquiry.Oldest, Inquiry.Count, Inquiry.Sectors, Inquiry.States].contains(read.topic)
   let about = if read.named.isEmpty() { if isList { "" } else { given.about } } else { read.named[0].slug }
   let before = if read.named.length() == 2 { Question.turned(&given, read.named[1].slug) } else { given }
   Question.Memory{..Question.turned(&before, about), after: name, filters: if isList { read.filters } else { Question.NOTHING.filters }}

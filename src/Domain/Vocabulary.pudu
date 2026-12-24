@@ -39,7 +39,7 @@ const SECTORS: Map[Str, Str] = mapOf([
 
 /// Words that name a cause, without accents.
 const CAUSES: Map[Str, Str] = mapOf([
-    ("ransomware", "ransomware"), ("phishing", "phishing"), ("proveedor", "proveedor"), ("proveedores", "proveedor"), ("empleado", "interno"), ("empleados", "interno"), ("configuracion", "configuracion")
+    ("ransomware", "ransomware"), ("phishing", "phishing"), ("proveedor", "proveedor"), ("proveedores", "proveedor"), ("empleado", "interno"), ("empleados", "interno"), ("configuracion", "configuracion"), ("error", "envio"), ("errores", "envio"), ("equivocado", "envio"), ("laptop", "robo"), ("laptops", "robo"), ("computadoras", "robo"), ("hackeos", "hackeo")
   ])
 
 /// The sector that words without accents name, or nothing. «Planes médicos» are plans before they are doctors.

@@ -77,6 +77,10 @@ fn answer(read: &Inquiry.Reading) -> Reply {
     case Inquiry.Thanks => plain(["You are welcome. If you get a letter about a breach, come back and I will help you with it."], [], [])
     case Inquiry.Identity => plain(["I am the assistant of this registry, a computer program and not a person. I answer from the published cases and their sources, and I do not write new facts.", "In English I recognize common questions and the names of the organizations. I can miss what you mean; if so, try other words or look at the page of the case."], [all], BEGIN)
     case Inquiry.Private => plain(["For your safety, do not write personal data here, such as your Social Security number, phone, or email. I did not use what you wrote.", "Ask with the name of the organization instead."], [], BEGIN)
+    case Inquiry.Distress => plain(["I am very sorry you are going through this. You do not have to face it alone.", "Call " + App.CRISIS_SHORT + " now, or Línea PAS at " + App.CRISIS_PHONE + ". Both are free and confidential, at any hour, in Spanish and English. If there is immediate danger, call 911.", "What happened with your data can be fixed, and it can wait until you have help."], [Routes.Link{path: Links.calling(App.CRISIS_SHORT), label: "Call " + App.CRISIS_SHORT}, Routes.Link{path: Links.calling(App.CRISIS_PHONE), label: "Call Línea PAS"}], [])
+    case Inquiry.Refused => plain(["I cannot help with that. The registry does not publish leaked data, does not link to it, and holds no data about people.", "I can tell you what kind of data an organization exposed, when it happened, and how to protect yourself."], [], BEGIN)
+    case Inquiry.Culprit if isWhole => which("Which organization do you mean?")
+    case Inquiry.Restart => plain(["All right, let us start over. What would you like to know?"], [], BEGIN)
     case Inquiry.Farewell => plain(["Goodbye. If you ever get a letter about a breach, come back and we will read it together."], [], [])
     case Inquiry.Certain => plain(["You can check what I say: each case links to its source, such as an authority, a court, or the press. Where I can fail is in understanding your question."], [if isWhole { all } else { Routes.Link{path: Links.caseOf(&read.cases[0].card), label: "Read the case and its sources"} }], if isWhole { BEGIN } else { GO_ON })
     case Inquiry.Serious if isWhole => plain(["It depends on the data. With a Social Security number, someone can open accounts in your name. Medical information cannot be changed. A card can be replaced."], [guides], ["What should I do if my data was exposed?", "What is the largest breach?"])
@@ -87,6 +91,7 @@ fn answer(read: &Inquiry.Reading) -> Reply {
     case Inquiry.Recap => if read.named.isEmpty() { plain(["We have not talked about any organization yet."], [], BEGIN) } else { Reply{..plain([], [], read.named.slice(0, if read.named.length() < CHOSEN { read.named.length() } else { CHOSEN }).map(|one: Question.Subject| "What happened with " + one.name + "?")), said: [["We have talked about "].concat(joined(&read.named.map(|one: Question.Subject| one.name))).push(".")]} }
     case Inquiry.Missing(name) => plain(["I did not find “" + name + "” in the registry.", "That does not prove it had no breach: it may not have been made public."], [Routes.Link{path: Routes.ORGANIZATIONS, label: "See every organization"}, Routes.Link{path: Routes.TIP, label: "Report a breach"}], BEGIN)
     case Inquiry.Meaning => meaning(&read.words)
+    case Inquiry.Suspicious if read.words.contains("clicked") || read.words.contains("opened") => guided("phishing", "Opening the link does not always cause harm, but close the page and type nothing else in it. If you typed a password, change it now. If you gave your card, call your bank. If you gave your Social Security number, freeze your credit.", ["Who do I call?", "What if they took my money?"])
     case Inquiry.Suspicious => guided("phishing", "It may be a scam. Do not open the link, do not share data or codes, and do not call the number in the message.", ["Who do I call?", "What if they took my money?"])
     case Inquiry.Charged => guided("tarjeta", "Call your bank now, at the number on the back of your card, and ask them to block the card or the account. The sooner you report it, the less you may be responsible for.", ["Who do I call?", "What if I got a strange message?"])
     case Inquiry.Cost => plain(["It is free. Freezing your credit and lifting the freeze cost nothing at the three agencies, and neither does asking for your credit report.", "This site is also free and asks for no account. Be careful with anyone who charges to protect you after a breach."], [Routes.Link{path: Links.guide("seguro-social"), label: "How to freeze your credit"}], ["What should I do if my data was exposed?", "Who do I call?"])
@@ -103,6 +108,7 @@ fn answer(read: &Inquiry.Reading) -> Reply {
     case Inquiry.Affected => Reply{..plain(["I cannot know whether you are affected: the registry has organizations, not lists of people. The organization must tell you by letter.", if isWhole { "Tell me the name of your bank, hospital, or agency and I will tell you what is on record." } else { "These are the cases on record. You can write to the organization to ask about your data." }], [letter, guides], if isWhole { ["What should I do if my data was exposed?"] } else { GO_ON }), cases: if isWhole { [] } else { few(&read.cases) }}
     case Inquiry.Complain => plain(["For medical information, you can file a complaint with the federal Office for Civil Rights within 180 days of learning about it. For identity theft, report it at IdentityTheft.gov and to the police. In Puerto Rico, the consumer affairs department (DACO) also takes complaints.", "This is general information, not legal advice."], [Routes.Link{path: Links.guide("informacion-medica"), label: "How to file the federal complaint"}, deadlines], ["What is the law?", "Who do I call?"])
     case Inquiry.Largest => ranked("These are the breaches with most people affected", "There are no breaches with a published figure", &Question.ranked(&Question.Largest, &read.cases), read, ["What are the latest breaches?", "How many breaches are there?"])
+    case Inquiry.Oldest => ranked("These are the oldest breaches on record", "There are no breaches on record", &Question.ranked(&Question.Oldest, &read.cases), read, ["What are the latest breaches?", "What is the largest breach?"])
     case Inquiry.Latest => ranked("These are the latest breaches on record", "There are no breaches on record", &breaches, read, ["What is the largest breach?", "How many breaches are there?"])
     case Inquiry.Count => counts(read, &breaches)
     case Inquiry.People if isWhole => plain(["The breaches with a published figure" + (if Filters.params(&read.filters).isEmpty() { "" } else { " that match your question" }) + " add up to " + Numbers.grouped(involved(&breaches)) + " people. One person can be in several."], [all], ["What is the largest breach?"])
@@ -160,7 +166,7 @@ fn guided(slug: Str, start: Str, asks: Array[Str]) -> Reply {
 /// What to do, by the data a case exposed or by the kind the question names.
 fn steps(read: &Inquiry.Reading) -> Reply {
   let says = |some: Array[Str]| !read.words.filter(|word: Str| some.contains(word)).isEmpty()
-  let slug = if says(["password", "passwords"]) { "contrasenas" } else if says(["card", "cards"]) { "tarjeta" } else if says(["medical", "health"]) { "informacion-medica" } else if read.named.isEmpty() || read.cases.isEmpty() || read.cases[0].card.data.isEmpty() { "seguro-social" } else { Advice.of(read.cases[0].card.data[0].slug).guide }
+  let slug = if says(["password", "passwords", "facebook", "instagram", "email"]) { "contrasenas" } else if says(["card", "cards"]) { "tarjeta" } else if says(["medical", "health"]) { "informacion-medica" } else if read.named.isEmpty() || read.cases.isEmpty() || read.cases[0].card.data.isEmpty() { "seguro-social" } else { Advice.of(read.cases[0].card.data[0].slug).guide }
   let reply = guided(slug, "Start with the data that was exposed. These are the first steps:", ["Who do I call?", "How much does it cost?", "What is the law?"])
   if read.named.isEmpty() || read.cases.isEmpty() || read.cases[0].card.data.isEmpty() { Reply{..reply, links: reply.links.push(Routes.Link{path: Routes.GUIDES, label: "Steps by kind of data"})} } else { Reply{..reply, said: [[read.cases[0].card.organization, ". Data involved in the latest case: "].concat(named(&read.cases[0].card)).push(".")].concat(reply.said)} }
 }
@@ -209,6 +215,12 @@ fn fined(read: &Inquiry.Reading) -> Reply {
   }
 }
 
+/// What an organization has paid or agreed to pay.
+fn paid(sanctions: &Array[Registry.Sanction]) -> Str {
+  let known = sanctions.map(|item: Registry.Sanction| Option.unwrapOr(item.amountUsd, 0)).filter(|amount: Int| amount > 0)
+  if known.isEmpty() { " No fines were found." } else { " Fines and settlements: " + Numbers.dollars(Numbers.sum(&known)) + "." }
+}
+
 /// Two organizations side by side: what is on record of each, without a verdict.
 fn beside(read: &Inquiry.Reading) -> Reply {
   let told = |one: Question.Subject| {
@@ -216,7 +228,7 @@ fn beside(read: &Inquiry.Reading) -> Reply {
     let proven = own.filter(|found: Case.Exported| Case.isBreach(&found.card)).length()
     let sized = Question.bySize(&own.filter(|found: Case.Exported| Option.isSome(&found.card.people)))
     let reach = match Option.fromArray(&sized) { case Some(found) => ". The largest, reported in " + found.card.reportedOn.take(4) + ": " + people(&found.card) + "." case None => ". The number of people was not published." }
-    Point{name: one.name, said: [Numbers.counted(proven, "breach", "breaches") + (if own.length() == proven { "" } else { " and " + Numbers.counted(own.length() - proven, "incident", "incidents") }) + reach]}
+    Point{name: one.name, said: [Numbers.counted(proven, "breach", "breaches") + (if own.length() == proven { "" } else { " and " + Numbers.counted(own.length() - proven, "incident", "incidents") }) + reach, paid(&read.sanctions.filter(|item: Registry.Sanction| item.organizationSlug == one.slug))]}
   }
   Reply {
     ..plain(["This is what is on record of each. More published cases do not prove worse protection."], read.named.map(|one: Question.Subject| Routes.Link{path: Links.organization(one.slug), label: one.name}), read.named.map(|one: Question.Subject| "What happened with " + one.name + "?")),
@@ -243,6 +255,7 @@ fn ofCase(topic: &Inquiry.Topic, read: &Inquiry.Reading) -> Reply {
     case Inquiry.People => [start.push(match card.people { case Some(count) => Numbers.counted(count, "person was affected.", "people were affected.") case None => "The sources do not say how many people were affected." })].concat(noted(one.peopleNote))
     case Inquiry.Exposed => [start.concat(if card.data.isEmpty() { [if Case.isBreach(&card) { "The sources do not say which data was exposed." } else { "No exposure of personal data has been proven." }] } else { ["Data involved: "].concat(named(&card)).push(".") })].concat(noted(one.scopeNote))
     case Inquiry.When => [[card.organization, ". It was reported " + (if card.datePrecision == "dia" { "on " } else { "in " }), reported].concat(match one.detectedOn { case Some(day) => [" and detected on ", Dates.long(day), "."] case None => [". The sources do not give an exact day of detection."] })]
+    case Inquiry.Culprit => [start.concat(["Cause: ", card.cause, "."]), ["The registry names no culprits. It does not take the claims of criminal groups as true, and only repeats what the sources of each case say."]]
     case Inquiry.Cause => [start.concat(["Cause: ", card.cause, "."]), [one.whatHappened]]
     case Inquiry.Serious => [start.concat(["Risk level: ", Case.riskName(card.risk), "."]).concat(if card.data.isEmpty() { [] } else { [" Data involved: "].concat(named(&card)).push(".") }), ["Exposed data has not necessarily been used, but the steps to protect yourself are worth taking now."]]
     case Inquiry.Response => [start.push(match one.response { case Some(text) => text case None => "The sources do not say what the organization did." })]

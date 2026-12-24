@@ -72,6 +72,8 @@ export type Kind =
   | Price
   | Updated
   | Response
+  | Oldest
+  | Culprit
 
 /** @Domain.Question.Intention — a kind the model was taught, its name there, and the plain way to ask it
  *
@@ -124,7 +126,9 @@ export const INTENTIONS: Array[Intention] = [
   Intention{name: "demandar", kind: Claim, general: "¿Puedo demandar?", about: "¿Puedo demandar a *?"},
   Intention{name: "costo", kind: Price, general: "¿Es gratis congelar el crédito?", about: ""},
   Intention{name: "actualizado", kind: Updated, general: "¿Cada cuánto se actualiza el registro?", about: ""},
-  Intention{name: "respuesta", kind: Response, general: "", about: "¿Qué hizo * al respecto?"}
+  Intention{name: "respuesta", kind: Response, general: "", about: "¿Qué hizo * al respecto?"},
+  Intention{name: "antiguas", kind: Oldest, general: "¿Cuáles son las brechas más antiguas?", about: ""},
+  Intention{name: "culpable", kind: Culprit, general: "", about: "¿Quién fue responsable del ataque a *?"}
 ]
 
 /** @Domain.Question.Memory — what a conversation remembers: the organization, those before it with the last first, the last intention answered, and the filters of the last list
@@ -198,12 +202,13 @@ export type Reading = {
 }
 
 /// The kinds answered with a list of cases.
-export fn isList(kind: &Kind) -> Bool { [Largest, Latest, Counted].contains(*kind) }
+export fn isList(kind: &Kind) -> Bool { [Largest, Latest, Oldest, Counted].contains(*kind) }
 
 /// Cases in the order the answer of a kind lists them.
 export fn ranked(kind: &Kind, cases: &Array[Case.Exported]) -> Array[Case.Exported] {
   match *kind {
     case Largest => bySize(&cases.filter(|found: Case.Exported| Case.isBreach(&found.card) && Option.isSome(&found.card.people)))
+    case Oldest => cases.filter(|found: Case.Exported| Case.isBreach(&found.card)).sortBy(|left: Case.Exported, right: Case.Exported| left.card.reportedOn < right.card.reportedOn)
     case Latest => cases.filter(|found: Case.Exported| Case.isBreach(&found.card))
     case _ => *cases
   }
@@ -229,11 +234,29 @@ export fn evident(words: &Array[Str]) -> Option[Kind] {
   let text = " " + words.join(" ") + " "
   let says = |phrases: Array[Str]| !phrases.filter(|phrase: Str| text.contains(" " + phrase + " ")).isEmpty()
   let asksWho = says(["quien", "quienes", "que", "cual", "cuales"])
+  // Thanks are thanks, whatever was being talked about.
+  if words.contains("gracias") && words.length() <= 5 && !asksWho && !says(["como", "cuanto", "cuantas", "cuantos", "donde", "cuando", "pero", "y"]) { return Some(Thanks) }
+  if says(["me pidieron", "le pidieron", "me piden", "le piden", "me estan pidiendo"]) && says(["por telefono", "por correo", "por mensaje", "por texto", "por whatsapp", "seguro social", "codigo", "clave", "contrasena"]) { return Some(Suspicious) }
   let years = words.filter(|word: Str| isYear(&word))
   if years.length() > 1 || (says(["que ano", "cual ano", "por ano"]) && says(["mas", "brechas"])) { return Some(Yearly(years)) }
   if words.contains("carta") && says(["llego", "recibi", "mandaron", "enviaron", "he recibido"]) { return Some(Received) }
   if says(["tardan", "tardo", "tardaron", "demoran", "demoro", "demoraron"]) && says(["avisar", "notificar", "informar", "reportar", "mas"]) { return Some(Delay) }
   if asksWho && says(["mas brechas", "mas casos", "mas veces"]) && !says(["ano", "mes", "sector", "causa", "municipio", "pueblo"]) && !says(["estado", "industria", "o", "u"]) && says(["tiene", "tienen", "tuvo", "tuvieron", "ha", "han", "con", "acumula"]) { return Some(Frequent) }
+  if says(["mas de una vez", "mas de una brecha", "mas de dos brechas", "mas de tres brechas", "varias brechas"]) { return Some(Frequent) }
+  if says(["quien lo hizo", "quienes lo hicieron", "quien fue el culpable", "quien fue el responsable", "quien los ataco", "quien los hackeo", "quien lo hackeo", "quien ataco", "quien hackeo", "quienes fueron los hackers", "que grupo fue", "quienes son los hackers"]) { return Some(Culprit) }
+  if says(["los dos", "las dos", "ambos", "ambas"]) && asksWho { return Some(Compared) }
+  if words.contains("cuantas") && says(["no dicen", "sin cifra", "no tienen cifra", "no publican", "no han dicho"]) { return Some(People) }
+  if says(["di click", "di clic", "hice click", "hice clic", "abri el enlace", "abri el link", "abri el mensaje", "entre al enlace", "entre al link"]) { return Some(Suspicious) }
+  if says(["me hackearon", "me robaron", "me robo", "abrieron una cuenta", "abrieron un prestamo", "abrieron una tarjeta", "sacaron un prestamo", "sacaron una tarjeta"]) && !says(["dinero", "chavos", "todo"]) { return Some(Steps) }
+  if says(["te equivocaste", "se equivoco", "estas equivocado", "te odio", "no sirves", "eres un inutil", "eres una basura", "no sabes nada"]) { return Some(Complaint) }
+  if ["ok", "okay", "vale", "dale", "ok dale"].contains(words.join(" ")) { return Some(Yes) }
+  if says(["que dia es hoy", "que fecha es hoy", "que hora es"]) { return Some(Outside) }
+  if says(["cuanto es", "cuanto son"]) && digitsOf(text) > 0 && years.isEmpty() { return Some(Outside) }
+  if says(["este mes", "mes pasado", "esta semana", "semana pasada", "ultimos meses"]) { return Some(Latest) }
+  if says(["mas antigua", "mas antiguas", "mas vieja", "mas viejas", "primera brecha", "primeras brechas"]) { return Some(Oldest) }
+  if says(["causa mas comun", "causas mas comunes", "causa principal", "causas principales", "causa mas frecuente"]) { return Some(Cause) }
+  if says(["mas insegura", "mas inseguro", "mas segura", "mas seguro", "le confio", "recomiendas", "recomienda", "recomiendame"]) { return Some(Trust) }
+  if says(["si somos", "somos un", "somos una", "descubrimos", "sufrimos", "tuvimos una", "informamos", "notificamos", "tenemos que informar", "tenemos que notificar", "dias tenemos", "no cumplen", "no cumple", "no avisan", "no informan", "no notifican"]) { return Some(Rights) }
   if says(["quien", "quienes"]) && says(["mantiene", "creo", "hizo", "administra", "responsable", "dueno", "detras"]) && says(["sitio", "pagina", "web", "registro"]) { return Some(Keeper) }
   None
 }

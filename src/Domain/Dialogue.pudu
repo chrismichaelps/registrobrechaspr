@@ -78,6 +78,12 @@ export fn why(words: &Array[Str], last: Str) -> Option[Str] {
   if bare == "por que" || bare == "porque" { REASONS.get(last) } else { None }
 }
 
+/// Ways to ask for what comes next once the first steps are known.
+const ONWARD: Array[Str] = ["y despues", "despues", "y luego", "luego", "que sigue", "y que sigue", "despues que", "y despues que", "y ahora", "y ahora que", "cual es el siguiente paso"]
+
+/// The intention that comes after the steps already given: writing to the organization, so none is told twice.
+export fn onward(words: &Array[Str], last: Str) -> Option[Str] { if last == "que-hacer" && ONWARD.contains(words.join(" ")) { Some("carta") } else { None } }
+
 /// Words of a greeting. On their own they ask nothing else.
 const GREETINGS: Array[Str] = ["hola", "buenas", "buenos", "buen", "dia", "dias", "tardes", "noches", "saludos", "hey"]
 
@@ -85,7 +91,7 @@ const GREETINGS: Array[Str] = ["hola", "buenas", "buenos", "buen", "dia", "dias"
 export fn isGreeting(words: &Array[Str]) -> Bool { !words.isEmpty() && words.filter(|word: Str| !GREETINGS.contains(word)).isEmpty() }
 
 /// Words that join a short question to the one before: alone they ask nothing new.
-export const JOINING: Array[Str] = ["y", "o", "pero", "entonces", "que", "tal", "de", "del", "en", "el", "la", "los", "las", "lo", "a", "al", "con", "para", "por", "ano", "hay", "ahora", "solo", "sobre"]
+export const JOINING: Array[Str] = ["y", "espera", "espere", "o", "pero", "entonces", "que", "tal", "de", "del", "en", "el", "la", "los", "las", "lo", "a", "al", "con", "para", "por", "ano", "hay", "ahora", "solo", "sobre"]
 
 /// Words that stand for the organization being talked about, alone or before what it is.
 const STANDING: Array[Str] = ["ellos", "ellas"]
@@ -109,7 +115,7 @@ const RETURNING: Array[Array[Str]] = [["la", "anterior"], ["el", "anterior"], ["
 
 /// Ways to ask what the conversation has been about.
 const RECALLING: Array[Array[Str]] = [
-  ["de", "que", "hablamos"], ["de", "que", "hablabamos"], ["de", "que", "estabamos", "hablando"], ["de", "que", "hemos", "hablado"], ["hemos", "hablado"], ["de", "quien", "hablamos"], ["que", "te", "pregunte"], ["que", "le", "pregunte"], ["que", "pregunte", "antes"],
+  ["de", "que", "hablamos"], ["de", "que", "hablabamos"], ["de", "que", "estabamos", "hablando"], ["de", "que", "hemos", "hablado"], ["hemos", "hablado"], ["de", "quien", "hablamos"], ["que", "te", "pregunte"], ["que", "le", "pregunte"], ["que", "pregunte", "antes"], ["resumeme"], ["que", "hablamos"], ["resumame"], ["lo", "que", "hablamos"], ["lo", "que", "hemos", "hablado"],
   ["resumen", "de", "la", "conversacion"], ["resume", "la", "conversacion"], ["resumen", "de", "lo", "que", "hablamos"], ["resume", "lo", "que", "hablamos"], ["por", "donde", "ibamos"], ["en", "que", "estabamos"], ["en", "que", "quedamos"], ["recuerdas", "lo", "que"], ["recuerda", "lo", "que"]
 ]
 
@@ -150,7 +156,7 @@ export const NAMING: Array[Str] = ["de", "del", "en", "con", "contra", "sobre"]
 
 /// The words with «este año» and «el año pasado» as the years they are.
 export fn dated(words: &Array[Str], year: Int) -> Array[Str] {
-  let text = (" " + words.join(" ") + " ").replace(" este ano ", " " + show(year) + " ").replace(" este mes ", " " + show(year) + " ").replace(" ano pasado ", " " + show(year - 1) + " ")
+  let text = (" " + words.join(" ") + " ").replace(" este ano ", " " + show(year) + " ").replace(" ano pasado ", " " + show(year - 1) + " ").replace(" autoridad de energia electrica ", " aee ").replace(" energia electrica ", " aee ")
   text.trim().split(" ").filter(|word: Str| !word.isEmpty())
 }
 
@@ -174,10 +180,60 @@ export fn place(words: &Array[Str]) -> Option[Int] {
   None
 }
 
-/// Two questions asked in one breath, or the one there is.
+/// Questions answered at once.
+const AT_ONCE: Int = 3
+
+/// The questions asked in one breath, or the one there is.
 export fn parts(words: &Array[Str]) -> Array[Array[Str]] {
+  var found: Array[Array[Str]] = []
+  var from = 0
   for i in 2..words.length() {
-    if words[i] == "y" && i + 1 < words.length() && ASKING.contains(words[i + 1]) { return [words.slice(0, i), words.slice(i + 1, words.length())] }
+    if words[i] == "y" && i >= from + 2 && i + 1 < words.length() && ASKING.contains(words[i + 1]) && found.length() < AT_ONCE - 1 {
+      found = found.push(words.slice(from, i))
+      from = i + 1
+    }
   }
-  [*words]
+  found.push(words.slice(from, words.length()))
+}
+
+/// Words that go back to someone: «volvamos a Triple-S».
+export const GOING_BACK: Array[Str] = ["volvamos", "volver", "vuelve", "vuelva", "regresemos", "regresa", "hablemos", "sigamos", "vamos"]
+
+/// Words that put right who was meant: «no, hablo de Popular» asks the same again of someone else.
+export const CORRECTING: Array[Str] = ["no", "me", "hablo", "hablaba", "refiero", "referia", "digo", "decia", "dije", "quise", "decir", "pregunto", "preguntaba", "era", "sino"]
+
+/// Short words that say something on their own.
+const SHORT: Array[Str] = ["si", "no", "ya", "ok", "ah", "oh", "y", "q", "ja"]
+
+/// Whether some words are only signs, figures, and loose letters.
+export fn isNoise(words: &Array[Str]) -> Bool { words.filter(|word: Str| word.length() > 2 || SHORT.contains(word)).isEmpty() }
+
+/// Whether a word is the same letter or two over and over, which no name is.
+export fn isMashed(word: Str) -> Bool {
+  var letters: Array[Str] = []
+  for i in 0..word.length() {
+    let letter = word.slice(i, i + 1)
+    if !letters.contains(letter) { letters = letters.push(letter) }
+  }
+  word.length() > 3 && letters.length() < 3
+}
+
+/// Words for the oldest of something.
+export const OLDEST: Array[Str] = ["primera", "primero", "antigua", "antiguo", "vieja", "viejo"]
+
+/// Words that ask about cases in general, not those of the organization at hand.
+export const GENERAL: Array[Str] = ["brechas", "registro", "todas", "todos", "multa", "multas", "vez"]
+
+/// Well-known names that are close to everyday words, or are everyday words themselves.
+const INSTITUTIONS: Array[Str] = ["luma", "genera", "hacienda", "policia", "fema", "justicia", "vivienda", "bomberos", "claro", "liberty", "apple", "google", "amazon", "netflix", "costco", "walmart", "walgreens", "facebook", "instagram", "whatsapp", "aee", "asume"]
+
+/// Where some words name a well-known institution as one does: alone, or after «y», «en», or «de».
+export fn institution(words: &Array[Str]) -> Option[Int] {
+  for i in 0..words.length() {
+    if INSTITUTIONS.contains(words[i]) {
+      let before = words.slice(0, i).filter(|word: Str| !["el", "la", "los", "las"].contains(word))
+      if before.isEmpty() || before[before.length() - 1] == "y" || NAMING.contains(before[before.length() - 1]) { return Some(i) }
+    }
+  }
+  None
 }
